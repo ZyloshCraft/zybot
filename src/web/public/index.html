@@ -7,27 +7,27 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
           },
           colors: {
             playit: {
-              bg: '#091322',
-              card: '#0e1b2e',
-              border: '#1d314c',
+              bg: '#0f1116',
+              card: '#151820',
+              border: 'rgba(238,240,245,0.08)',
               borderHover: '#2a4468',
-              orange: '#f97316',
-              orangeHover: '#ea580c',
-              text: '#f8fafc',
-              subtext: '#8b9bb4',
-              terminal: '#060d17'
+              orange: '#e87b35',
+              orangeHover: '#d46a27',
+              text: '#eef0f5',
+              subtext: '#a3a9b8',
+              terminal: '#1c202a'
             }
           }
         }
@@ -37,19 +37,19 @@
 
   <style>
     body {
-      background-color: #091322;
-      color: #f8fafc;
-      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0f1116;
+      color: #eef0f5;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
     }
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: #091322;
+      background: #0f1116;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: #1d314c;
+      background: rgba(238,240,245,0.08);
       border-radius: 4px;
     }
     .custom-scroll::-webkit-scrollbar-thumb:hover {
@@ -57,7 +57,7 @@
     }
     /* Style Playit.gg text tabs */
     .playit-tab {
-      color: #8b9bb4;
+      color: #a3a9b8;
       border-bottom: 2px solid transparent;
       padding-bottom: 0.75rem;
       padding-top: 0.5rem;
@@ -66,11 +66,11 @@
       transition: all 0.15s ease-in-out;
     }
     .playit-tab:hover {
-      color: #f8fafc;
+      color: #eef0f5;
     }
     .playit-tab.active {
-      color: #f8fafc;
-      border-bottom-color: #f97316;
+      color: #eef0f5;
+      border-bottom-color: #e87b35;
       font-weight: 600;
     }
     @keyframes drawCurve {
@@ -91,34 +91,34 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-sm antialiased selection:bg-[#f97316]/20 selection:text-[#f97316]">
+<body class="min-h-screen flex flex-col text-sm antialiased selection:bg-[#e87b35]/20 selection:text-[#e87b35]">
 
   <!-- ======================================================== -->
   <!-- 1. VUE PUBLIQUE (ACCESSIBLE À TOUS SANS MOT DE PASSE)    -->
   <!-- ======================================================== -->
   <div id="publicScreen" class="flex-1 flex flex-col">
     <!-- Barre supérieure publique -->
-    <header class="bg-[#0e1b2e] border-b border-[#1d314c] sticky top-0 z-40">
+    <header class="bg-[#151820] border-b border-white/[0.08] sticky top-0 z-40">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         
         <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-md bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center text-[#f97316] font-bold">
+          <div class="w-8 h-8 rounded-lg bg-[#e87b35]/10 border border-[#e87b35]/30 flex items-center justify-center text-[#e87b35] font-medium">
             Z
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-base text-white tracking-tight">ZyBot</span>
-              <span class="text-[#8b9bb4] text-xs">/</span>
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">Casier Public</span>
+              <span class="font-medium text-base text-[#eef0f5] tracking-tight">ZyBot</span>
+              <span class="text-[#a3a9b8] text-xs">/</span>
+              <span class="text-xs font-semibold  text-[#a3a9b8]">Casier Public</span>
             </div>
-            <p class="text-[11px] text-[#8b9bb4] leading-none">Registre communautaire de modération</p>
+            <p class="text-[11px] text-[#a3a9b8] leading-none">Registre communautaire de modération</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2.5">
           <a 
             href="superadmin"
-            class="nav-superadmin-link hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] hover:border-[#f97316]/50 text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors"
+            class="nav-superadmin-link hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors"
           >
             <span>SuperAdmin</span>
             <span>➔</span>
@@ -126,11 +126,10 @@
 
           <button 
             id="btnOpenLoginModal"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-medium transition-colors shadow-sm"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-medium transition-colors "
           >
             <span>Connexion Admin</span>
-            <span>➔</span>
-          </button>
+            <span>➔</span> </button>
         </div>
 
       </div>
@@ -140,29 +139,27 @@
     <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-6">
       
       <!-- Barre de navigation par Onglets (Top 50 Activité vs Casier de modération) -->
-      <div class="flex items-center gap-6 border-b border-[#1d314c]">
+      <div class="flex items-center gap-6 border-b border-white/[0.08]">
         <button 
           id="publicTabBtnTop" 
           onclick="switchPublicTab('top')" 
           class="playit-tab active flex items-center gap-2 cursor-pointer pb-3"
         >
-          <svg class="w-4 h-4 text-[#f97316]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#e87b35]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
           </svg>
           <span>Top 50 Activité</span>
-          <span id="publicTopTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/30 font-bold">50</span>
-        </button>
+          <span id="publicTopTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30 font-medium">50</span> </button>
         <button 
           id="publicTabBtnWarns" 
           onclick="switchPublicTab('warns')" 
           class="playit-tab flex items-center gap-2 cursor-pointer pb-3"
         >
-          <svg class="w-4 h-4 text-[#8b9bb4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#a3a9b8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
           </svg>
           <span>Casier de Modération</span>
-          <span id="publicWarnsTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#091322] text-[#8b9bb4] border border-[#1d314c] font-bold">0</span>
-        </button>
+          <span id="publicWarnsTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-[#0f1116] text-[#a3a9b8] border border-white/[0.08] font-medium">0</span> </button>
       </div>
 
       <!-- ======================================================== -->
@@ -173,65 +170,61 @@
         <!-- En-tête minimaliste -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div>
-            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">Taverne d'Ionia</h1>
-            <p class="text-xs text-[#8b9bb4]">Classement des 50 membres les plus actifs et analyse temporelle sur 24 heures.</p>
+            <h1 class="text-base sm:text-lg font-medium text-[#eef0f5] tracking-tight">Taverne d'Ionia</h1>
+            <p class="text-xs text-[#a3a9b8]">Classement des 50 membres les plus actifs et analyse temporelle sur 24 heures.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <!-- Sélecteur de période : Global / 30j / 7j -->
-            <div class="inline-flex items-center p-0.5 rounded-md bg-[#091322] border border-[#1d314c] text-xs">
-              <button type="button" id="topPeriodBtn-all" onclick="setPublicTopPeriod('all')" class="px-2.5 py-1 rounded font-medium bg-[#1d314c] text-white transition cursor-pointer">
-                Global
-              </button>
-              <button type="button" id="topPeriodBtn-month" onclick="setPublicTopPeriod('month')" class="px-2.5 py-1 rounded font-medium text-[#8b9bb4] hover:text-white transition cursor-pointer">
-                30 jours
-              </button>
-              <button type="button" id="topPeriodBtn-week" onclick="setPublicTopPeriod('week')" class="px-2.5 py-1 rounded font-medium text-[#8b9bb4] hover:text-white transition cursor-pointer">
-                7 jours
-              </button>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-[#0f1116] border border-white/[0.08] text-xs">
+              <button type="button" id="topPeriodBtn-all" onclick="setPublicTopPeriod('all')" class="px-2.5 py-1 rounded font-medium bg-[#1c202a] text-[#eef0f5] transition cursor-pointer">
+                Global </button>
+              <button type="button" id="topPeriodBtn-month" onclick="setPublicTopPeriod('month')" class="px-2.5 py-1 rounded font-medium text-[#a3a9b8] hover:text-[#eef0f5] transition cursor-pointer">
+                30 jours </button>
+              <button type="button" id="topPeriodBtn-week" onclick="setPublicTopPeriod('week')" class="px-2.5 py-1 rounded font-medium text-[#a3a9b8] hover:text-[#eef0f5] transition cursor-pointer">
+                7 jours </button>
             </div>
             <button 
               onclick="loadPublicTop()" 
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0e1b2e] hover:bg-[#14253f] border border-[#1d314c] hover:border-[#f97316]/50 text-white text-xs font-medium transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151820] hover:bg-[#1c202a] border border-white/[0.08] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer"
               title="Actualiser les statistiques"
             >
               <svg id="publicTopRefreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
               </svg>
-              <span id="publicTopLastUpdate" class="font-mono text-[11px] text-[#8b9bb4]">En direct</span>
-            </button>
+              <span id="publicTopLastUpdate" class="font-mono tabular-nums text-[11px] text-[#a3a9b8]">En direct</span> </button>
           </div>
         </div>
 
         <!-- Bandeau de statistiques épuré -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md px-4 py-3">
-            <div class="text-[11px] font-medium uppercase tracking-wider text-[#8b9bb4]">Messages</div>
-            <div class="text-lg sm:text-xl font-bold font-mono text-white mt-0.5" id="kpiTotalMessages">0</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg px-4 py-3">
+            <div class="text-[11px] font-medium  text-[#a3a9b8]">Messages</div>
+            <div class="text-lg sm:text-xl font-medium font-mono tabular-nums text-[#eef0f5] mt-0.5" id="kpiTotalMessages">0</div>
           </div>
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md px-4 py-3">
-            <div class="text-[11px] font-medium uppercase tracking-wider text-[#8b9bb4]">Membres</div>
-            <div class="text-lg sm:text-xl font-bold font-mono text-[#f97316] mt-0.5" id="kpiTotalUsers">0</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg px-4 py-3">
+            <div class="text-[11px] font-medium  text-[#a3a9b8]">Membres</div>
+            <div class="text-lg sm:text-xl font-medium font-mono tabular-nums text-[#e87b35] mt-0.5" id="kpiTotalUsers">0</div>
           </div>
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md px-4 py-3">
-            <div class="text-[11px] font-medium uppercase tracking-wider text-[#8b9bb4]">Pic d'Activité (24h)</div>
-            <div class="text-xs sm:text-sm font-semibold font-mono text-amber-400 mt-1 truncate" id="kpiPeakHour">--</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg px-4 py-3">
+            <div class="text-[11px] font-medium  text-[#a3a9b8]">Pic d'Activité (24h)</div>
+            <div class="text-xs sm:text-sm font-semibold font-mono tabular-nums text-amber-400 mt-1 truncate" id="kpiPeakHour">--</div>
           </div>
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md px-4 py-3">
-            <div class="text-[11px] font-medium uppercase tracking-wider text-[#8b9bb4]">Part Top 3</div>
-            <div class="text-lg sm:text-xl font-bold font-mono text-emerald-400 mt-0.5" id="kpiPodiumShare">0%</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg px-4 py-3">
+            <div class="text-[11px] font-medium  text-[#a3a9b8]">Part Top 3</div>
+            <div class="text-lg sm:text-xl font-medium font-mono tabular-nums text-emerald-400 mt-0.5" id="kpiPodiumShare">0%</div>
           </div>
         </div>
 
         <!-- Graphique Courbe d'Activité 24h -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5  space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-[#f97316]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 text-[#e87b35]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
               </svg>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-white">Activité sur 24 heures</h2>
+              <h2 class="text-xs font-semibold  text-[#eef0f5]">Activité sur 24 heures</h2>
             </div>
-            <div id="publicTopPeakBadge" class="text-xs font-mono text-[#f97316] font-medium">
+            <div id="publicTopPeakBadge" class="text-xs font-mono tabular-nums text-[#e87b35] font-medium">
               Pic : --
             </div>
           </div>
@@ -241,39 +234,39 @@
             <svg id="publicActivityCurveSvg" class="w-full h-full overflow-visible" viewBox="0 0 800 200" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.32"/>
-                  <stop offset="100%" stop-color="#f97316" stop-opacity="0.0"/>
+                  <stop offset="0%" stop-color="#e87b35" stop-opacity="0.32"/>
+                  <stop offset="100%" stop-color="#e87b35" stop-opacity="0.0"/>
                 </linearGradient>
               </defs>
               <!-- Repères horizontaux discrets -->
-              <line x1="20" y1="40" x2="780" y2="40" stroke="#1d314c" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
-              <line x1="20" y1="100" x2="780" y2="100" stroke="#1d314c" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
-              <line x1="20" y1="160" x2="780" y2="160" stroke="#1d314c" stroke-width="1" opacity="0.6"/>
+              <line x1="20" y1="40" x2="780" y2="40" stroke="rgba(238,240,245,0.08)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
+              <line x1="20" y1="100" x2="780" y2="100" stroke="rgba(238,240,245,0.08)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
+              <line x1="20" y1="160" x2="780" y2="160" stroke="rgba(238,240,245,0.08)" stroke-width="1" opacity="0.6"/>
 
               <!-- Aire sous la courbe -->
               <path id="curveAreaPath" d="" fill="url(#curveGradient)" class="animated-area"/>
 
               <!-- Ligne de la courbe -->
-              <path id="curveLinePath" d="" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="animated-curve"/>
+              <path id="curveLinePath" d="" fill="none" stroke="#e87b35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="animated-curve"/>
 
               <!-- Ligne verticale au survol -->
-              <line id="curveHoverLine" x1="0" y1="20" x2="0" y2="160" stroke="#8b9bb4" stroke-width="1" stroke-dasharray="2 2" opacity="0" pointer-events="none"/>
+              <line id="curveHoverLine" x1="0" y1="20" x2="0" y2="160" stroke="#a3a9b8" stroke-width="1" stroke-dasharray="2 2" opacity="0" pointer-events="none"/>
 
               <!-- Point actif au survol -->
-              <circle id="curveHoverPoint" cx="0" cy="0" r="4.5" fill="#f97316" stroke="#ffffff" stroke-width="2" opacity="0" pointer-events="none"/>
+              <circle id="curveHoverPoint" cx="0" cy="0" r="4.5" fill="#e87b35" stroke="#ffffff" stroke-width="2" opacity="0" pointer-events="none"/>
 
               <!-- Point du pic -->
-              <circle id="curvePeakPoint" cx="0" cy="0" r="4" fill="#f97316" stroke="#0e1b2e" stroke-width="2" opacity="0"/>
+              <circle id="curvePeakPoint" cx="0" cy="0" r="4" fill="#e87b35" stroke="#151820" stroke-width="2" opacity="0"/>
             </svg>
 
             <!-- Tooltip dynamique flottant -->
-            <div id="curveTooltip" class="absolute pointer-events-none opacity-0 transition-opacity duration-150 bg-[#091322] border border-[#1d314c] text-xs font-mono text-white px-2.5 py-1 rounded shadow-xl whitespace-nowrap z-20">
+            <div id="curveTooltip" class="absolute pointer-events-none opacity-0 transition-opacity duration-150 bg-[#0f1116] border border-white/[0.08] text-xs font-mono tabular-nums text-[#eef0f5] px-2.5 py-1 rounded shadow-xl whitespace-nowrap z-20">
               00h00 : 0 msg
             </div>
           </div>
 
           <!-- Repères d'heures 24h -->
-          <div class="flex justify-between text-[10px] font-mono text-[#8b9bb4] px-3 pt-1 border-t border-[#1d314c]/50">
+          <div class="flex justify-between text-[10px] font-mono tabular-nums text-[#a3a9b8] px-3 pt-1 border-t border-white/[0.08]">
             <span>00h</span>
             <span>03h</span>
             <span>06h</span>
@@ -287,23 +280,23 @@
         </div>
 
         <!-- Tableau épuré des 50 membres -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md overflow-hidden shadow-sm">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
           <!-- Barre de recherche sobre -->
-          <div class="p-3 sm:p-4 border-b border-[#1d314c] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="p-3 sm:p-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="relative flex-1 max-w-md">
               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-4 h-4 text-[#8b9bb4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-[#a3a9b8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
               </div>
               <input 
                 type="text" 
                 id="publicTopSearchInput" 
-                placeholder="Rechercher par pseudo ou numéro..." 
-                class="w-full pl-9 pr-3 py-1.5 rounded-md bg-[#091322] border border-[#1d314c] focus:border-[#f97316] text-white placeholder-[#8b9bb4]/60 text-xs font-sans outline-none transition-colors"
+                placeholder="Rechercher par pseudo ou numéro" 
+                class="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs font-sans outline-none transition-colors"
               >
             </div>
-            <div class="text-xs font-mono text-[#8b9bb4] shrink-0" id="publicTopFilteredCount">
+            <div class="text-xs font-mono tabular-nums text-[#a3a9b8] shrink-0" id="publicTopFilteredCount">
               50 membres
             </div>
           </div>
@@ -311,17 +304,17 @@
           <!-- Tableau -->
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-[#091322] text-[#8b9bb4] border-b border-[#1d314c] text-[11px] font-medium uppercase tracking-wider">
+              <thead class="bg-[#0f1116] text-[#a3a9b8] border-b border-white/[0.08] text-[11px] font-medium ">
                 <tr>
-                  <th class="py-2.5 px-4 w-16 font-mono text-center">Rang</th>
+                  <th class="py-2.5 px-4 w-16 font-mono tabular-nums text-center">Rang</th>
                   <th class="py-2.5 px-4 font-semibold">Membre</th>
-                  <th class="py-2.5 px-4 font-mono font-semibold text-right w-28">Messages</th>
+                  <th class="py-2.5 px-4 font-mono tabular-nums font-semibold text-right w-28">Messages</th>
                   <th class="py-2.5 px-4 font-semibold w-40 sm:w-56 text-right">Part</th>
                 </tr>
               </thead>
-              <tbody id="publicTopTableBody" class="divide-y divide-[#1d314c]/50">
+              <tbody id="publicTopTableBody" class="divide-y divide-white/[0.06]">
                 <tr>
-                  <td colspan="4" class="py-8 text-center text-[#8b9bb4]">Chargement du classement...</td>
+                  <td colspan="4" class="py-8 text-center text-[#a3a9b8]">Chargement du classement...</td>
                 </tr>
               </tbody>
             </table>
@@ -336,17 +329,17 @@
       <div id="publicTabPaneWarns" class="space-y-6 hidden">
         
         <!-- Carte Recherche Playit -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-6 shadow-sm space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1d314c] pb-4">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-6  space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
             <div>
-              <h1 class="text-base font-bold text-white tracking-tight">Casier Communautaire de Modération</h1>
-              <p class="text-xs text-[#8b9bb4] mt-0.5">
+              <h1 class="text-base font-medium text-[#eef0f5] tracking-tight">Casier Communautaire de Modération</h1>
+              <p class="text-xs text-[#a3a9b8] mt-0.5">
                 Consultation libre du nombre d'avertissements attribués par la modération.
               </p>
             </div>
             <div class="flex items-center gap-3">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">MEMBRES RÉPERTORIÉS :</span>
-              <span class="px-2.5 py-1 rounded bg-[#091322] border border-[#1d314c] font-bold text-[#f97316] text-sm font-mono" id="publicTotalUsers">0</span>
+              <span class="text-xs font-semibold  text-[#a3a9b8]">MEMBRES RÉPERTORIÉS :</span>
+              <span class="px-2.5 py-1 rounded bg-[#0f1116] border border-white/[0.08] font-medium text-[#e87b35] text-sm font-mono tabular-nums" id="publicTotalUsers">0</span>
             </div>
           </div>
 
@@ -355,28 +348,28 @@
             <input 
               type="text" 
               id="publicSearchInput" 
-              placeholder="Rechercher par pseudo ou numéro (ex: Axel, +33 7, 07 66)..." 
-              class="w-full px-4 py-2.5 rounded-md bg-[#091322] border border-[#1d314c] focus:border-[#f97316] text-white placeholder-[#8b9bb4]/60 text-xs sm:text-sm font-sans outline-none transition-colors"
+              placeholder="Rechercher par pseudo ou numéro (ex: Axel, +33 7, 07 66)" 
+              class="w-full px-4 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs sm:text-sm font-sans outline-none transition-colors"
             >
           </div>
         </div>
 
         <!-- Tableau public Playit -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md overflow-hidden shadow-sm">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-[#091322] text-[#8b9bb4] border-b border-[#1d314c] text-xs font-semibold uppercase tracking-wider">
+              <thead class="bg-[#0f1116] text-[#a3a9b8] border-b border-white/[0.08] text-xs font-semibold ">
                 <tr>
-                  <th class="py-3 px-4 w-12 font-mono">#</th>
+                  <th class="py-3 px-4 w-12 font-mono tabular-nums">#</th>
                   <th class="py-3 px-4 font-semibold">Membre (Pseudo)</th>
-                  <th class="py-3 px-4 font-mono font-semibold">Numéro WhatsApp</th>
+                  <th class="py-3 px-4 font-mono tabular-nums font-semibold">Numéro WhatsApp</th>
                   <th class="py-3 px-4 font-semibold">Statut Modération</th>
                   <th class="py-3 px-4 text-right font-semibold">Détails</th>
                 </tr>
               </thead>
-              <tbody id="publicWarnsTableBody" class="divide-y divide-[#1d314c]/70">
+              <tbody id="publicWarnsTableBody" class="divide-y divide-white/[0.06]">
                 <tr>
-                  <td colspan="5" class="py-8 text-center text-[#8b9bb4]">Chargement du casier...</td>
+                  <td colspan="5" class="py-8 text-center text-[#a3a9b8]">Chargement du casier...</td>
                 </tr>
               </tbody>
             </table>
@@ -385,98 +378,93 @@
 
       </div>
 
-      <div class="text-[11px] text-[#8b9bb4] text-center tracking-wide font-sans">
+      <div class="text-[11px] text-[#a3a9b8] text-center tracking-wide font-sans">
         ZyBot • Taverne d'Ionia & Modération Discrète pour WhatsApp • Données synchronisées en direct
       </div>
     </main>
 
     <!-- MODALE PUBLIQUE : DÉTAIL D'UN MEMBRE DU TOP 50 -->
-    <div id="publicTopModalBackdrop" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-      <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div id="publicTopModalBackdrop" class="fixed inset-0 z-50 bg-black/80  hidden flex items-center justify-center p-4">
+      <div class="bg-[#151820] border border-white/[0.08] rounded-lg max-w-md w-full  overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <!-- En-tête -->
-        <div class="p-4 border-b border-[#1d314c] flex items-center justify-between bg-[#091322]">
+        <div class="p-4 border-b border-white/[0.08] flex items-center justify-between bg-[#0f1116]">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-full bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center font-bold text-[#f97316] text-base shrink-0" id="ptmAvatar">
+            <div class="w-10 h-10 rounded-full bg-[#e87b35]/10 border border-[#e87b35]/30 flex items-center justify-center font-medium text-[#e87b35] text-base shrink-0" id="ptmAvatar">
               Z
             </div>
             <div class="min-w-0">
-              <h3 class="text-sm font-bold text-white tracking-tight truncate" id="ptmName">Membre</h3>
-              <p id="ptmNumber" class="text-xs font-mono text-[#8b9bb4] truncate">+33 7 XX XX XX XX</p>
+              <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight truncate" id="ptmName">Membre</h3>
+              <p id="ptmNumber" class="text-xs font-mono tabular-nums text-[#a3a9b8] truncate">+33 7 XX XX XX XX</p>
             </div>
           </div>
-          <button onclick="closePublicTopModal()" class="w-7 h-7 rounded bg-[#0e1b2e] border border-[#1d314c] text-[#8b9bb4] hover:text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer">
-            ✕
-          </button>
+          <button onclick="closePublicTopModal()" class="w-7 h-7 rounded bg-[#151820] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center text-xs font-medium transition-colors cursor-pointer">
+            ✕ </button>
         </div>
 
         <!-- Corps -->
         <div class="p-5 space-y-4">
           <!-- Badge de rang & Titre de profil -->
-          <div class="p-3.5 rounded-md bg-[#091322] border border-[#1d314c] flex items-center justify-between">
+          <div class="p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08] flex items-center justify-between">
             <div>
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8b9bb4] block">Rang dans la Taverne</span>
-              <span class="text-lg font-bold font-mono text-white" id="ptmRank">#1</span>
+              <span class="text-[10px] font-semibold  text-[#a3a9b8] block">Rang dans la Taverne</span>
+              <span class="text-lg font-medium font-mono tabular-nums text-[#eef0f5]" id="ptmRank">#1</span>
             </div>
-            <span id="ptmBadge" class="px-2.5 py-1 rounded text-xs font-semibold font-mono bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/30">
-              Pilier de Taverne
-            </span>
+            <span id="ptmBadge" class="px-2.5 py-1 rounded text-xs font-semibold font-mono tabular-nums bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">
+              Pilier de Taverne </span>
           </div>
 
           <!-- Statistiques -->
           <div class="grid grid-cols-2 gap-3">
-            <div class="p-3 rounded-md bg-[#091322] border border-[#1d314c] space-y-0.5">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8b9bb4] block">Messages Envoyés</span>
-              <span class="text-lg font-bold font-mono text-[#f97316]" id="ptmCount">0</span>
+            <div class="p-3 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-0.5">
+              <span class="text-[10px] font-semibold  text-[#a3a9b8] block">Messages Envoyés</span>
+              <span class="text-lg font-medium font-mono tabular-nums text-[#e87b35]" id="ptmCount">0</span>
             </div>
-            <div class="p-3 rounded-md bg-[#091322] border border-[#1d314c] space-y-0.5">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8b9bb4] block">Part Globale</span>
-              <span class="text-lg font-bold font-mono text-emerald-400" id="ptmShare">0%</span>
+            <div class="p-3 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-0.5">
+              <span class="text-[10px] font-semibold  text-[#a3a9b8] block">Part Globale</span>
+              <span class="text-lg font-medium font-mono tabular-nums text-emerald-400" id="ptmShare">0%</span>
             </div>
           </div>
 
           <!-- Dernière activité -->
-          <div class="p-3 rounded-md bg-[#091322] border border-[#1d314c] space-y-1">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8b9bb4] block">Dernier Message Enregistré</span>
+          <div class="p-3 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-1">
+            <span class="text-[10px] font-semibold  text-[#a3a9b8] block">Dernier Message Enregistré</span>
             <div class="flex items-center justify-between text-xs">
-              <span class="text-white font-medium" id="ptmLastSeenRelative">À l'instant</span>
-              <span class="text-[#8b9bb4] font-mono text-[11px]" id="ptmLastSeenExact">--</span>
+              <span class="text-[#eef0f5] font-medium" id="ptmLastSeenRelative">À l'instant</span>
+              <span class="text-[#a3a9b8] font-mono tabular-nums text-[11px]" id="ptmLastSeenExact">--</span>
             </div>
           </div>
         </div>
 
         <!-- Pied -->
-        <div class="p-3 border-t border-[#1d314c] bg-[#091322] flex justify-end">
-          <button onclick="closePublicTopModal()" class="px-3.5 py-1.5 rounded bg-[#0e1b2e] border border-[#1d314c] hover:border-[#f97316]/50 text-white text-xs font-medium transition-colors cursor-pointer">
-            Fermer
-          </button>
+        <div class="p-3 border-t border-white/[0.08] bg-[#0f1116] flex justify-end">
+          <button onclick="closePublicTopModal()" class="px-3.5 py-1.5 rounded bg-[#151820] border border-white/[0.08] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer">
+            Fermer </button>
         </div>
       </div>
     </div>
 
     <!-- MODALE PUBLIQUE : DÉTAIL DES RAISONS DES WARNS -->
-    <div id="publicWarnModalBackdrop" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-      <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div id="publicWarnModalBackdrop" class="fixed inset-0 z-50 bg-black/80  hidden flex items-center justify-center p-4">
+      <div class="bg-[#151820] border border-white/[0.08] rounded-lg max-w-lg w-full max-h-[85vh] flex flex-col  overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <!-- En-tête -->
-        <div class="p-4 border-b border-[#1d314c] flex items-center justify-between bg-[#091322]">
+        <div class="p-4 border-b border-white/[0.08] flex items-center justify-between bg-[#0f1116]">
           <div class="min-w-0">
-            <h3 class="text-sm font-bold text-white tracking-tight flex items-center gap-2 truncate">
-              <svg class="w-4 h-4 text-[#f97316]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2 truncate">
+              <svg class="w-4 h-4 text-[#e87b35]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
               </svg>
-              <span id="pwmPseudo">Membre</span>
-            </h3>
-            <p id="pwmNumber" class="text-xs font-mono text-[#f97316] mt-0.5">+33 7 XX XX XX XX</p>
+              <span id="pwmPseudo">Membre</span> </h3>
+            <p id="pwmNumber" class="text-xs font-mono tabular-nums text-[#e87b35] mt-0.5">+33 7 XX XX XX XX</p>
           </div>
-          <button id="pwmCloseBtn" class="w-7 h-7 rounded bg-[#0e1b2e] border border-[#1d314c] text-[#8b9bb4] hover:text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer">
-            ✕
-          </button>
+          <button id="pwmCloseBtn" class="w-7 h-7 rounded bg-[#151820] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center text-xs font-medium transition-colors cursor-pointer">
+            ✕ </button>
         </div>
 
         <!-- Corps avec liste des raisons -->
         <div class="p-4 overflow-y-auto custom-scroll flex-1 space-y-3">
-          <div class="flex items-center justify-between text-xs pb-1 border-b border-[#1d314c]/60">
-            <span class="text-[#8b9bb4] font-semibold uppercase tracking-wider text-[11px]">Historique des Infractions</span>
-            <span id="pwmStatusBadge" class="px-2 py-0.5 rounded font-mono font-bold text-[11px]">0 warn</span>
+          <div class="flex items-center justify-between text-xs pb-1 border-b border-white/[0.08]">
+            <span class="text-[#a3a9b8] font-semibold  text-[11px]">Historique des Infractions</span>
+            <span id="pwmStatusBadge" class="px-2 py-0.5 rounded font-mono tabular-nums font-medium text-[11px]">0 warn</span>
           </div>
           
           <div id="pwmWarnsList" class="space-y-2.5">
@@ -485,10 +473,9 @@
         </div>
 
         <!-- Pied -->
-        <div class="p-3 border-t border-[#1d314c] bg-[#091322] flex justify-end">
-          <button id="pwmBottomCloseBtn" class="px-3.5 py-1.5 rounded bg-[#0e1b2e] border border-[#1d314c] hover:border-[#f97316]/50 text-white text-xs font-medium transition-colors cursor-pointer">
-            Fermer
-          </button>
+        <div class="p-3 border-t border-white/[0.08] bg-[#0f1116] flex justify-end">
+          <button id="pwmBottomCloseBtn" class="px-3.5 py-1.5 rounded bg-[#151820] border border-white/[0.08] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer">
+            Fermer </button>
         </div>
       </div>
     </div>
@@ -500,26 +487,25 @@
   <div id="appScreen" class="hidden flex-1 flex flex-col">
     
     <!-- Barre supérieure Admin (Playit.gg Navbar) -->
-    <header class="bg-[#0e1b2e] border-b border-[#1d314c] sticky top-0 z-40">
+    <header class="bg-[#151820] border-b border-white/[0.08] sticky top-0 z-40">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         
         <!-- Gauche: Titre, Numéro, Statut et Uptime -->
         <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-          <div class="w-8 h-8 rounded-md bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center text-[#f97316] font-bold shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-[#e87b35]/10 border border-[#e87b35]/30 flex items-center justify-center text-[#e87b35] font-medium shrink-0">
             Z
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="font-bold text-base text-white tracking-tight shrink-0">ZyBot</span>
-              <span class="text-xs font-mono font-medium text-[#8b9bb4] truncate" id="waPhoneText">Chargement...</span>
+              <span class="font-medium text-base text-[#eef0f5] tracking-tight shrink-0">ZyBot</span>
+              <span class="text-xs font-mono tabular-nums font-medium text-[#a3a9b8] truncate" id="waPhoneText">Chargement...</span>
             </div>
             <div class="flex items-center gap-2 text-[11px]">
-              <span class="inline-flex items-center gap-1 text-emerald-400 font-mono font-medium">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" id="statusDot"></span>
-                ONLINE
-              </span>
-              <span class="text-[#8b9bb4]">•</span>
-              <span class="text-[#8b9bb4] font-mono" id="uptimeDisplay">UPTIME: --</span>
+              <span class="inline-flex items-center gap-1 text-emerald-400 font-mono tabular-nums font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 " id="statusDot"></span>
+                ONLINE </span>
+              <span class="text-[#a3a9b8]">•</span>
+              <span class="text-[#a3a9b8] font-mono tabular-nums" id="uptimeDisplay">UPTIME: --</span>
             </div>
           </div>
         </div>
@@ -528,15 +514,14 @@
         <div class="flex items-center gap-2.5 shrink-0">
           <a 
             href="superadmin"
-            class="nav-superadmin-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] hover:border-[#f97316]/50 text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors"
+            class="nav-superadmin-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors"
           >
             <span>SuperAdmin</span>
             <span>➔</span>
           </a>
 
-          <button id="logoutBtn" title="Déconnexion" class="px-3 py-1.5 rounded-md border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
-            Déconnexion
-          </button>
+          <button id="logoutBtn" title="Déconnexion" class="px-3 py-1.5 rounded-lg border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
+            Déconnexion </button>
         </div>
       </div>
     </header>
@@ -545,20 +530,16 @@
     <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1 space-y-6">
 
       <!-- Navigation par Onglets (Playit.gg Style - Ligne Orange Inférieure) -->
-      <div class="border-b border-[#1d314c]">
+      <div class="border-b border-white/[0.08]">
         <nav class="flex space-x-8 overflow-x-auto custom-scroll" aria-label="Tabs">
           <button class="playit-tab active" data-tab="tab-warns">
-            Warns & Casier (<span id="tabWarnCount" class="font-mono">0</span>)
-          </button>
+            Warns & Casier (<span id="tabWarnCount" class="font-mono tabular-nums">0</span>) </button>
           <button class="playit-tab" data-tab="tab-groups">
-            Activité Groupes
-          </button>
+            Activité Groupes </button>
           <button class="playit-tab" data-tab="tab-welcome">
-            Bienvenue Taverne
-          </button>
+            Bienvenue Taverne </button>
           <button class="playit-tab" data-tab="tab-logs">
-            Logs PM2
-          </button>
+            Logs PM2 </button>
         </nav>
       </div>
 
@@ -568,29 +549,28 @@
       <section id="tab-warns" class="tab-content space-y-5">
         
         <!-- ALERTE / CARTE SCAN QR CODE (VISIBLE UNIQUEMENT SI DÉCONNECTÉ) -->
-        <div id="qrCodeCard" class="hidden bg-[#0e1b2e] border border-amber-500/50 rounded-md p-6 flex flex-col sm:flex-row items-center gap-6 shadow-xl">
+        <div id="qrCodeCard" class="hidden bg-[#151820] border border-amber-500/50 rounded-lg p-6 flex flex-col sm:flex-row items-center gap-6 shadow-xl">
           <div class="bg-white p-3 rounded border border-slate-300 shrink-0">
             <img id="qrCodeImg" src="" alt="QR Code WhatsApp" class="w-44 h-44 block">
-            <div id="qrLoadingText" class="w-44 h-44 flex items-center justify-center text-black font-bold text-xs text-center hidden">
+            <div id="qrLoadingText" class="w-44 h-44 flex items-center justify-center text-black font-medium text-xs text-center hidden">
               Génération du QR Code...
             </div>
           </div>
           <div class="space-y-3 flex-1 text-center sm:text-left">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 font-semibold text-xs">
-              ⚠️ RECONNEXION REQUISE (SESSION FERMÉE)
+               RECONNEXION REQUISE (SESSION FERMÉE)
             </div>
-            <div class="text-sm font-bold text-white tracking-tight">
+            <div class="text-sm font-medium text-[#eef0f5] tracking-tight">
               Scannez ce QR Code avec votre WhatsApp
             </div>
-            <div class="text-[#8b9bb4] text-xs space-y-1">
+            <div class="text-[#a3a9b8] text-xs space-y-1">
               <div>1. Ouvrez WhatsApp sur votre téléphone.</div>
               <div>2. Allez dans <b>Appareils connectés</b> &gt; <b>Connecter un appareil</b>.</div>
               <div>3. Pointez votre caméra vers ce QR code pour reconnecter ZyBot.</div>
             </div>
             <div class="pt-2 flex items-center justify-center sm:justify-start gap-2">
-              <button id="btnReauth" class="px-3.5 py-1.5 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white font-medium text-xs transition-colors">
-                Générer un nouveau QR
-              </button>
+              <button id="btnReauth" class="px-3.5 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors">
+                Générer un nouveau QR </button>
             </div>
           </div>
         </div>
@@ -598,60 +578,58 @@
         <!-- 3 Cartes KPI Playit.gg -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-5 shadow-sm">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">Membres Avertis</div>
-            <div class="mt-2 text-2xl font-bold font-mono text-white tracking-tight" id="statUsersCount">0</div>
-            <div class="mt-1 text-xs text-[#8b9bb4]">Total répertorié au casier</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
+            <div class="text-xs font-semibold  text-[#a3a9b8]">Membres Avertis</div>
+            <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight" id="statUsersCount">0</div>
+            <div class="mt-1 text-xs text-[#a3a9b8]">Total répertorié au casier</div>
           </div>
 
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-5 shadow-sm">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">Total Avertissements</div>
-            <div class="mt-2 text-2xl font-bold font-mono text-[#f97316] tracking-tight" id="statTotalWarns">0</div>
-            <div class="mt-1 text-xs text-[#8b9bb4]">Avertissements cumulés</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
+            <div class="text-xs font-semibold  text-[#a3a9b8]">Total Avertissements</div>
+            <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#e87b35] tracking-tight" id="statTotalWarns">0</div>
+            <div class="mt-1 text-xs text-[#a3a9b8]">Avertissements cumulés</div>
           </div>
 
-          <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-5 shadow-sm">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">Statut Synchronisation</div>
+          <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
+            <div class="text-xs font-semibold  text-[#a3a9b8]">Statut Synchronisation</div>
             <div class="mt-2 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span class="text-lg font-bold text-emerald-400">En direct • 2.5s</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
+              <span class="text-lg font-medium text-emerald-400">En direct • 2.5s</span>
             </div>
-            <div class="mt-1 text-xs text-[#8b9bb4]">Flux continu Baileys / Base</div>
+            <div class="mt-1 text-xs text-[#a3a9b8]">Flux continu Baileys / Base</div>
           </div>
 
         </div>
 
         <!-- Barre de recherche et Filtres Playit -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div class="relative flex-1">
             <input 
               type="text" 
               id="adminSearchInput" 
-              placeholder="Filtrer par nom, pseudo ou numéro WhatsApp..." 
-              class="w-full px-4 py-2 rounded-md bg-[#091322] border border-[#1d314c] focus:border-[#f97316] text-white placeholder-[#8b9bb4]/60 text-xs sm:text-sm outline-none font-sans transition-colors"
+              placeholder="Filtrer par nom, pseudo ou numéro WhatsApp" 
+              class="w-full px-4 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs sm:text-sm outline-none font-sans transition-colors"
             >
           </div>
           <div class="flex items-center gap-2">
-            <select id="filterBanSelect" class="px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white text-xs outline-none focus:border-[#f97316]">
+            <select id="filterBanSelect" class="px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
               <option value="all">Tous les membres</option>
               <option value="active">Actifs (< 3 warns)</option>
               <option value="ban">Bannis (3+ warns)</option>
             </select>
 
-            <button id="btnScanTaverne" class="px-3.5 py-2 rounded-md border border-[#1d314c] bg-[#091322] hover:border-[#f97316]/50 text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors whitespace-nowrap">
-              Scan Taverne (60)
-            </button>
-            <button id="btnOpenAddWarnModal" class="px-3.5 py-2 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-medium transition-colors whitespace-nowrap shadow-sm">
-              + Ajouter Warn
-            </button>
+            <button id="btnScanTaverne" class="px-3.5 py-2 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors whitespace-nowrap">
+              Scan Taverne (60) </button>
+            <button id="btnOpenAddWarnModal" class="px-3.5 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-medium transition-colors whitespace-nowrap ">
+              + Ajouter Warn </button>
           </div>
         </div>
 
         <!-- Tableau des Warns Admin (Playit Style) -->
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md overflow-hidden shadow-sm">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-[#091322] text-[#8b9bb4] border-b border-[#1d314c] text-xs font-semibold uppercase tracking-wider">
+              <thead class="bg-[#0f1116] text-[#a3a9b8] border-b border-white/[0.08] text-xs font-semibold ">
                 <tr>
                   <th class="py-3 px-4 font-semibold">Membre & Numéro</th>
                   <th class="py-3 px-4 font-semibold">Dernier Motif</th>
@@ -660,9 +638,9 @@
                   <th class="py-3 px-4 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody id="adminWarnsTableBody" class="divide-y divide-[#1d314c]/70">
+              <tbody id="adminWarnsTableBody" class="divide-y divide-white/[0.06]">
                 <tr>
-                  <td colspan="5" class="py-8 text-center text-[#8b9bb4]">Chargement des données de modération...</td>
+                  <td colspan="5" class="py-8 text-center text-[#a3a9b8]">Chargement des données de modération...</td>
                 </tr>
               </tbody>
             </table>
@@ -676,10 +654,10 @@
       <!-- ====================================================== -->
       <section id="tab-groups" class="tab-content hidden space-y-5">
         
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 class="text-sm font-bold text-white tracking-tight">Activité & Classement des Groupes WhatsApp</h3>
-            <p class="text-xs text-[#8b9bb4] mt-0.5">
+            <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight">Activité & Classement des Groupes WhatsApp</h3>
+            <p class="text-xs text-[#a3a9b8] mt-0.5">
               Noms réels des groupes synchronisés via Baileys, participants, total des messages et Top 3 parleurs.
             </p>
           </div>
@@ -687,17 +665,16 @@
             <input 
               type="text" 
               id="groupSearchInput" 
-              placeholder="Rechercher (nom, JID)..." 
-              class="w-full sm:w-56 px-3 py-1.5 rounded-md bg-[#091322] border border-[#1d314c] focus:border-[#f97316] text-xs text-white placeholder-[#8b9bb4]/60 outline-none"
+              placeholder="Rechercher (nom, JID)" 
+              class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#a3a9b8]/60 outline-none"
             >
-            <button id="btnRefreshActivity" class="px-3.5 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] hover:border-[#f97316]/50 text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors shrink-0">
-              ↻ Actualiser
-            </button>
+            <button id="btnRefreshActivity" class="px-3.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors shrink-0">
+              ↻ Actualiser </button>
           </div>
         </div>
 
         <div id="groupsActivityContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="col-span-full p-8 text-center text-[#8b9bb4]">Chargement des groupes WhatsApp...</div>
+          <div class="col-span-full p-8 text-center text-[#a3a9b8]">Chargement des groupes WhatsApp...</div>
         </div>
 
       </section>
@@ -706,41 +683,40 @@
       <!-- SECTION 2.5 : MESSAGE DE BIENVENUE TAVERNE (ADMIN)     -->
       <!-- ====================================================== -->
       <section id="tab-welcome" class="tab-content hidden space-y-5">
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-5 shadow-sm max-w-2xl">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  max-w-2xl">
           <div class="flex items-center justify-between gap-4 mb-2">
             <div>
-              <h3 class="text-sm font-bold text-white tracking-tight">Message de Bienvenue — Taverne d'Ionia</h3>
-              <p class="text-xs text-[#8b9bb4] mt-0.5">
+              <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight">Message de Bienvenue — Taverne d'Ionia</h3>
+              <p class="text-xs text-[#a3a9b8] mt-0.5">
                 Envoyé automatiquement lorsqu'un nouveau membre rejoint la Taverne d'Ionia.
               </p>
             </div>
             <label class="inline-flex items-center gap-2 cursor-pointer shrink-0">
-              <input type="checkbox" id="welcomeEnabledCheckbox" class="rounded bg-[#060d17] border-[#1d314c] text-[#f97316] focus:ring-0">
-              <span class="text-xs font-semibold text-white">Actif</span>
+              <input type="checkbox" id="welcomeEnabledCheckbox" class="rounded bg-[#1c202a] border-white/[0.08] text-[#e87b35] focus:ring-0">
+              <span class="text-xs font-semibold text-[#eef0f5]">Actif</span>
             </label>
           </div>
 
           <form id="welcomeConfigForm" class="space-y-4 mt-4">
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-[#8b9bb4] mb-1.5">
+              <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1.5">
                 Message personnalisé
               </label>
               <textarea
                 id="welcomeMessageInput"
                 rows="3"
-                placeholder="Bienvenue sur la Taverne d'Ionia, {mention} ! 👋 N'hésite pas à lire les règles dans la description du groupe."
-                class="w-full px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white placeholder-[#8b9bb4]/60 text-xs outline-none focus:border-[#f97316] resize-y"
+                placeholder="Bienvenue sur la Taverne d'Ionia, {mention} !  N'hésite pas à lire les règles dans la description du groupe."
+                class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs outline-none focus:border-[#e87b35] resize-y"
               ></textarea>
-              <p class="text-[11px] text-[#8b9bb4] mt-1.5">
-                Astuce : Utilisez <span class="font-mono text-[#f97316]">{mention}</span> pour mentionner automatiquement le nouveau membre.
+              <p class="text-[11px] text-[#a3a9b8] mt-1.5">
+                Astuce : Utilisez <span class="font-mono tabular-nums text-[#e87b35]">{mention}</span> pour mentionner automatiquement le nouveau membre.
               </p>
             </div>
 
-            <div class="flex items-center justify-between pt-2 border-t border-[#1d314c]">
+            <div class="flex items-center justify-between pt-2 border-t border-white/[0.08]">
               <span id="welcomeSaveStatus" class="text-xs text-emerald-400 hidden">✓ Enregistré</span>
-              <button type="submit" class="ml-auto px-4 py-2 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold transition-colors cursor-pointer">
-                Enregistrer le message
-              </button>
+              <button type="submit" class="ml-auto px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-semibold transition-colors cursor-pointer">
+                Enregistrer le message </button>
             </div>
           </form>
         </div>
@@ -751,39 +727,35 @@
       <!-- ====================================================== -->
       <section id="tab-logs" class="tab-content hidden space-y-4">
         
-        <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4  flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span class="text-xs font-semibold uppercase tracking-wider text-white">Flux en direct (PM2)</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400 "></span>
+              <span class="text-xs font-semibold  text-[#eef0f5]">Flux en direct (PM2)</span>
             </div>
-            <span class="text-[#1d314c]">|</span>
+            <span class="text-[rgba(238,240,245,0.08)]">|</span>
             <input 
               type="text" 
               id="logFilterInput" 
-              placeholder="Filtrer les logs..." 
-              class="px-3 py-1 rounded-md bg-[#091322] border border-[#1d314c] text-white placeholder-[#8b9bb4]/60 text-xs w-48 font-mono outline-none focus:border-[#f97316]"
+              placeholder="Filtrer les logs" 
+              class="px-3 py-1 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs w-48 font-mono tabular-nums outline-none focus:border-[#e87b35]"
             >
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="btnAutoScroll" class="px-3 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] text-[#f97316] text-xs font-medium transition-colors">
-              Auto-scroll : ON
-            </button>
-            <button id="btnCopyLogs" class="px-3 py-1.5 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white font-medium text-xs transition-colors">
-              Copier
-            </button>
-            <button id="btnClearLogs" class="px-3 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] hover:bg-[#14253f] text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors">
-              Vider
-            </button>
-            <button id="btnRestartBot" class="px-3 py-1.5 rounded-md border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
-              Restart PM2
-            </button>
+            <button id="btnAutoScroll" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] text-[#e87b35] text-xs font-medium transition-colors">
+              Auto-scroll : ON </button>
+            <button id="btnCopyLogs" class="px-3 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors">
+              Copier </button>
+            <button id="btnClearLogs" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">
+              Vider </button>
+            <button id="btnRestartBot" class="px-3 py-1.5 rounded-lg border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
+              Restart PM2 </button>
           </div>
         </div>
 
-        <div id="terminalWindow" class="w-full h-[650px] p-4 rounded-md bg-[#060d17] border border-[#1d314c] font-mono text-[12px] text-slate-300 overflow-y-auto custom-scroll space-y-1 select-text shadow-inner">
-          <div class="text-[#8b9bb4]">// Initialisation du flux de logs PM2...</div>
+        <div id="terminalWindow" class="w-full h-[650px] p-4 rounded-lg bg-[#1c202a] border border-white/[0.08] font-mono tabular-nums text-[12px] text-slate-300 overflow-y-auto custom-scroll space-y-1 select-text shadow-inner">
+          <div class="text-[#a3a9b8]">// Initialisation du flux de logs PM2...</div>
         </div>
 
       </section>
@@ -794,14 +766,14 @@
   <!-- ======================================================== -->
   <!-- MODALE : CONNEXION ADMINISTRATEUR                        -->
   <!-- ======================================================== -->
-  <div id="loginModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="w-full max-w-sm bg-[#0e1b2e] border border-[#1d314c] rounded-md p-6 space-y-5 shadow-2xl relative">
-      <div class="flex items-center justify-between border-b border-[#1d314c] pb-3">
+  <div id="loginModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 ">
+    <div class="w-full max-w-sm bg-[#151820] border border-white/[0.08] rounded-lg p-6 space-y-5  relative">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
         <div>
-          <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">Authentification</div>
-          <div class="text-base font-bold text-white tracking-tight mt-0.5">Accès Administrateur</div>
+          <div class="text-xs font-semibold  text-[#a3a9b8]">Authentification</div>
+          <div class="text-base font-medium text-[#eef0f5] tracking-tight mt-0.5">Accès Administrateur</div>
         </div>
-        <button onclick="closeModal('loginModal')" class="text-[#8b9bb4] hover:text-white text-lg">✕</button>
+        <button onclick="closeModal('loginModal')" class="text-[#a3a9b8] hover:text-[#eef0f5] text-lg">✕</button>
       </div>
 
       <div id="loginError" class="hidden p-3 rounded bg-rose-950/40 border border-rose-800/80 text-rose-300 text-xs">
@@ -810,22 +782,21 @@
 
       <form id="loginForm" class="space-y-4">
         <div class="space-y-1.5">
-          <label class="block text-xs font-medium text-[#8b9bb4]">Mot de passe Admin</label>
+          <label class="block text-xs font-medium text-[#a3a9b8]">Mot de passe Admin</label>
           <input 
             type="password" 
             id="passwordInput" 
             placeholder="••••••••••••" 
             required
-            class="w-full px-3.5 py-2.5 rounded-md bg-[#091322] border border-[#1d314c] text-white placeholder-[#8b9bb4]/60 focus:outline-none focus:border-[#f97316] font-mono text-xs"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] placeholder-[#a3a9b8]/60 focus:outline-none focus:border-[#e87b35] font-mono tabular-nums text-xs"
           >
         </div>
 
         <button 
           type="submit" 
-          class="w-full py-2.5 px-4 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white font-medium text-xs transition-colors shadow-sm"
+          class="w-full py-2.5 px-4 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors "
         >
-          Déverrouiller le panel ➔
-        </button>
+          Déverrouiller le panel ➔ </button>
       </form>
     </div>
   </div>
@@ -833,64 +804,62 @@
   <!-- ======================================================== -->
   <!-- MODALE : AJOUTER UN WARN (ADMIN)                         -->
   <!-- ======================================================== -->
-  <div id="addWarnModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="w-full max-w-md bg-[#0e1b2e] border border-[#1d314c] rounded-md p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#1d314c] pb-3">
-        <span class="font-bold text-sm text-white tracking-tight">+ Nouvel Avertissement</span>
-        <button onclick="closeModal('addWarnModal')" class="text-[#8b9bb4] hover:text-white text-lg">✕</button>
+  <div id="addWarnModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 ">
+    <div class="w-full max-w-md bg-[#151820] border border-white/[0.08] rounded-lg p-6 space-y-4 ">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <span class="font-medium text-sm text-[#eef0f5] tracking-tight">+ Nouvel Avertissement</span>
+        <button onclick="closeModal('addWarnModal')" class="text-[#a3a9b8] hover:text-[#eef0f5] text-lg">✕</button>
       </div>
 
       <form id="addWarnForm" class="space-y-3">
         <div class="space-y-1">
-          <label class="block text-xs font-medium text-[#8b9bb4]">Cible (Numéro ou LID)</label>
+          <label class="block text-xs font-medium text-[#a3a9b8]">Cible (Numéro ou LID)</label>
           <input 
             type="text" 
             id="modalWarnTarget" 
             placeholder="Ex: 33612345678" 
             required
-            class="w-full px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white focus:outline-none focus:border-[#f97316] font-mono text-xs"
+            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] font-mono tabular-nums text-xs"
           >
         </div>
 
         <div class="space-y-1">
-          <label class="block text-xs font-medium text-[#8b9bb4]">Pseudo (Optionnel)</label>
+          <label class="block text-xs font-medium text-[#a3a9b8]">Pseudo (Optionnel)</label>
           <input 
             type="text" 
             id="modalWarnPseudo" 
-            placeholder="Ex: Hugo, Mme chaise Ikea..." 
-            class="w-full px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white focus:outline-none focus:border-[#f97316] text-xs"
+            placeholder="Ex: Hugo, Mme chaise Ikea" 
+            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] text-xs"
           >
         </div>
 
         <div class="space-y-1">
-          <label class="block text-xs font-medium text-[#8b9bb4]">Motif de l'avertissement</label>
+          <label class="block text-xs font-medium text-[#a3a9b8]">Motif de l'avertissement</label>
           <textarea 
             id="modalWarnReason" 
             rows="3" 
-            placeholder="Ex: Spam de stickers, insultes, pub non autorisée..." 
+            placeholder="Ex: Spam de stickers, insultes, pub non autorisée" 
             required
-            class="w-full px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white focus:outline-none focus:border-[#f97316] text-xs"
+            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] text-xs"
           ></textarea>
         </div>
 
         <div class="space-y-1">
-          <label class="block text-xs font-medium text-[#8b9bb4]">Admin émetteur</label>
+          <label class="block text-xs font-medium text-[#a3a9b8]">Admin émetteur</label>
           <input 
             type="text" 
             id="modalWarnAdmin" 
             value="Administrateur Web" 
             required
-            class="w-full px-3 py-2 rounded-md bg-[#091322] border border-[#1d314c] text-white focus:outline-none focus:border-[#f97316] text-xs"
+            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] text-xs"
           >
         </div>
 
-        <div class="flex justify-end gap-2 pt-2 border-t border-[#1d314c]">
-          <button type="button" onclick="closeModal('addWarnModal')" class="px-3 py-1.5 rounded-md border border-[#1d314c] hover:bg-[#14253f] text-[#8b9bb4] hover:text-white text-xs font-medium transition-colors">
-            Annuler
-          </button>
-          <button type="submit" class="px-4 py-1.5 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white font-medium text-xs transition-colors shadow-sm">
-            Enregistrer
-          </button>
+        <div class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+          <button type="button" onclick="closeModal('addWarnModal')" class="px-3 py-1.5 rounded-lg border border-white/[0.08] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">
+            Annuler </button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors ">
+            Enregistrer </button>
         </div>
       </form>
     </div>
@@ -899,27 +868,25 @@
   <!-- ======================================================== -->
   <!-- MODALE : HISTORIQUE D'UN MEMBRE (ADMIN)                  -->
   <!-- ======================================================== -->
-  <div id="detailsWarnModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="w-full max-w-xl bg-[#0e1b2e] border border-[#1d314c] rounded-md p-6 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-[#1d314c] pb-3">
+  <div id="detailsWarnModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 ">
+    <div class="w-full max-w-xl bg-[#151820] border border-white/[0.08] rounded-lg p-6 space-y-4  max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
         <div>
-          <span class="font-bold text-sm text-white tracking-tight" id="modalDetailsTitle">Historique des Avertissements</span>
-          <div class="text-[11px] text-[#8b9bb4] font-mono mt-0.5" id="modalDetailsSubtitle"></div>
+          <span class="font-medium text-sm text-[#eef0f5] tracking-tight" id="modalDetailsTitle">Historique des Avertissements</span>
+          <div class="text-[11px] text-[#a3a9b8] font-mono tabular-nums mt-0.5" id="modalDetailsSubtitle"></div>
         </div>
-        <button onclick="closeModal('detailsWarnModal')" class="text-[#8b9bb4] hover:text-white text-lg">✕</button>
+        <button onclick="closeModal('detailsWarnModal')" class="text-[#a3a9b8] hover:text-[#eef0f5] text-lg">✕</button>
       </div>
 
       <div class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-1" id="modalDetailsList">
         <!-- Rempli par JavaScript -->
       </div>
 
-      <div class="pt-3 border-t border-[#1d314c] flex items-center justify-between">
-        <button id="modalDetailsResetAllBtn" class="px-3 py-1.5 rounded-md bg-rose-950/40 border border-rose-800/80 hover:bg-rose-900/50 text-rose-300 font-medium text-xs transition-colors">
-          Effacer tous les warns (Reset)
-        </button>
-        <button onclick="closeModal('detailsWarnModal')" class="px-3 py-1.5 rounded-md border border-[#1d314c] hover:bg-[#14253f] text-[#8b9bb4] text-xs font-medium transition-colors">
-          Fermer
-        </button>
+      <div class="pt-3 border-t border-white/[0.08] flex items-center justify-between">
+        <button id="modalDetailsResetAllBtn" class="px-3 py-1.5 rounded-lg bg-rose-950/40 border border-rose-800/80 hover:bg-rose-900/50 text-rose-300 font-medium text-xs transition-colors">
+          Effacer tous les warns (Reset) </button>
+        <button onclick="closeModal('detailsWarnModal')" class="px-3 py-1.5 rounded-lg border border-white/[0.08] hover:bg-[#1c202a] text-[#a3a9b8] text-xs font-medium transition-colors">
+          Fermer </button>
       </div>
     </div>
   </div>
@@ -927,22 +894,20 @@
   <!-- ======================================================== -->
   <!-- MODALE : CONFIRMATION INTÉGRÉE (PAS DE POPUP BROWSER)    -->
   <!-- ======================================================== -->
-  <div id="confirmModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-sm bg-[#0e1b2e] border border-[#1d314c] rounded-md p-6 space-y-4 shadow-2xl relative">
-      <div class="flex items-center justify-between border-b border-[#1d314c] pb-3">
-        <span class="font-bold text-sm text-white tracking-tight" id="confirmModalTitle">Confirmation</span>
-        <button id="confirmModalCloseBtn" class="text-[#8b9bb4] hover:text-white text-lg">✕</button>
+  <div id="confirmModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 bg-black/80 ">
+    <div class="w-full max-w-sm bg-[#151820] border border-white/[0.08] rounded-lg p-6 space-y-4  relative">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <span class="font-medium text-sm text-[#eef0f5] tracking-tight" id="confirmModalTitle">Confirmation</span>
+        <button id="confirmModalCloseBtn" class="text-[#a3a9b8] hover:text-[#eef0f5] text-lg">✕</button>
       </div>
-      <div class="text-xs text-[#8b9bb4] leading-relaxed" id="confirmModalMessage">
+      <div class="text-xs text-[#a3a9b8] leading-relaxed" id="confirmModalMessage">
         Confirmer cette action ?
       </div>
-      <div class="pt-3 border-t border-[#1d314c] flex items-center justify-end gap-2">
-        <button id="confirmModalCancelBtn" class="px-3 py-1.5 rounded-md border border-[#1d314c] hover:bg-[#14253f] text-[#8b9bb4] text-xs font-medium transition-colors">
-          Annuler
-        </button>
-        <button id="confirmModalOkBtn" class="px-3.5 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs transition-colors shadow-sm">
-          Confirmer
-        </button>
+      <div class="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
+        <button id="confirmModalCancelBtn" class="px-3 py-1.5 rounded-lg border border-white/[0.08] hover:bg-[#1c202a] text-[#a3a9b8] text-xs font-medium transition-colors">
+          Annuler </button>
+        <button id="confirmModalOkBtn" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[#eef0f5] font-medium text-xs transition-colors ">
+          Confirmer </button>
       </div>
     </div>
   </div>
@@ -951,45 +916,40 @@
   <!-- MODALE : CONTAINER TRANSFORM ACTIVITÉ GROUPE             -->
   <!-- ======================================================== -->
   <!-- Backdrop semi-transparent avec transition d'opacité fluide -->
-  <div id="groupTransformBackdrop" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <div id="groupTransformBackdrop" class="fixed inset-0 z-50 bg-black/80  opacity-0 pointer-events-none transition-opacity duration-150"></div>
 
   <!-- Conteneur animé Container Transform qui s'agrandit fluidement depuis la carte cliquée -->
   <div 
     id="groupTransformModal" 
-    class="fixed z-50 overflow-hidden pointer-events-none opacity-0 bg-[#0e1b2e] border border-[#1d314c] flex flex-col will-change-[top,left,width,height,border-radius,opacity,box-shadow]"
+    class="fixed z-50 overflow-hidden pointer-events-none opacity-0 bg-[#151820] border border-white/[0.08] flex flex-col will-change-[top,left,width,height,border-radius,opacity,box-shadow]"
     style="display: none;"
   >
     <!-- En-tête de la modale agrandie -->
-    <div class="p-5 border-b border-[#1d314c] flex items-start justify-between gap-4 bg-[#0e1b2e] shrink-0">
+    <div class="p-5 border-b border-white/[0.08] flex items-start justify-between gap-4 bg-[#151820] shrink-0">
       <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-12 h-12 rounded-lg bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center text-[#f97316] font-bold text-xl shrink-0">
-          👥
+        <div class="w-12 h-12 rounded-lg bg-[#e87b35]/10 border border-[#e87b35]/30 flex items-center justify-center text-[#e87b35] font-medium text-xl shrink-0">
+          
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h3 id="gtModalGroupName" class="text-base sm:text-lg font-bold text-white tracking-tight truncate">
-              Nom du Groupe
-            </h3>
-            <span id="gtModalBadge" class="px-2.5 py-0.5 rounded font-mono font-bold text-xs bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/30 shrink-0">
-              0 msgs
-            </span>
+            <h3 id="gtModalGroupName" class="text-base sm:text-lg font-medium text-[#eef0f5] tracking-tight truncate">
+              Nom du Groupe </h3>
+            <span id="gtModalBadge" class="px-2.5 py-0.5 rounded font-mono tabular-nums font-medium text-xs bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30 shrink-0">
+              0 msgs </span>
           </div>
           <div class="flex flex-wrap items-center gap-2 mt-1">
-            <span id="gtModalJid" class="font-mono text-xs text-[#8b9bb4] select-all truncate">
-              120363xxx@g.us
-            </span>
-            <button id="gtBtnCopyJid" class="px-2 py-0.5 rounded bg-[#091322] border border-[#1d314c] hover:border-[#f97316]/60 text-[11px] font-mono text-[#8b9bb4] hover:text-white transition-colors cursor-pointer">
-              Copier
-            </button>
-            <span class="text-[#8b9bb4] text-xs">•</span>
-            <span id="gtModalMembers" class="text-xs text-[#8b9bb4]">0 membres</span>
+            <span id="gtModalJid" class="font-mono tabular-nums text-xs text-[#a3a9b8] select-all truncate">
+              120363xxx@g.us </span>
+            <button id="gtBtnCopyJid" class="px-2 py-0.5 rounded bg-[#0f1116] border border-white/[0.08] hover:border-[#e87b35]/60 text-[11px] font-mono tabular-nums text-[#a3a9b8] hover:text-[#eef0f5] transition-colors cursor-pointer">
+              Copier </button>
+            <span class="text-[#a3a9b8] text-xs">•</span>
+            <span id="gtModalMembers" class="text-xs text-[#a3a9b8]">0 membres</span>
           </div>
         </div>
       </div>
 
-      <button id="gtCloseBtn" class="w-8 h-8 rounded-md bg-[#091322] border border-[#1d314c] hover:border-[#f97316]/60 text-[#8b9bb4] hover:text-white flex items-center justify-center text-sm font-bold transition-colors shrink-0 cursor-pointer">
-        ✕
-      </button>
+      <button id="gtCloseBtn" class="w-8 h-8 rounded-lg bg-[#0f1116] border border-white/[0.08] hover:border-[#e87b35]/60 text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center text-sm font-medium transition-colors shrink-0 cursor-pointer">
+        ✕ </button>
     </div>
 
     <!-- Corps scrollable avec métriques détaillées et classement complet -->
@@ -997,42 +957,41 @@
       
       <!-- 3 Mini KPI Playit.gg -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-md bg-[#091322] border border-[#1d314c]">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8b9bb4]">Messages Totaux</div>
-          <div id="gtMetricMessages" class="mt-1 text-xl font-bold font-mono text-[#f97316]">0</div>
-          <div class="text-[11px] text-[#8b9bb4] mt-0.5">Enregistrés par ZyBot</div>
+        <div class="p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Messages Totaux</div>
+          <div id="gtMetricMessages" class="mt-1 text-xl font-medium font-mono tabular-nums text-[#e87b35]">0</div>
+          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Enregistrés par ZyBot</div>
         </div>
-        <div class="p-3.5 rounded-md bg-[#091322] border border-[#1d314c]">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8b9bb4]">Membres Détectés</div>
-          <div id="gtMetricMembers" class="mt-1 text-xl font-bold font-mono text-white">0</div>
-          <div class="text-[11px] text-[#8b9bb4] mt-0.5">Participants WhatsApp</div>
+        <div class="p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Membres Détectés</div>
+          <div id="gtMetricMembers" class="mt-1 text-xl font-medium font-mono tabular-nums text-[#eef0f5]">0</div>
+          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Participants WhatsApp</div>
         </div>
-        <div class="p-3.5 rounded-md bg-[#091322] border border-[#1d314c]">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8b9bb4]">Dernière Activité</div>
-          <div id="gtMetricLastActivity" class="mt-1 text-xs font-bold font-mono text-emerald-400">En direct</div>
-          <div class="text-[11px] text-[#8b9bb4] mt-0.5">Horodatage d'échange</div>
+        <div class="p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Dernière Activité</div>
+          <div id="gtMetricLastActivity" class="mt-1 text-xs font-medium font-mono tabular-nums text-emerald-400">En direct</div>
+          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Horodatage d'échange</div>
         </div>
       </div>
 
       <!-- Graphique d'activité temporelle (Heatmap / Heures de pointe 24h) -->
-      <div class="p-4 rounded-md bg-[#091322] border border-[#1d314c]">
+      <div class="p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
         <div class="flex items-center justify-between mb-2">
-          <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4] flex items-center gap-1.5">
-            <span>📊</span>
+          <div class="text-xs font-semibold  text-[#a3a9b8] flex items-center gap-1.5">
+            
             <span>Activité Temporelle (24 Heures) :</span>
           </div>
-          <span id="gtPeakHourBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/30">
-            🔥 Pic : Calme
-          </span>
+          <span id="gtPeakHourBadge" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">
+            � Pic : Calme </span>
         </div>
         
         <!-- 24 barres horaires stylisées Playit.gg -->
-        <div id="gtHourlyBars" class="flex items-end gap-1 h-20 pt-2 px-1 border-b border-[#1d314c]">
+        <div id="gtHourlyBars" class="flex items-end gap-1 h-20 pt-2 px-1 border-b border-white/[0.08]">
           <!-- Barres générées en JS -->
         </div>
         
         <!-- Repères d'heures -->
-        <div class="flex justify-between text-[10px] font-mono text-[#8b9bb4] mt-1.5 px-0.5">
+        <div class="flex justify-between text-[10px] font-mono tabular-nums text-[#a3a9b8] mt-1.5 px-0.5">
           <span>00h</span>
           <span>04h</span>
           <span>08h</span>
@@ -1046,10 +1005,10 @@
       <!-- Classement complet des parleurs du groupe -->
       <div>
         <div class="flex items-center justify-between mb-3">
-          <div class="text-xs font-semibold uppercase tracking-wider text-[#8b9bb4]">
+          <div class="text-xs font-semibold  text-[#a3a9b8]">
             Classement & Volume de Messages :
           </div>
-          <span id="gtSpeakersCount" class="text-xs font-mono text-[#8b9bb4]">0 membres actifs</span>
+          <span id="gtSpeakersCount" class="text-xs font-mono tabular-nums text-[#a3a9b8]">0 membres actifs</span>
         </div>
 
         <div id="gtSpeakersList" class="space-y-2.5">
@@ -1060,20 +1019,18 @@
     </div>
 
     <!-- Barre d'actions inférieure -->
-    <div class="p-3.5 px-5 bg-[#091322]/80 border-t border-[#1d314c] flex items-center justify-between shrink-0">
-      <span class="text-xs text-[#8b9bb4] flex items-center gap-1.5 font-mono">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        Synchronisé avec Baileys
-      </span>
-      <button id="gtBottomCloseBtn" class="px-4 py-1.5 rounded-md border border-[#1d314c] bg-[#0e1b2e] hover:border-[#f97316]/50 text-white text-xs font-medium transition-colors cursor-pointer">
-        Fermer (Échap)
-      </button>
+    <div class="p-3.5 px-5 bg-[#0f1116]/80 border-t border-white/[0.08] flex items-center justify-between shrink-0">
+      <span class="text-xs text-[#a3a9b8] flex items-center gap-1.5 font-mono tabular-nums">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 "></span>
+        Synchronisé avec Baileys </span>
+      <button id="gtBottomCloseBtn" class="px-4 py-1.5 rounded-lg border border-white/[0.08] bg-[#151820] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer">
+        Fermer (Échap) </button>
     </div>
 
   </div>
 
   <!-- TOAST NOTIFICATION INTÉGRÉ -->
-  <div id="toastNotification" class="hidden fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-md border font-sans text-xs font-medium transition-all duration-300 shadow-2xl"></div>
+  <div id="toastNotification" class="hidden fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-lg border font-sans text-xs font-medium transition-colors duration-150 "></div>
 
   <!-- ======================================================== -->
   <!-- JAVASCRIPT TEMPS RÉEL (VUE PUBLIQUE + PANEL ADMIN)       -->
@@ -1150,9 +1107,9 @@
       const toast = document.getElementById('toastNotification');
       toast.textContent = text;
       if (type === 'success') {
-        toast.className = 'fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-md border bg-[#0e1b2e] border-emerald-500/40 text-emerald-300 font-sans text-xs font-medium shadow-2xl';
+        toast.className = 'fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-lg border bg-[#151820] border-emerald-500/40 text-emerald-300 font-sans text-xs font-medium ';
       } else {
-        toast.className = 'fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-md border bg-[#0e1b2e] border-rose-500/40 text-rose-300 font-sans text-xs font-medium shadow-2xl';
+        toast.className = 'fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-lg border bg-[#151820] border-rose-500/40 text-rose-300 font-sans text-xs font-medium ';
       }
       toast.classList.remove('hidden');
       setTimeout(() => {
@@ -1329,9 +1286,9 @@
         const btn = document.getElementById(`topPeriodBtn-${p}`);
         if (!btn) return;
         if (p === period) {
-          btn.className = 'px-2.5 py-1 rounded font-medium bg-[#1d314c] text-white transition cursor-pointer';
+          btn.className = 'px-2.5 py-1 rounded font-medium bg-[#1c202a] text-[#eef0f5] transition cursor-pointer';
         } else {
-          btn.className = 'px-2.5 py-1 rounded font-medium text-[#8b9bb4] hover:text-white transition cursor-pointer';
+          btn.className = 'px-2.5 py-1 rounded font-medium text-[#a3a9b8] hover:text-[#eef0f5] transition cursor-pointer';
         }
       });
       loadPublicTop(period);
@@ -1374,7 +1331,7 @@
       document.getElementById('kpiTotalUsers').textContent = userCount.toLocaleString('fr-FR');
       document.getElementById('kpiPodiumShare').textContent = data.top3Share || '0%';
 
-      if (peak.peakHour !== null && peak.peakCount > 0) {
+      if (peak.peakHour== null && peak.peakCount > 0) {
         const nextHour = (peak.peakHour + 1) % 24;
         const pad = (n) => String(n).padStart(2, '0');
         document.getElementById('kpiPeakHour').textContent = `${pad(peak.peakHour)}h - ${pad(nextHour)}h (${peak.peakCount.toLocaleString('fr-FR')} msgs)`;
@@ -1526,54 +1483,53 @@
       }
 
       if (!users || users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-[#8b9bb4]">Aucun membre trouvé pour cette recherche.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-[#a3a9b8]">Aucun membre trouvé pour cette recherche.</td></tr>';
         return;
       }
 
       tbody.innerHTML = users.map((u) => {
-        let rowClass = 'border-l-2 border-l-transparent hover:bg-[#14253f]/40 transition-colors cursor-pointer group';
-        let rankBadge = `<span class="font-mono text-[#8b9bb4] text-xs">#${u.rank}</span>`;
+        let rowClass = 'border-l-2 border-l-transparent hover:bg-[#1c202a]/40 transition-colors cursor-pointer group';
+        let rankBadge = `<span class="font-mono tabular-nums text-[#a3a9b8] text-xs">#${u.rank}</span>`;
 
         if (u.rank === 1) {
           rowClass = 'bg-amber-500/[0.06] border-l-2 border-l-amber-500 hover:bg-amber-500/[0.1] transition-colors cursor-pointer group';
           rankBadge = `
-            <span class="inline-flex items-center gap-1 font-mono font-bold text-amber-400 text-xs">
+            <span class="inline-flex items-center gap-1 font-mono tabular-nums font-medium text-amber-400 text-xs">
               <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3a1 1 0 01-1 1H6a1 1 0 01-1-1v-1h14v1z"/>
               </svg>
-              #1
-            </span>
+              #1 </span>
           `;
         } else if (u.rank === 2) {
           rowClass = 'bg-slate-400/[0.05] border-l-2 border-l-slate-400 hover:bg-slate-400/[0.09] transition-colors cursor-pointer group';
-          rankBadge = '<span class="font-mono font-bold text-slate-300 text-xs">#2</span>';
+          rankBadge = '<span class="font-mono tabular-nums font-medium text-slate-300 text-xs">#2</span>';
         } else if (u.rank === 3) {
           rowClass = 'bg-amber-700/[0.06] border-l-2 border-l-amber-600 hover:bg-amber-700/[0.1] transition-colors cursor-pointer group';
-          rankBadge = '<span class="font-mono font-bold text-amber-500 text-xs">#3</span>';
+          rankBadge = '<span class="font-mono tabular-nums font-medium text-amber-500 text-xs">#3</span>';
         }
 
         const displayNum = u.formattedNumber || u.number || 'Numéro masqué';
 
         return `
           <tr onclick="openPublicTopModal(${u.rank})" class="${rowClass}">
-            <td class="py-2.5 px-4 text-center font-mono">${rankBadge}</td>
+            <td class="py-2.5 px-4 text-center font-mono tabular-nums">${rankBadge}</td>
             <td class="py-2.5 px-4 min-w-0">
-              <div class="font-medium text-white group-hover:text-[#f97316] transition-colors truncate">
+              <div class="font-medium text-[#eef0f5] group-hover:text-[#e87b35] transition-colors truncate">
                 ${escapeHtml(u.name || 'Membre')}
               </div>
-              <div class="text-[11px] font-mono text-[#8b9bb4] truncate">
+              <div class="text-[11px] font-mono tabular-nums text-[#a3a9b8] truncate">
                 ${escapeHtml(displayNum)}
               </div>
             </td>
-            <td class="py-2.5 px-4 font-mono font-semibold text-right text-white whitespace-nowrap">
+            <td class="py-2.5 px-4 font-mono tabular-nums font-semibold text-right text-[#eef0f5] whitespace-nowrap">
               ${u.count.toLocaleString('fr-FR')}
             </td>
             <td class="py-2.5 px-4 text-right">
               <div class="flex items-center justify-end gap-2.5">
-                <div class="w-20 sm:w-28 bg-[#091322] h-1.5 rounded-full overflow-hidden border border-[#1d314c]/70">
-                  <div class="bg-[#f97316] h-full rounded-full transition-all duration-300" style="width: ${u.barWidth || 5}%;"></div>
+                <div class="w-20 sm:w-28 bg-[#0f1116] h-1.5 rounded-full overflow-hidden border border-white/[0.08]">
+                  <div class="bg-[#e87b35] h-full rounded-full transition-colors duration-150" style="width: ${u.barWidth || 5}%;"></div>
                 </div>
-                <span class="font-mono font-medium text-xs text-slate-300 w-12 text-right">${u.percentage}</span>
+                <span class="font-mono tabular-nums font-medium text-xs text-slate-300 w-12 text-right">${u.percentage}</span>
               </div>
             </td>
           </tr>
@@ -1596,7 +1552,7 @@
       document.getElementById('ptmShare').textContent = `${user.percentage} de la Taverne`;
 
       let badgeLabel = 'Membre Actif';
-      let badgeClass = 'bg-[#091322] text-[#8b9bb4] border-[#1d314c]';
+      let badgeClass = 'bg-[#0f1116] text-[#a3a9b8] border-white/[0.08]';
       if (user.rank === 1) {
         badgeLabel = '1ère Place';
         badgeClass = 'bg-amber-500/10 text-amber-400 border-amber-500/30';
@@ -1608,7 +1564,7 @@
         badgeClass = 'bg-amber-700/10 text-amber-500 border-amber-700/30';
       } else if (user.rank <= 10) {
         badgeLabel = 'Top 10';
-        badgeClass = 'bg-[#f97316]/10 text-[#f97316] border-[#f97316]/30';
+        badgeClass = 'bg-[#e87b35]/10 text-[#e87b35] border-[#e87b35]/30';
       } else if (user.rank <= 25) {
         badgeLabel = 'Top 25';
         badgeClass = 'bg-sky-500/10 text-sky-400 border-sky-500/30';
@@ -1616,7 +1572,7 @@
 
       const badgeEl = document.getElementById('ptmBadge');
       badgeEl.textContent = badgeLabel;
-      badgeEl.className = `px-2.5 py-1 rounded text-xs font-semibold font-mono border ${badgeClass}`;
+      badgeEl.className = `px-2.5 py-1 rounded text-xs font-semibold font-mono tabular-nums border ${badgeClass}`;
 
       document.getElementById('ptmLastSeenRelative').textContent = formatTimeAgo(user.lastSeen);
       document.getElementById('ptmLastSeenExact').textContent = formatFullDateTime(user.lastSeen);
@@ -1661,7 +1617,7 @@
     function renderPublicWarns(users) {
       const tbody = document.getElementById('publicWarnsTableBody');
       if (users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-[#8b9bb4]">Aucun membre répertorié.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-[#a3a9b8]">Aucun membre répertorié.</td></tr>';
         return;
       }
 
@@ -1671,21 +1627,19 @@
         return `
           <tr 
             onclick="openPublicWarnModal('${escapeHtml(u.number)}')" 
-            class="hover:bg-[#14253f]/50 transition-colors cursor-pointer group"
+            class="hover:bg-[#1c202a]/50 transition-colors cursor-pointer group"
           >
-            <td class="py-3 px-4 font-mono text-[#8b9bb4] text-xs">${i + 1}</td>
-            <td class="py-3 px-4 font-medium text-white group-hover:text-[#f97316] transition-colors">${escapeHtml(u.pseudo || 'Membre Taverne')}</td>
-            <td class="py-3 px-4 font-mono text-slate-200 text-xs sm:text-sm font-semibold">${escapeHtml(displayNum)}</td>
+            <td class="py-3 px-4 font-mono tabular-nums text-[#a3a9b8] text-xs">${i + 1}</td>
+            <td class="py-3 px-4 font-medium text-[#eef0f5] group-hover:text-[#e87b35] transition-colors">${escapeHtml(u.pseudo || 'Membre Taverne')}</td>
+            <td class="py-3 px-4 font-mono tabular-nums text-slate-200 text-xs sm:text-sm font-semibold">${escapeHtml(displayNum)}</td>
             <td class="py-3 px-4">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
-                ${isBan ? 'BAN (3+)' : `${u.count} avertissement${u.count > 1 ? 's' : ''}`}
-              </span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono tabular-nums font-medium ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+                ${isBan ? 'BAN (3+)' : `${u.count} avertissement${u.count > 1 ? 's' : ''}`} </span>
             </td>
             <td class="py-3 px-4 text-right">
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#091322] border border-[#1d314c] group-hover:border-[#f97316]/60 text-xs font-medium text-[#8b9bb4] group-hover:text-white transition-colors">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0f1116] border border-white/[0.08] group-hover:border-[#e87b35]/60 text-xs font-medium text-[#a3a9b8] group-hover:text-[#eef0f5] transition-colors">
                 <span>Raisons (${u.count})</span>
-                <span>➔</span>
-              </span>
+                <span>➔</span> </span>
             </td>
           </tr>
         `;
@@ -1703,29 +1657,28 @@
       const isBan = user.count >= 3;
       const statusBadge = document.getElementById('pwmStatusBadge');
       statusBadge.textContent = isBan ? 'STATUT : BAN (3+)' : `${user.count} AVERTISSEMENT${user.count > 1 ? 'S' : ''}`;
-      statusBadge.className = `px-2 py-0.5 rounded font-mono font-bold text-[11px] ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30' : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'}`;
+      statusBadge.className = `px-2 py-0.5 rounded font-mono tabular-nums font-medium text-[11px] ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30' : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'}`;
 
       const listContainer = document.getElementById('pwmWarnsList');
       const warns = user.warns || [];
 
       if (warns.length === 0) {
-        listContainer.innerHTML = '<div class="p-4 text-center text-[#8b9bb4] text-xs">Aucun détail de motif disponible.</div>';
+        listContainer.innerHTML = '<div class="p-4 text-center text-[#a3a9b8] text-xs">Aucun détail de motif disponible.</div>';
       } else {
         listContainer.innerHTML = warns.map((w, idx) => `
-          <div class="p-3.5 rounded-md bg-[#091322] border border-[#1d314c] space-y-2">
+          <div class="p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/30">
-                Avertissement #${idx + 1}
-              </span>
-              <span class="text-[11px] font-mono text-[#8b9bb4]">${escapeHtml(w.date || 'Date inconnue')}</span>
+              <span class="px-2 py-0.5 rounded font-mono tabular-nums font-medium text-[10px] bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">
+                Avertissement #${idx + 1} </span>
+              <span class="text-[11px] font-mono tabular-nums text-[#a3a9b8]">${escapeHtml(w.date || 'Date inconnue')}</span>
             </div>
             <div>
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8b9bb4] block mb-0.5">Motif / Règle enfreinte :</span>
-              <div class="text-xs text-white font-medium bg-[#0e1b2e] p-2.5 rounded border border-[#1d314c]/70 break-words">
+              <span class="text-[10px] font-semibold  text-[#a3a9b8] block mb-0.5">Motif / Règle enfreinte :</span>
+              <div class="text-xs text-[#eef0f5] font-medium bg-[#151820] p-2.5 rounded border border-white/[0.08] break-words">
                 ${escapeHtml(w.reason || 'Raison non spécifiée')}
               </div>
             </div>
-            ${w.groupName ? `<div class="text-[11px] text-[#8b9bb4]">Groupe : <span class="text-slate-300 font-medium">${escapeHtml(w.groupName)}</span></div>` : ''}
+            ${w.groupName ? `<div class="text-[11px] text-[#a3a9b8]">Groupe : <span class="text-slate-300 font-medium">${escapeHtml(w.groupName)}</span></div>` : ''}
           </div>
         `).join('');
       }
@@ -1774,7 +1727,7 @@
         if (data.success && data.welcome) {
           const chk = document.getElementById('welcomeEnabledCheckbox');
           const txt = document.getElementById('welcomeMessageInput');
-          if (chk) chk.checked = data.welcome.enabled !== false;
+          if (chk) chk.checked = data.welcome.enabled== false;
           if (txt) txt.value = data.welcome.message || '';
         }
       } catch (err) {
@@ -1815,7 +1768,7 @@
         const data = await res.json();
         if (data.bot) {
           const isOnline = data.bot.status === 'connected';
-          document.getElementById('statusDot').className = `w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`;
+          document.getElementById('statusDot').className = `w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400 ' : 'bg-rose-400'}`;
           document.getElementById('waPhoneText').textContent = data.bot.phone ? `+${data.bot.phone}` : (isOnline ? 'Prêt' : 'Hors ligne');
           
           const uptimeSec = data.bot.uptime || 0;
@@ -1868,7 +1821,7 @@
 
       const tbody = document.getElementById('adminWarnsTableBody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-[#8b9bb4]">Aucun membre ne correspond aux critères.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-[#a3a9b8]">Aucun membre ne correspond aux critères.</td></tr>';
         return;
       }
 
@@ -1879,29 +1832,26 @@
         const dateStr = lastWarn ? new Date(lastWarn.timestamp).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 
         return `
-          <tr class="hover:bg-[#14253f]/40 transition-colors">
+          <tr class="hover:bg-[#1c202a]/40 transition-colors">
             <td class="py-3 px-4">
-              <div class="font-semibold text-white">${u.pushName || 'Membre Taverne'}</div>
-              <div class="font-mono text-[#8b9bb4] text-xs">+${u.number}</div>
+              <div class="font-semibold text-[#eef0f5]">${u.pushName || 'Membre Taverne'}</div>
+              <div class="font-mono tabular-nums text-[#a3a9b8] text-xs">+${u.number}</div>
             </td>
             <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="${reason}">
               ${reason}
             </td>
-            <td class="py-3 px-4 font-mono text-[#8b9bb4] text-xs">
+            <td class="py-3 px-4 font-mono tabular-nums text-[#a3a9b8] text-xs">
               ${dateStr}
             </td>
             <td class="py-3 px-4">
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
-                ${isBan ? 'BAN (3+)' : `${u.count} warn${u.count > 1 ? 's' : ''}`}
-              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono tabular-nums font-medium ${isBan ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+                ${isBan ? 'BAN (3+)' : `${u.count} warn${u.count > 1 ? 's' : ''}`} </span>
             </td>
             <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="openWarnDetails('${u.number}')" class="px-2.5 py-1 rounded border border-[#1d314c] bg-[#091322] hover:bg-[#14253f] text-slate-300 text-xs font-medium transition-colors">
-                Détails
-              </button>
+              <button onclick="openWarnDetails('${u.number}')" class="px-2.5 py-1 rounded border border-white/[0.08] bg-[#0f1116] hover:bg-[#1c202a] text-slate-300 text-xs font-medium transition-colors">
+                Détails </button>
               <button onclick="confirmResetMemberWarns('${u.number}', '${u.pushName || u.number}')" class="px-2.5 py-1 rounded border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
-                Reset
-              </button>
+                Reset </button>
             </td>
           </tr>
         `;
@@ -1946,26 +1896,25 @@
       const warns = user.warns || [];
 
       if (warns.length === 0) {
-        listContainer.innerHTML = '<div class="py-6 text-center text-[#8b9bb4]">Aucun avertissement enregistré pour ce membre.</div>';
+        listContainer.innerHTML = '<div class="py-6 text-center text-[#a3a9b8]">Aucun avertissement enregistré pour ce membre.</div>';
       } else {
         listContainer.innerHTML = warns.map((w, index) => {
           const dateStr = new Date(w.timestamp).toLocaleString('fr-FR');
           const warnIdentifier = w.id || w.timestamp;
 
           return `
-            <div class="p-3.5 rounded bg-[#091322] border border-[#1d314c] space-y-2 flex flex-col justify-between">
+            <div class="p-3.5 rounded bg-[#0f1116] border border-white/[0.08] space-y-2 flex flex-col justify-between">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-[#f97316]">#${index + 1} — ${w.groupName || 'Taverne'}</span>
-                  <span class="font-mono text-[#8b9bb4] text-[11px]">${dateStr}</span>
+                  <span class="font-semibold text-[#e87b35]">#${index + 1} — ${w.groupName || 'Taverne'}</span>
+                  <span class="font-mono tabular-nums text-[#a3a9b8] text-[11px]">${dateStr}</span>
                 </div>
-                <div class="text-xs text-white">${w.reason || 'Aucun motif renseigné'}</div>
-                <div class="text-[11px] text-[#8b9bb4]">Par : ${w.admin || 'Admin'}</div>
+                <div class="text-xs text-[#eef0f5]">${w.reason || 'Aucun motif renseigné'}</div>
+                <div class="text-[11px] text-[#a3a9b8]">Par : ${w.admin || 'Admin'}</div>
               </div>
-              <div class="flex justify-end pt-2 border-t border-[#1d314c]">
-                <button onclick="confirmDeleteSingleWarn('${user.number}', '${warnIdentifier}')" class="px-2 py-1 rounded bg-[#0e1b2e] border border-rose-900/40 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
-                  Supprimer ce warn
-                </button>
+              <div class="flex justify-end pt-2 border-t border-white/[0.08]">
+                <button onclick="confirmDeleteSingleWarn('${user.number}', '${warnIdentifier}')" class="px-2 py-1 rounded bg-[#151820] border border-rose-900/40 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
+                  Supprimer ce warn </button>
               </div>
             </div>
           `;
@@ -2047,7 +1996,7 @@
     function renderGroupsActivity(groups) {
       const container = document.getElementById('groupsActivityContainer');
       if (groups.length === 0) {
-        container.innerHTML = '<div class="col-span-full p-8 text-center text-[#8b9bb4]">Aucun groupe WhatsApp répertorié.</div>';
+        container.innerHTML = '<div class="col-span-full p-8 text-center text-[#a3a9b8]">Aucun groupe WhatsApp répertorié.</div>';
         return;
       }
 
@@ -2063,46 +2012,42 @@
             onclick="openGroupTransformModal('${escapeHtml(groupJid)}', this)"
             role="button"
             tabindex="0"
-            class="group-card-item bg-[#0e1b2e] border border-[#1d314c] hover:border-[#f97316]/60 rounded-md p-5 shadow-sm space-y-4 cursor-pointer hover:shadow-lg transition-all duration-200 group transform hover:-translate-y-0.5 select-none relative"
+            class="group-card-item bg-[#151820] border border-white/[0.08] hover:border-[#e87b35]/60 rounded-lg p-5  space-y-4 cursor-pointer hover:shadow-lg transition-colors duration-200 group transform hover:-translate-y-0.5 select-none relative"
           >
-            <div class="flex items-start justify-between gap-3 border-b border-[#1d314c] pb-3">
+            <div class="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-bold text-white tracking-tight truncate group-hover:text-[#f97316] transition-colors">${escapeHtml(groupName)}</h4>
+                  <h4 class="text-sm font-medium text-[#eef0f5] tracking-tight truncate group-hover:text-[#e87b35] transition-colors">${escapeHtml(groupName)}</h4>
                 </div>
                 <div class="flex items-center gap-2 mt-1">
-                  <span class="font-mono text-xs text-[#8b9bb4] truncate">${escapeHtml(groupJid)}</span>
-                  ${partCount > 0 ? `<span class="text-xs text-[#8b9bb4]">• ${partCount} membres</span>` : ''}
+                  <span class="font-mono tabular-nums text-xs text-[#a3a9b8] truncate">${escapeHtml(groupJid)}</span>
+                  ${partCount > 0 ? `<span class="text-xs text-[#a3a9b8]">• ${partCount} membres</span>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2.5 py-1 rounded bg-[#f97316]/10 border border-[#f97316]/30 text-[#f97316] font-bold text-xs font-mono">
-                  ${msgCount} msgs
-                </span>
-                <span class="w-6 h-6 rounded flex items-center justify-center bg-[#091322] border border-[#1d314c] text-[#8b9bb4] group-hover:text-white group-hover:border-[#f97316]/50 text-xs transition-colors">
-                  ↗
-                </span>
+                <span class="px-2.5 py-1 rounded bg-[#e87b35]/10 border border-[#e87b35]/30 text-[#e87b35] font-medium text-xs font-mono tabular-nums">
+                  ${msgCount} msgs </span>
+                <span class="w-6 h-6 rounded flex items-center justify-center bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] group-hover:text-[#eef0f5] group-hover:border-[#e87b35]/50 text-xs transition-colors">
+                  ↗ </span>
               </div>
             </div>
 
             <div>
-              <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#8b9bb4] mb-2.5">
+              <div class="flex items-center justify-between text-xs font-semibold  text-[#a3a9b8] mb-2.5">
                 <span>Top 3 Parleurs :</span>
-                <span class="text-[11px] font-normal normal-case text-[#8b9bb4] group-hover:text-[#f97316] transition-colors flex items-center gap-1">
+                <span class="text-[11px] font-normal normal-case text-[#a3a9b8] group-hover:text-[#e87b35] transition-colors flex items-center gap-1">
                   <span>Ouvrir l'analyse</span>
-                  <span>➔</span>
-                </span>
+                  <span>➔</span> </span>
               </div>
               <div class="space-y-1.5">
                 ${speakers.length > 0 ? speakers.map((s, idx) => `
-                  <div class="flex items-center justify-between text-xs p-2 rounded bg-[#091322] border border-[#1d314c]/60">
+                  <div class="flex items-center justify-between text-xs p-2 rounded bg-[#0f1116] border border-white/[0.08]">
                     <span class="text-slate-200 font-medium truncate">
-                      <span class="font-mono text-[#f97316] mr-1.5">#${idx + 1}</span>
-                      ${escapeHtml(s.name || 'Membre')}
-                    </span>
-                    <span class="font-mono text-[#8b9bb4] font-semibold shrink-0 ml-2">${s.count} msgs</span>
+                      <span class="font-mono tabular-nums text-[#e87b35] mr-1.5">#${idx + 1}</span>
+                      ${escapeHtml(s.name || 'Membre')} </span>
+                    <span class="font-mono tabular-nums text-[#a3a9b8] font-semibold shrink-0 ml-2">${s.count} msgs</span>
                   </div>
-                `).join('') : '<div class="text-[#8b9bb4] text-xs p-2 rounded bg-[#091322] border border-[#1d314c]/60">Aucun message comptabilisé.</div>'}
+                `).join('') : '<div class="text-[#a3a9b8] text-xs p-2 rounded bg-[#0f1116] border border-white/[0.08]">Aucun message comptabilisé.</div>'}
               </div>
             </div>
           </div>
@@ -2173,7 +2118,7 @@
         : Array(24).fill(0);
       const maxHourly = Math.max(...hourly, 1);
       const peakFormatted = group.peakInfo?.formatted || 'Calme';
-      document.getElementById('gtPeakHourBadge').textContent = `🔥 Pic : ${peakFormatted}`;
+      document.getElementById('gtPeakHourBadge').textContent = `� Pic : ${peakFormatted}`;
 
       const barsContainer = document.getElementById('gtHourlyBars');
       if (barsContainer) {
@@ -2184,12 +2129,12 @@
           return `
             <div class="flex-1 flex flex-col items-center justify-end h-full group relative cursor-pointer">
               <!-- Tooltip au survol -->
-              <div class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-[#0e1b2e] border border-[#1d314c] text-[10px] font-mono text-white px-1.5 py-0.5 rounded shadow whitespace-nowrap z-20">
+              <div class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-[#151820] border border-white/[0.08] text-[10px] font-mono tabular-nums text-[#eef0f5] px-1.5 py-0.5 rounded shadow whitespace-nowrap z-20">
                 ${padHour}h: ${count} msg${count > 1 ? 's' : ''}
               </div>
               <!-- Barre -->
               <div 
-                class="w-full rounded-t transition-all duration-300 ${isPeak ? 'bg-gradient-to-t from-[#f97316] to-amber-400 shadow-sm shadow-[#f97316]/50' : (count > 0 ? 'bg-[#f97316]/70 group-hover:bg-[#f97316]' : 'bg-[#1d314c]/40')}" 
+                class="w-full rounded-t transition-colors duration-150 ${isPeak ? 'bg-gradient-to-t from-[#e87b35] to-amber-400  shadow-[#e87b35]/50' : (count > 0 ? 'bg-[#e87b35]/70 group-hover:bg-[#e87b35]' : 'bg-[#1c202a]')}" 
                 style="height: ${heightPct}%;"
               ></div>
             </div>
@@ -2203,7 +2148,7 @@
       // Rendu de la liste avec barres de progression
       const listContainer = document.getElementById('gtSpeakersList');
       if (speakers.length === 0) {
-        listContainer.innerHTML = '<div class="p-6 text-center text-[#8b9bb4] text-xs bg-[#091322] rounded-md border border-[#1d314c]">Aucun message répertorié dans ce groupe.</div>';
+        listContainer.innerHTML = '<div class="p-6 text-center text-[#a3a9b8] text-xs bg-[#0f1116] rounded-lg border border-white/[0.08]">Aucun message répertorié dans ce groupe.</div>';
         return;
       }
 
@@ -2218,27 +2163,25 @@
         const barWidthPct = Math.min(100, Math.round((sCount / maxSpeakerCount) * 100));
 
         return `
-          <div class="p-3 rounded-md bg-[#091322] border border-[#1d314c] hover:border-[#1d314c]/90 transition-colors space-y-2">
+          <div class="p-3 rounded-lg bg-[#0f1116] border border-white/[0.08] hover:border-white/[0.08] transition-colors space-y-2">
             <div class="flex items-center justify-between text-xs gap-3">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold ${idx === 0 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : (idx === 1 ? 'bg-slate-300/10 text-slate-300 border border-slate-400/20' : (idx === 2 ? 'bg-amber-700/10 text-amber-600 border border-amber-700/20' : 'bg-[#0e1b2e] text-[#8b9bb4] border border-[#1d314c]'))}">
-                  ${rankBadge}
-                </span>
-                <span class="text-white font-semibold truncate">${escapeHtml(s.name || 'Membre')}</span>
-                ${s.id ? `<span class="text-[11px] text-[#8b9bb4] font-mono truncate hidden sm:inline">(${escapeHtml(s.id.split('@')[0])})</span>` : ''}
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium ${idx === 0 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : (idx === 1 ? 'bg-slate-300/10 text-slate-300 border border-slate-400/20' : (idx === 2 ? 'bg-amber-700/10 text-amber-600 border border-amber-700/20' : 'bg-[#151820] text-[#a3a9b8] border border-white/[0.08]'))}">
+                  ${rankBadge} </span>
+                <span class="text-[#eef0f5] font-semibold truncate">${escapeHtml(s.name || 'Membre')}</span>
+                ${s.id ? `<span class="text-[11px] text-[#a3a9b8] font-mono tabular-nums truncate hidden sm:inline">(${escapeHtml(s.id.split('@')[0])})</span>` : ''}
               </div>
               <div class="flex items-center gap-2.5 shrink-0">
-                <span class="text-[11px] font-mono text-[#8b9bb4]">${groupSharePct}% du total</span>
-                <span class="px-2.5 py-0.5 rounded bg-[#0e1b2e] border border-[#1d314c] font-mono font-bold text-xs text-[#f97316]">
-                  ${sCount} msgs
-                </span>
+                <span class="text-[11px] font-mono tabular-nums text-[#a3a9b8]">${groupSharePct}% du total</span>
+                <span class="px-2.5 py-0.5 rounded bg-[#151820] border border-white/[0.08] font-mono tabular-nums font-medium text-xs text-[#e87b35]">
+                  ${sCount} msgs </span>
               </div>
             </div>
 
             <!-- Barre de progression fluide -->
-            <div class="w-full bg-[#0e1b2e] h-2 rounded-full overflow-hidden border border-[#1d314c]/70">
+            <div class="w-full bg-[#151820] h-2 rounded-full overflow-hidden border border-white/[0.08]">
               <div 
-                class="bg-gradient-to-r from-[#f97316] to-amber-500 h-full rounded-full transition-all duration-700 ease-out" 
+                class="bg-gradient-to-r from-[#e87b35] to-amber-500 h-full rounded-full transition-colors duration-700 ease-out" 
                 style="width: ${barWidthPct}%;"
               ></div>
             </div>
@@ -2388,7 +2331,7 @@
       if (jid) {
         try {
           await navigator.clipboard.writeText(jid);
-          showToast('JID copié dans le presse-papiers !');
+          showToast('JID copié dans le presse-papiers');
         } catch {
           showToast('Impossible de copier automatiquement.', 'error');
         }
@@ -2397,7 +2340,7 @@
 
     // 5. Flux de logs PM2
     async function loadLogs() {
-      if (activeTab !== 'tab-logs') return;
+      if (activeTab== 'tab-logs') return;
       try {
         const res = await apiFetch('/api/logs?limit=80');
         const data = await res.json();
@@ -2412,13 +2355,13 @@
       
       const filtered = rawLogsList.filter(l => !filter || l.text.toLowerCase().includes(filter));
       if (filtered.length === 0) {
-        terminal.innerHTML = '<div class="text-[#8b9bb4]">// Aucun log correspondant.</div>';
+        terminal.innerHTML = '<div class="text-[#a3a9b8]">// Aucun log correspondant.</div>';
         return;
       }
 
       terminal.innerHTML = filtered.map(l => {
         const isError = l.type === 'error' || l.text.includes('Error') || l.text.includes('ERROR');
-        return `<div class="${isError ? 'text-rose-400' : 'text-slate-300'} leading-relaxed font-mono">${escapeHtml(l.text)}</div>`;
+        return `<div class="${isError ? 'text-rose-400' : 'text-slate-300'} leading-relaxed font-mono tabular-nums">${escapeHtml(l.text)}</div>`;
       }).join('');
       
       if (autoScrollLogs) {
@@ -2441,7 +2384,7 @@
     document.getElementById('btnAutoScroll')?.addEventListener('click', (e) => {
       autoScrollLogs = !autoScrollLogs;
       e.target.textContent = `Auto-scroll : ${autoScrollLogs ? 'ON' : 'OFF'}`;
-      e.target.className = `px-3 py-1.5 rounded-md border border-[#1d314c] bg-[#091322] text-xs font-medium transition-colors ${autoScrollLogs ? 'text-[#f97316]' : 'text-[#8b9bb4]'}`;
+      e.target.className = `px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] text-xs font-medium transition-colors ${autoScrollLogs ? 'text-[#e87b35]' : 'text-[#a3a9b8]'}`;
     });
 
     document.getElementById('btnClearLogs')?.addEventListener('click', () => {

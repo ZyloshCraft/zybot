@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZyBot // Accès SuperAdmin</title>
+  <title>ZyBot — Accès SuperAdmin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
           }
         }
@@ -24,54 +24,62 @@
 
   <style>
     body {
-      background-color: #091322;
-      color: #f8fafc;
-      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0f1116;
+      color: #eef0f5;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
     }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 antialiased selection:bg-[#f97316]/20 selection:text-[#f97316]">
+<body class="min-h-screen flex items-center justify-center p-6 antialiased selection:bg-[#e87b35]/20 selection:text-[#eef0f5]">
 
-  <div class="bg-[#0e1b2e] border border-[#1d314c] rounded-md p-8 max-w-md w-full shadow-2xl relative">
-    <div class="text-center space-y-2 mb-6">
-      <div class="w-12 h-12 rounded-md bg-[#f97316]/10 border border-[#f97316]/30 text-[#f97316] flex items-center justify-center mx-auto text-xl font-bold">
-        👑
+  <div class="bg-[#151820] border border-white/[0.08] rounded-xl p-6 max-w-sm w-full">
+    <div class="space-y-1.5 mb-6">
+      <div class="flex items-center gap-2 text-[#767d8f] text-xs font-mono">
+        <svg class="w-4 h-4 text-[#e87b35]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+        </svg>
+        <span>ZyBot</span>
       </div>
-      <h1 class="text-lg font-bold text-white tracking-tight">Accès SuperAdmin</h1>
-      <p class="text-xs text-[#8b9bb4] max-w-xs mx-auto">
-        Espace strictement réservé au propriétaire du bot. Mot de passe maître requis.
+      <h1 class="text-lg font-medium text-[#eef0f5]">Accès SuperAdmin</h1>
+      <p class="text-xs text-[#a3a9b8]">
+        Console réservée au propriétaire du bot
       </p>
     </div>
 
     <form id="authForm" class="space-y-4">
       <div>
-        <label for="superPasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-[#8b9bb4] mb-1.5">
-          Mot de passe SuperAdmin
+        <label for="superPasswordInput" class="block text-xs font-medium text-[#a3a9b8] mb-1.5">
+          Mot de passe maître
         </label>
         <input 
           type="password" 
           id="superPasswordInput" 
-          placeholder="••••••••••••••" 
-          class="w-full px-3.5 py-2.5 rounded-md bg-[#091322] border border-[#1d314c] focus:border-[#f97316] text-white placeholder-[#8b9bb4]/60 text-sm font-mono transition-colors outline-none"
+          placeholder="Mot de passe" 
+          class="w-full px-3 py-2 rounded-lg bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-sm font-mono transition-colors duration-150 outline-none"
           required
           autofocus
         >
       </div>
 
-      <div id="authErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/40 border border-rose-800/80 rounded p-2.5 text-center"></div>
+      <div id="authErrorMsg" class="hidden text-xs text-[#e5484d] bg-[#e5484d]/10 border border-[#e5484d]/20 rounded-lg p-2.5 text-center"></div>
 
       <button 
         type="submit" 
         id="btnSubmitAuth"
-        class="w-full py-2.5 px-4 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white font-medium text-sm transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+        class="w-full py-2 px-4 rounded-lg bg-[#eef0f5] hover:bg-white text-[#0f1116] font-medium text-sm transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer"
       >
-        <span>Déverrouiller l'espace SuperAdmin</span>
-        <span>➔</span>
+        <span>Déverrouiller</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+        </svg>
       </button>
 
-      <div class="text-center pt-2 border-t border-[#1d314c]/70">
-        <a id="backToAdminLink" href="./" class="text-xs text-[#8b9bb4] hover:text-white transition-colors">
-          ← Retour au Panel Admin
+      <div class="pt-3 border-t border-white/[0.08] text-center">
+        <a id="backToAdminLink" href="./" class="text-xs text-[#767d8f] hover:text-[#eef0f5] transition-colors duration-150 inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+          </svg>
+          <span>Retour au panel Admin</span>
         </a>
       </div>
     </form>
@@ -88,10 +96,9 @@
       const pwd = document.getElementById('superPasswordInput').value;
       const errBox = document.getElementById('authErrorMsg');
       const submitBtn = document.getElementById('btnSubmitAuth');
-      
+
       errBox.classList.add('hidden');
       submitBtn.disabled = true;
-      submitBtn.classList.add('opacity-75');
 
       try {
         const res = await fetch(`${API_BASE}/superadmin/login`, {
@@ -101,20 +108,17 @@
         });
         const data = await res.json();
 
-        if (res.ok && data.isSuperAdmin) {
-          // Recharger immédiatement la page : le serveur détectera la session SuperAdmin et servira le dashboard complet
-          window.location.reload();
+        if (res.ok && data.success) {
+          window.location.href = `${BASE_PATH}/superadmin`;
         } else {
-          errBox.textContent = data.error || 'Mot de passe SuperAdmin incorrect.';
+          errBox.textContent = data.error || 'Mot de passe incorrect';
           errBox.classList.remove('hidden');
           submitBtn.disabled = false;
-          submitBtn.classList.remove('opacity-75');
         }
       } catch (err) {
-        errBox.textContent = 'Erreur de communication avec le serveur.';
+        errBox.textContent = 'Erreur de connexion au serveur';
         errBox.classList.remove('hidden');
         submitBtn.disabled = false;
-        submitBtn.classList.remove('opacity-75');
       }
     });
   </script>
