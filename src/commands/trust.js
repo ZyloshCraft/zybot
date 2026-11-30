@@ -28,7 +28,8 @@ export default {
       ];
 
       trusted.forEach((u, i) => {
-        lines.push(`*${i + 1}.* ${u.name || 'Inconnu'} • \`+${u.number}\``);
+        const roleTag = u.role === 'admin' ? '[ADMIN]' : '[MODO]';
+        lines.push(`*${i + 1}.* ${roleTag} ${u.name || 'Inconnu'} • \`+${u.number}\``);
       });
 
       lines.push('');
@@ -43,7 +44,7 @@ export default {
 
       lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
       lines.push('💡 *Commandes :*');
-      lines.push('• `/trust @membre` ou `/trust <num>` : autoriser');
+      lines.push('• `/trust @membre [modo|admin]` : autoriser (défaut: modo)');
       lines.push('• `/untrust @membre` ou `/untrust <num>` : révoquer');
       lines.push('• `/trust remove <num>` : supprimer des listes');
 
@@ -51,9 +52,15 @@ export default {
       return;
     }
 
-    // Détecter la cible : argument, mention, ou message cité
+    // Détecter la cible et le rôle : argument, mention, ou message cité
     let target = null;
     let action = 'trust'; // trust, untrust, remove
+    let role = 'modo';
+
+    const roleArg = args.find(a => ['modo', 'mod', 'admin'].includes(a.toLowerCase()));
+    if (roleArg) {
+      role = roleArg.toLowerCase() === 'admin' ? 'admin' : 'modo';
+    }
 
     if (sub === 'remove' || sub === 'del' || sub === 'delete') {
       action = 'remove';
@@ -61,6 +68,8 @@ export default {
     } else if (sub === 'revoke' || sub === 'ban' || msg.message?.conversation?.startsWith('/untrust')) {
       action = 'untrust';
       target = args[1] || args[0];
+    } else if (sub === 'admin' || sub === 'modo' || sub === 'mod') {
+      target = args[1];
     } else {
       target = args[0];
     }
@@ -123,13 +132,16 @@ export default {
       return;
     }
 
-    // Action par défaut : Trust
-    addTrustedUser({ target: cleanNum, name: displayName });
+    // Action par défaut : Trust (modo ou admin)
+    addTrustedUser({ target: cleanNum, name: displayName, role });
+    const roleDesc = role === 'admin'
+      ? 'Administrateur Bot (`admin` — toutes les commandes sauf infos personnelles)'
+      : 'Modérateur (`modo` — `/warn`, `/id`, `/texte`, `/r`, `/help`)';
     await replyOrEdit(
       sock,
       jid,
       msg,
-      `⭐ *Accès accordé* : Le membre *${displayName}* (\`+${cleanNum}\`) peut désormais utiliser \`/warn\` et \`/texte\` sur ZyBot.`
+      `⭐ *Accès accordé* : *${displayName}* (\`+${cleanNum}\`) est désormais *${roleDesc}*.`
     );
   }
 };

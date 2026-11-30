@@ -633,12 +633,12 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, { success: true, ...perms });
       }
 
-      // POST /api/permissions/trust : Accorder la permission
+      // POST /api/permissions/trust : Accorder la permission (modo ou admin)
       if (pathname === '/api/permissions/trust' && method === 'POST') {
         const body = await parseJsonBody(req);
-        const { target, name } = body;
+        const { target, name, role } = body;
         if (!target) return sendJson(res, 400, { error: 'Cible requise.' });
-        const ok = addTrustedUser({ target, name });
+        const ok = addTrustedUser({ target, name, role: role || 'modo' });
         return sendJson(res, 200, { success: ok });
       }
 

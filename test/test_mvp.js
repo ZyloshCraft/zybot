@@ -1020,4 +1020,41 @@ assert.ok(stFound && stFound.type === 'image' && stFound.hasMedia === true, 'Le 
 assert.ok(getStatusById(testStId), 'getStatusById doit retrouver le statut');
 console.log('✅ Test 31 réussi : Archivage et export des statuts WhatsApp validés.');
 
+// Test 32: Permissions à 2 niveaux (modo vs admin) & /help adapté
+const { getUserTrustLevel } = await import('../src/services/permissionStore.js');
+addTrustedUser({ target: '33611112222', name: 'ModoUser', role: 'modo' });
+addTrustedUser({ target: '33633334444', name: 'AdminBotUser', role: 'admin' });
+
+assert.strictEqual(await getUserTrustLevel({ sock: null, senderJid: '33611112222@s.whatsapp.net', groupJid: '120363421814868699@g.us', isOwner: false }), 'modo');
+assert.strictEqual(await getUserTrustLevel({ sock: null, senderJid: '33633334444@s.whatsapp.net', groupJid: '120363421814868699@g.us', isOwner: false }), 'admin');
+
+// Modo : accès warn, help, r, id, texte — bloqué sur dl, lock, persoping
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33611112222@s.whatsapp.net', commandName: 'warn', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33611112222@s.whatsapp.net', commandName: 'help', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33611112222@s.whatsapp.net', commandName: 'dl', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33611112222@s.whatsapp.net', commandName: 'persoping', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+
+// Admin : accès à toutes les commandes générales (dl, lock, ask, gw, warn, help) — bloqué sur infos personnelles (persoping, vv, statut, export, clear, trust)
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'dl', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'lock', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'ask', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'persoping', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'vv', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'statut', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'trust', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+
+// Test /help adapté au rôle
+const helpCmd = getCommand('help');
+let helpMsgText = '';
+const helpMockSock = { sendMessage: async (_d, c) => { helpMsgText = c.text; } };
+await helpCmd.execute({ sock: helpMockSock, msg: { key: { participant: '33611112222@s.whatsapp.net' } }, jid: '120363421814868699@g.us', args: [], isOwner: false, isAdmin: true, trustLevel: 'modo' });
+assert.ok(helpMsgText.includes('Commandes Modérateur') && !helpMsgText.includes('persoping'), 'Le /help modo ne doit lister que les commandes modo');
+
+await helpCmd.execute({ sock: helpMockSock, msg: { key: { participant: '33633334444@s.whatsapp.net' } }, jid: '120363421814868699@g.us', args: [], isOwner: false, isAdmin: true, trustLevel: 'admin' });
+assert.ok(helpMsgText.includes('Accès étendu') && helpMsgText.includes('/dl'), 'Le /help admin doit lister les commandes étendues');
+
+removeTrustedUser('33611112222');
+removeTrustedUser('33633334444');
+console.log('✅ Test 32 réussi : Permissions à 2 niveaux (modo / admin) et /help adapté validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

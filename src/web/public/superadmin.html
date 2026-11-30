@@ -218,7 +218,7 @@
           Ajoutez un membre en liste blanche (<span class="font-mono tabular-nums text-[#e87b35]">/trust</span>) pour l'autoriser à exécuter les commandes du bot ou révoquez-le (<span class="font-mono tabular-nums text-rose-400">/untrust</span>).
         </p>
 
-        <form id="permActionForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <form id="permActionForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
           <div class="sm:col-span-2">
             <input 
               type="text" 
@@ -235,6 +235,15 @@
               placeholder="Nom ou pseudo (optionnel)" 
               class="w-full px-3.5 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs outline-none"
             >
+          </div>
+          <div>
+            <select
+              id="permRoleSelect"
+              class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs outline-none"
+            >
+              <option value="modo">Modérateur (modo)</option>
+              <option value="admin">Administrateur (admin)</option>
+            </select>
           </div>
           <div class="flex gap-2">
             <button 
@@ -1394,16 +1403,32 @@
         if (trusted.length === 0) {
           trustedTbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-[#a3a9b8]">Aucun membre autorisé pour le moment.</td></tr>';
         } else {
-          trustedTbody.innerHTML = trusted.map(u => `
+          trustedTbody.innerHTML = trusted.map(u => {
+            const num = u.number || u.target || '';
+            const role = u.role === 'admin' ? 'admin' : 'modo';
+            const nextRole = role === 'admin' ? 'modo' : 'admin';
+            const roleBadge = role === 'admin'
+              ? '<span class="px-1.5 py-0.5 rounded bg-[#e87b35]/15 text-[#e87b35] border border-[#e87b35]/30 font-mono text-[10px]">Admin</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[10px]">Modo</span>';
+            return `
             <tr class="hover:bg-[#1c202a]/40 transition-colors">
-              <td class="py-2.5 px-4 font-mono tabular-nums text-[#eef0f5]">${u.target}</td>
-              <td class="py-2.5 px-4 text-[#a3a9b8]">${escapeHtml(u.name || '—')}</td>
-              <td class="py-2.5 px-4 text-right">
-                <button onclick="removePerm('${u.target}')" class="px-2 py-1 rounded bg-[#0f1116] border border-white/[0.08] hover:border-rose-800 text-rose-300 text-xs transition-colors">
-                  Supprimer </button>
+              <td class="py-2.5 px-4 font-mono tabular-nums text-[#eef0f5]">${escapeHtml(num)}</td>
+              <td class="py-2.5 px-4 text-[#a3a9b8]">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(u.name || '—')}</span>
+                  ${roleBadge}
+                </div>
+              </td>
+              <td class="py-2.5 px-4 text-right space-x-1">
+                <button onclick="switchPermRole('${escapeHtml(num)}', '${escapeHtml(u.name || '')}', '${nextRole}')" class="px-2 py-1 rounded bg-[#0f1116] border border-white/[0.08] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs transition-colors">
+                  Passer ${nextRole}
+                </button>
+                <button onclick="removePerm('${escapeHtml(num)}')" class="px-2 py-1 rounded bg-[#0f1116] border border-white/[0.08] hover:border-rose-800 text-rose-300 text-xs transition-colors">
+                  Supprimer
+                </button>
               </td>
             </tr>
-          `).join('');
+          `;}).join('');
         }
 
         // Rendu Membres Révoqués
@@ -1425,19 +1450,30 @@
       } catch (err) {}
     }
 
+    async function switchPermRole(target, name, role) {
+      await fetch(`${API_BASE}/permissions/trust`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target, name, role })
+      });
+      showToast(`Rôle mis à jour : ${role}`);
+      loadPermissions();
+    }
+
     document.getElementById('btnTrustAction').addEventListener('click', async () => {
       const target = document.getElementById('permTargetInput').value.trim();
       const name = document.getElementById('permNameInput').value.trim();
+      const role = document.getElementById('permRoleSelect')?.value || 'modo';
       if (!target) return alert('Veuillez renseigner un numéro ou un identifiant.');
 
       await fetch(`${API_BASE}/permissions/trust`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ target, name })
+        body: JSON.stringify({ target, name, role })
       });
       document.getElementById('permTargetInput').value = '';
       document.getElementById('permNameInput').value = '';
-      showToast('Membre autorisé avec succès.');
+      showToast(`Membre autorisé (${role}).`);
       loadPermissions();
     });
 

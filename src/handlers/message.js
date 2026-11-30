@@ -12,7 +12,7 @@ import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { recordGroupMessage } from '../services/groupActivityStore.js';
 import { checkAndTrackPseudo } from '../services/contactStore.js';
 import { handlePseudoChange } from '../services/groupEvents.js';
-import { canUserExecuteCommand } from '../services/permissionStore.js';
+import { canUserExecuteCommand, getUserTrustLevel } from '../services/permissionStore.js';
 import { handleGiveawayReaction } from '../services/giveawayStore.js';
 import { handleGroupAntiLink } from '../services/antiLinkProtection.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
@@ -292,7 +292,8 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
           });
 
           if (isPermitted) {
-            console.log(`[Commande] Exécution de ${prefix}${commandName} par un membre autorisé (+${senderJid.split('@')[0]})`);
+            const trustLevel = await getUserTrustLevel({ sock, senderJid, groupJid: jid, isOwner: false });
+            console.log(`[Commande] Exécution de ${prefix}${commandName} par un membre autorisé (${trustLevel || 'modo'}, +${senderJid.split('@')[0]})`);
             recordAuditLog({
               type: 'command',
               action: `/${commandName.toLowerCase()}`,
@@ -302,7 +303,7 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
               details: args.length ? `${prefix}${commandName} ${args.join(' ')}` : `${prefix}${commandName}`,
               status: 'success'
             });
-            await command.execute({ sock, msg, jid, args, restartClient, isOwner: false, isAdmin: true });
+            await command.execute({ sock, msg, jid, args, restartClient, isOwner: false, isAdmin: true, trustLevel: trustLevel || 'modo' });
             continue;
           }
         }

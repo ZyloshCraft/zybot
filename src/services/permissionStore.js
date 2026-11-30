@@ -47,15 +47,34 @@ function cleanTargetNumber(target) {
   return str.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 }
 
+export function normalizeRole(role) {
+  return String(role || '').toLowerCase() === 'admin' ? 'admin' : 'modo';
+}
+
+export const MODO_COMMANDS = [
+  'warn', 'av', 'texte', 'vocal', 'transcrire', 'transcribe',
+  'id', 'r', 'macro', 'macros', 'faq', 'help', 'aide', 'menu'
+];
+
+export const OWNER_ONLY_COMMANDS = [
+  'persoping', 'save', 'vv', 'statut', 'status', 'story', 'stories',
+  'export', 'clear', 'edit', 'reboot', 'update',
+  'trust', 'trusted', 'untrust', 'perms', 'permissions',
+  'ntfy', 'dnd', 'alert', 'alias', 'temp'
+];
+
 /**
  * Ajoute un utilisateur à la liste des personnes de confiance (Trusted)
  * @param {object} params
  * @param {string} params.target - Numéro ou LID
  * @param {string} [params.name] - Nom / Pseudo
+ * @param {'modo'|'admin'} [params.role='modo'] - Niveau de trust
  */
-export function addTrustedUser({ target, name }) {
+export function addTrustedUser({ target, name, role = 'modo' }) {
   const number = cleanTargetNumber(target);
   if (!number) return false;
+
+  const cleanRole = normalizeRole(role);
 
   // Retirer des révoqués si présent
   permissionsData.revoked = permissionsData.revoked.filter(u => cleanTargetNumber(u.number) !== number);
@@ -67,17 +86,26 @@ export function addTrustedUser({ target, name }) {
 
   if (existingIndex >= 0) {
     permissionsData.trusted[existingIndex].name = resolvedName;
+    permissionsData.trusted[existingIndex].role = cleanRole;
   } else {
     permissionsData.trusted.push({
       id: `${number}@s.whatsapp.net`,
       number,
       name: resolvedName,
+      role: cleanRole,
       addedAt: Date.now()
     });
   }
 
   savePermissions();
   return true;
+}
+
+export function getTrustedRole(target) {
+  const number = cleanTargetNumber(target);
+  if (!number) return null;
+  const found = permissionsData.trusted.find(u => cleanTargetNumber(u.number) === number);
+  return found ? normalizeRole(found.role) : null;
 }
 
 /**
@@ -157,68 +185,71 @@ export function isUserRevoked(target) {
 
 export function getAllPermissions() {
   return {
-    trusted: [...permissionsData.trusted],
+    trusted: permissionsData.trusted.map(u => ({ ...u, role: normalizeRole(u.role) })),
     revoked: [...permissionsData.revoked]
   };
 }
 
 /**
- * Vérifie si un expéditeur a le droit d'exécuter une commande soumise à permission (/warn, /texte, etc.)
- * @param {object} params
- * @param {object} params.sock - Socket Baileys
- * @param {string} params.senderJid - JID de l'expéditeur
- * @param {string} params.commandName - Nom de la commande
- * @param {string} params.groupJid - JID du groupe où la commande est tapée
- * @param {boolean} params.isOwner - Si l'expéditeur est le propriétaire du bot
- * @returns {Promise<boolean>}
+ * Détermine le niveau de confiance effectif d'un utilisateur ('owner' | 'admin' | 'modo' | null)
  */
-export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
-  if (isOwner) return true;
-
-  const cmd = (commandName || '').toLowerCase();
-  const delegatedCommands = ['warn', 'av', 'texte', 'vocal', 'transcrire', 'transcribe', 'id', 'r', 'macro', 'macros', 'faq'];
-
-  // Si ce n'est pas une commande modérateur/déléguée, seul l'owner peut l'exécuter
-  if (!delegatedCommands.includes(cmd)) {
-    return false;
-  }
+export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) {
+  if (isOwner) return 'owner';
 
   const cleanNum = cleanTargetNumber(senderJid);
-  if (!cleanNum) return false;
+  if (!cleanNum) return null;
 
   // 1. Si expressément révoqué par le propriétaire -> INTERDIT
   if (isUserRevoked(cleanNum)) {
-    return false;
+    return null;
   }
 
-  // 2. Si explicitement ajouté en tant que Trusted (/trust) -> AUTORISÉ
-  if (isUserTrusted(cleanNum)) {
-    return true;
+  // 2. Si explicitement ajouté en tant que Trusted (/trust) -> son rôle ('admin' ou 'modo')
+  const trustedRole = getTrustedRole(cleanNum);
+  if (trustedRole) {
+    return trustedRole;
   }
 
-  // 3. Par défaut : les administrateurs de la taverne
+  // 3. Par défaut : les administrateurs de la taverne ont le niveau 'modo'
   const config = getConfig();
   const adminTaverneJid = config.hub?.adminTaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
 
-  // Vérifier si le membre est dans le groupe admintaverne
   try {
     const metaTaverne = await getCachedGroupMetadata(sock, adminTaverneJid);
     if (metaTaverne?.participants) {
       const inAdminTaverne = metaTaverne.participants.some(p => cleanTargetNumber(p.id) === cleanNum);
-      if (inAdminTaverne) return true;
+      if (inAdminTaverne) return 'modo';
     }
   } catch {}
 
-  // Vérifier si le membre est admin dans le groupe où il tape la commande
+  // 4. Admin du groupe courant -> niveau 'modo'
   if (groupJid && groupJid.endsWith('@g.us')) {
     try {
       const metaCurrent = await getCachedGroupMetadata(sock, groupJid);
       const participant = metaCurrent?.participants?.find(p => cleanTargetNumber(p.id) === cleanNum);
       if (participant && (participant.admin === 'admin' || participant.admin === 'superadmin')) {
-        return true;
+        return 'modo';
       }
     } catch {}
   }
 
-  return false;
+  return null;
+}
+
+/**
+ * Vérifie si un expéditeur a le droit d'exécuter une commande selon son niveau de trust
+ * @returns {Promise<boolean>}
+ */
+export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
+  if (isOwner) return true;
+
+  const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
+  if (!level) return false;
+  if (level === 'owner') return true;
+
+  const cmd = (commandName || '').toLowerCase();
+  if (level === 'admin') {
+    return !OWNER_ONLY_COMMANDS.includes(cmd);
+  }
+  return MODO_COMMANDS.includes(cmd);
 }

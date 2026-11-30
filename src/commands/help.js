@@ -39,7 +39,7 @@ export default {
   aliases: ['aide', 'menu'],
   description: 'Liste organisée de toutes les commandes disponibles ou guide spécifique',
   adminOnly: true,
-  async execute({ sock, msg, jid, args, isOwner, isAdmin }) {
+  async execute({ sock, msg, jid, args, isOwner, isAdmin, trustLevel }) {
     const config = getConfig();
     const p = config.prefix || '/';
     const sub = args[0]?.toLowerCase();
@@ -63,25 +63,64 @@ export default {
       return;
     }
 
-    // 2. Si c'est un administrateur tiers qui tape /help dans un groupe, envoyer le menu admin
+    // 2. Menu Admin Bot (toutes les commandes sauf infos personnelles/système)
+    if (!isOwner && trustLevel === 'admin') {
+      const adminBotMenu = [
+        '🛡️ *ZyBot — Commandes Administrateur (Accès étendu)*',
+        '━━━━━━━━━━━━━━━━━━━━',
+        '⚖️ *MODÉRATION & GROUPE :*',
+        `• ${p}warn [@membre|list|del] : Gestion des avertissements (alias: ${p}av)`,
+        `• ${p}help warn : Guide complet d'utilisation du ${p}warn`,
+        `• ${p}id : Identifiant du groupe ou d'un membre en privé`,
+        `• ${p}lock [on|off] : Verrouille/déverrouille le groupe`,
+        `• ${p}antinsfw [check|on|off] : Filtre NSFW par IA`,
+        `• ${p}r <nom|list> : Réponses rapides pré-enregistrées`,
+        '',
+        '✨ *OUTILS, MÉDIAS & IA :*',
+        `• ${p}s / ${p}toimg : Créer ou convertir un sticker`,
+        `• ${p}music <titre> / ${p}dl <lien> : Audio MP3 & vidéos`,
+        `• ${p}pfp [@membre] / ${p}whois [@membre] : Profil & photo HD`,
+        `• ${p}texte : Transcrit un message vocal en texte`,
+        `• ${p}ask <question> / ${p}bref / ${p}resume : Assistant & résumés IA`,
+        `• ${p}top [nb|week|month] : Classement d'activité`,
+        `• ${p}gw [<lot> | <durée>] : Gestion des giveaways`,
+        `• ${p}program : Programmer un message`,
+        `• ${p}translate [lang] [texte] / ${p}calc / ${p}meteo`,
+        `• ${p}recap / ${p}groupe / ${p}bot`,
+        '━━━━━━━━━━━━━━━━━━━━',
+        '🔒 _Les commandes privées du propriétaire (persoping, vv, statut, export, clear, trust) restent restreintes._'
+      ].join('\n');
+
+      const adminJid = msg.key.participant || msg.key.remoteJid;
+      try {
+        await sock.sendMessage(adminJid, { text: adminBotMenu });
+      } catch {
+        await replyOrEditTemporary(sock, jid, msg, adminBotMenu, 20000);
+      }
+      return;
+    }
+
+    // 3. Menu Modérateur (modo / admins de groupe)
     if (!isOwner && isAdmin) {
-      const adminMenu = [
-        '🛡️ *ZyBot — Commandes Administrateur*',
+      const modoMenu = [
+        '🛡️ *ZyBot — Commandes Modérateur*',
         '━━━━━━━━━━━━━━━━━━━━',
         `• ${p}warn [raison] : Avertit discrètement un membre (alias: ${p}av)`,
         `• ${p}warn list [@membre] : Consulte les avertissements`,
         `• ${p}warn del [@membre] : Réinitialise les avertissements`,
         `• ${p}id : Répondez à un message pour recevoir l'identifiant du membre en privé`,
-        `• ${p}help warn : Guide complet d'utilisation du /warn`,
+        `• ${p}texte : Transcrit une note vocale en texte`,
+        `• ${p}r <nom|list> : Envoie une réponse rapide pré-enregistrée`,
+        `• ${p}help warn : Guide complet d'utilisation du ${p}warn`,
         '━━━━━━━━━━━━━━━━━━━━',
         '💡 _Ces commandes s\'exécutent sans aucun bruit dans les groupes publics._'
       ].join('\n');
 
       const adminJid = msg.key.participant || msg.key.remoteJid;
       try {
-        await sock.sendMessage(adminJid, { text: adminMenu });
+        await sock.sendMessage(adminJid, { text: modoMenu });
       } catch {
-        await replyOrEditTemporary(sock, jid, msg, adminMenu, 15000);
+        await replyOrEditTemporary(sock, jid, msg, modoMenu, 15000);
       }
       return;
     }
