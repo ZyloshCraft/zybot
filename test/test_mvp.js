@@ -1224,7 +1224,7 @@ try {
   });
   assert.strictEqual(authPage.status, 200);
   const btopHtml = await authPage.text();
-  assert.ok(btopHtml.includes('btop · System Monitor'), 'btop.html doit être servi');
+  assert.ok(btopHtml.includes('btop · Raspberry Pi'), 'btop.html doit être servi');
 } finally {
   stopWebServer();
 }
