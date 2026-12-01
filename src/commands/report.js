@@ -1,4 +1,4 @@
-import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
+import { downloadMediaMessage, normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/baileys';
 import { getConfig } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
@@ -7,7 +7,7 @@ import { getContact } from '../services/contactStore.js';
 export default {
   name: 'report',
   aliases: ['signaler', 'signalement'],
-  description: 'Signale discrètement un message aux modérateurs dans admintaverne',
+  description: 'Signale un message aux modérateurs dans admintaverne et confirme dans le salon',
   async execute({ sock, msg, jid, args }) {
     const config = getConfig();
     const reporterJid = msg.key.participant || msg.key.remoteJid;
@@ -29,13 +29,6 @@ export default {
         8000
       );
       return;
-    }
-
-    // Supprimer discrètement la commande /report du groupe public si possible
-    if (jid.endsWith('@g.us')) {
-      try {
-        await sock.sendMessage(jid, { delete: msg.key });
-      } catch {}
     }
 
     const reason = args.join(' ').trim() || 'Aucune raison précisée';
@@ -103,11 +96,34 @@ export default {
       await sock.sendMessage(targetAdminGroup, { text: reportLines, mentions }).catch(() => {});
     }
 
-    // Confirmation discrète en DM au signaleur
+    // Répondre directement au message signalé dans le groupe en mentionnant le propriétaire
+    const ownerJid = sock.user?.id ? jidNormalizedUser(sock.user.id) : null;
+    const ownerNum = ownerJid ? ownerJid.split('@')[0].split(':')[0] : null;
+    const quotedTargetMsg = contextInfo?.stanzaId
+      ? {
+          key: {
+            remoteJid: jid,
+            id: contextInfo.stanzaId,
+            participant: contextInfo.participant
+          },
+          message: quotedMessage
+        }
+      : msg;
+
     try {
-      await sock.sendMessage(reporterJid, {
-        text: '✅ Votre signalement a bien été transmis discrètement aux modérateurs.'
-      });
-    } catch {}
+      const publicText = ownerNum
+        ? `🚨 Signalement effectué auprès de @${ownerNum}.`
+        : '🚨 Signalement effectué auprès des modérateurs.';
+      await sock.sendMessage(
+        jid,
+        {
+          text: publicText,
+          mentions: ownerJid ? [ownerJid] : []
+        },
+        { quoted: quotedTargetMsg }
+      );
+    } catch (err) {
+      console.warn('[Report] Erreur réponse publique:', err.message);
+    }
   }
 };

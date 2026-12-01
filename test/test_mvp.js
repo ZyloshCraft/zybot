@@ -1072,8 +1072,9 @@ assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '3360011
 // Simuler /report d'un message cité
 const sentReports = [];
 const reportMockSock = {
-  sendMessage: async (dest, content) => {
-    sentReports.push({ dest, content });
+  user: { id: '33766337937:1@s.whatsapp.net' },
+  sendMessage: async (dest, content, options) => {
+    sentReports.push({ dest, content, options });
     return { key: { id: 'rep_1' } };
   },
   groupMetadata: async () => ({ subject: "Taverne d'Ionia", participants: [] })
@@ -1088,6 +1089,7 @@ await reportCmd.execute({
       extendedTextMessage: {
         text: '/report Insulte gratuite',
         contextInfo: {
+          stanzaId: 'bad_msg_1',
           participant: '33699887766@s.whatsapp.net',
           quotedMessage: { conversation: 'Message problématique' }
         }
@@ -1096,7 +1098,7 @@ await reportCmd.execute({
   }
 });
 assert.ok(sentReports.some(r => r.content?.text?.includes('SIGNALEMENT MEMBRE') && r.content.text.includes('Insulte gratuite')), '/report doit transmettre le signalement');
-assert.ok(sentReports.some(r => r.dest === '33600112233@s.whatsapp.net' && r.content?.text?.includes('transmis')), '/report doit confirmer en privé au signaleur');
+assert.ok(sentReports.some(r => r.dest === '120363421814868699@g.us' && r.content?.text?.includes('Signalement effectué') && r.content.mentions?.includes('33766337937@s.whatsapp.net') && r.options?.quoted?.key?.id === 'bad_msg_1'), '/report doit répondre au message signalé en mentionnant le propriétaire');
 
 // Simuler /profil
 let profilSentText = '';
