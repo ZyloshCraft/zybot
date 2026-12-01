@@ -79,16 +79,14 @@ export default {
         '✨ *OUTILS, MÉDIAS & IA :*',
         `• ${p}s / ${p}toimg : Créer ou convertir un sticker`,
         `• ${p}music <titre> / ${p}dl <lien> : Audio MP3 & vidéos`,
-        `• ${p}pfp [@membre] / ${p}whois [@membre] : Profil & photo HD`,
+        `• ${p}pfp [@membre] : Photo de profil HD`,
         `• ${p}texte : Transcrit un message vocal en texte`,
         `• ${p}ask <question> / ${p}bref / ${p}resume : Assistant & résumés IA`,
         `• ${p}top [nb|week|month] : Classement d'activité`,
         `• ${p}gw [<lot> | <durée>] : Gestion des giveaways`,
-        `• ${p}program : Programmer un message`,
         `• ${p}translate [lang] [texte] / ${p}calc / ${p}meteo`,
-        `• ${p}recap / ${p}groupe / ${p}bot`,
         '━━━━━━━━━━━━━━━━━━━━',
-        '🔒 _Les commandes privées du propriétaire (persoping, vv, statut, export, clear, trust) restent restreintes._'
+        '🔒 _Les commandes privées du propriétaire (persoping, vv, statut, groupe, whois, export, clear, trust) restent restreintes._'
       ].join('\n');
 
       const adminJid = msg.key.participant || msg.key.remoteJid;

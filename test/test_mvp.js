@@ -1042,6 +1042,11 @@ assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '3363333
 assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'vv', groupJid: '120363421814868699@g.us', isOwner: false }), false);
 assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'statut', groupJid: '120363421814868699@g.us', isOwner: false }), false);
 assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'trust', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'groupe', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'whois', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'recap', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'program', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33633334444@s.whatsapp.net', commandName: 'bot', groupJid: '120363421814868699@g.us', isOwner: false }), false);
 
 // Test /help adapté au rôle
 const helpCmd = getCommand('help');

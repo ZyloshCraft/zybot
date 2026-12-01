@@ -6,7 +6,7 @@ export default {
   name: 'top',
   aliases: ['classement', 'leaderboard', 'activite'],
   description: 'Affiche le classement des membres les plus actifs par nombre de messages envoyés',
-  async execute({ sock, msg, jid, args }) {
+  async execute({ sock, msg, jid, args, isOwner = true }) {
     const isGroup = jid.endsWith('@g.us');
 
     let targetJid = jid;
@@ -28,13 +28,13 @@ export default {
       }
     }
 
-    // Parser les arguments (limite ou recherche de groupe)
+    // Parser les arguments (limite ou recherche de groupe réservée au propriétaire)
     if (filteredArgs.length > 0) {
       const parsedNum = parseInt(filteredArgs[0], 10);
       if (!isNaN(parsedNum) && parsedNum > 0) {
         limit = Math.min(parsedNum, 30);
-      } else if (!isGroup) {
-        // En privé : recherche de groupe par mot-clé
+      } else if (!isGroup && isOwner) {
+        // En privé (propriétaire uniquement) : recherche de groupe par mot-clé
         const query = filteredArgs.join(' ').toLowerCase();
         const all = getAllGroupsActivity();
         const found = all.find(g => (g.groupName || '').toLowerCase().includes(query) || g.groupJid.includes(query));
@@ -53,8 +53,12 @@ export default {
     }
 
     if (!isGroup && targetJid === jid) {
-      // Si on est en privé et qu'aucun groupe n'est spécifié, lister les groupes actifs
-      const all = getAllGroupsActivity();
+      // Si un non-propriétaire tape /top en privé, cibler uniquement la Taverne d'Ionia (ne jamais lister les autres groupes)
+      if (!isOwner) {
+        targetJid = '120363421814868699@g.us';
+      } else {
+        // Si on est en privé (propriétaire) et qu'aucun groupe n'est spécifié, lister les groupes actifs
+        const all = getAllGroupsActivity();
       if (!all || all.length === 0) {
         await replyOrEdit(
           sock,
@@ -79,6 +83,7 @@ export default {
       lines.push('💡 Pour voir les détails : `/top <nom du groupe>`');
       await replyOrEdit(sock, jid, msg, lines.join('\n'));
       return;
+      }
     }
 
     // Récupérer le nom à jour du groupe si possible

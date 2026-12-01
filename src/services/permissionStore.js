@@ -65,7 +65,9 @@ export const OWNER_ONLY_COMMANDS = [
   'persoping', 'save', 'vv', 'statut', 'status', 'story', 'stories',
   'export', 'clear', 'edit', 'reboot', 'update',
   'trust', 'trusted', 'untrust', 'perms', 'permissions',
-  'ntfy', 'dnd', 'alert', 'alias', 'temp'
+  'ntfy', 'dnd', 'alert', 'alias', 'temp',
+  'groupe', 'group', 'groupes', 'groups',
+  'recap', 'bot', 'program', 'programmer', 'whois'
 ];
 
 /**
