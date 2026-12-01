@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>btop · Raspberry Pi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0f1116;
+      --bg-surface: #151820;
+      --bg-elevated: #1c202a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #eef0f5;
+      --text-secondary: #a3a9b8;
+      --text-muted: #767d8f;
+      --accent: #e87b35;
+    }
+    body {
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+    .track {
+      background-color: var(--bg-elevated);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-[13px] leading-snug">
+  <div class="max-w-7xl mx-auto px-4 py-4 space-y-4">
+    <!-- Header -->
+    <header class="panel rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div class="flex items-center gap-2.5">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-[#34d399]"></span>
+          <h1 class="text-[15px] font-semibold text-[#eef0f5]">btop · System Monitor</h1>
+        </div>
+        <span id="host-meta" class="mono text-[12px] text-[#a3a9b8]">Chargement…</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-md border border-white/[0.08] bg-[#1c202a] p-0.5 mono text-[12px]" role="group" aria-label="Intervalle de rafraîchissement">
+          <button type="button" data-interval="1000" class="interval-btn px-2.5 py-1 rounded text-[#a3a9b8] hover:text-[#eef0f5]">1s</button>
+          <button type="button" data-interval="2000" class="interval-btn px-2.5 py-1 rounded bg-[#e87b35] text-[#0f1116] font-medium">2s</button>
+          <button type="button" data-interval="5000" class="interval-btn px-2.5 py-1 rounded text-[#a3a9b8] hover:text-[#eef0f5]">5s</button>
+          <button type="button" data-interval="0" class="interval-btn px-2.5 py-1 rounded text-[#a3a9b8] hover:text-[#eef0f5]">Pause</button>
+        </div>
+        <a href="./" class="px-2.5 py-1.5 rounded-md border border-white/[0.08] bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] text-[12px]">Admin</a>
+        <a href="./superadmin" class="px-2.5 py-1.5 rounded-md border border-white/[0.08] bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] text-[12px]">SuperAdmin</a>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden rounded-lg border border-[#f87171]/40 bg-[#f87171]/10 px-4 py-2.5 text-[#f87171] text-[12px] mono"></div>
+
+    <!-- CPU Panel -->
+    <section class="panel rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex items-baseline gap-3">
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">CPU</h2>
+          <span id="cpu-model" class="text-[12px] text-[#767d8f] truncate max-w-md">—</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 mono text-[12px]">
+          <span>Charge <strong id="cpu-total" class="text-[#e87b35] font-medium">0.0%</strong></span>
+          <span>Temp <strong id="cpu-temp" class="text-[#eef0f5] font-medium">—</strong></span>
+          <span>Load <strong id="host-load" class="text-[#a3a9b8] font-medium">—</strong></span>
+          <span>Uptime <strong id="host-uptime" class="text-[#a3a9b8] font-medium">—</strong></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- SVG History -->
+        <div class="lg:col-span-7 track rounded-md border border-white/[0.06] p-2">
+          <svg id="cpu-chart" viewBox="0 0 360 88" class="w-full h-24 overflow-visible" preserveAspectRatio="none">
+            <line x1="0" y1="22" x2="360" y2="22" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <line x1="0" y1="44" x2="360" y2="44" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <line x1="0" y1="66" x2="360" y2="66" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <polygon id="cpu-area" points="0,88 360,88" fill="rgba(232, 123, 53, 0.16)" />
+            <polyline id="cpu-line" points="" fill="none" stroke="#e87b35" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- Per-core bars -->
+        <div id="cpu-cores" class="lg:col-span-5 grid grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Middle Grid: Memory / Network / Disk & PM2 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Memory & Swap -->
+      <section class="panel rounded-lg p-4 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">Mémoire</h2>
+          <span id="mem-summary" class="mono text-[12px] text-[#a3a9b8]">—</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[12px] mono">
+            <span class="text-[#a3a9b8]">RAM utilisée</span>
+            <span id="mem-pct" class="text-[#eef0f5]">0%</span>
+          </div>
+          <div class="track h-2.5 rounded overflow-hidden">
+            <div id="mem-bar" class="h-full bg-[#e87b35]" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] mono text-[#767d8f]">
+            <span>Dispo: <span id="mem-avail">—</span></span>
+            <span>Cache: <span id="mem-cached">—</span></span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-white/[0.06]">
+          <div class="flex justify-between text-[12px] mono">
+            <span class="text-[#a3a9b8]">Swap</span>
+            <span id="swap-summary" class="text-[#eef0f5]">—</span>
+          </div>
+          <div class="track h-2 rounded overflow-hidden">
+            <div id="swap-bar" class="h-full bg-[#fbbf24]" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Network -->
+      <section class="panel rounded-lg p-4 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">Réseau</h2>
+          <span id="net-iface" class="mono text-[12px] text-[#a3a9b8]">—</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mono text-[12px]">
+          <div class="track rounded px-2.5 py-1.5 border border-white/[0.05]">
+            <div class="text-[11px] text-[#767d8f]">RX (Entrant)</div>
+            <div id="net-rx" class="text-[#38bdf8] font-medium">0 KB/s</div>
+            <div id="net-rx-total" class="text-[11px] text-[#767d8f]">Total: 0 MB</div>
+          </div>
+          <div class="track rounded px-2.5 py-1.5 border border-white/[0.05]">
+            <div class="text-[11px] text-[#767d8f]">TX (Sortant)</div>
+            <div id="net-tx" class="text-[#34d399] font-medium">0 KB/s</div>
+            <div id="net-tx-total" class="text-[11px] text-[#767d8f]">Total: 0 MB</div>
+          </div>
+        </div>
+
+        <div class="track rounded border border-white/[0.06] p-1.5">
+          <svg viewBox="0 0 300 56" class="w-full h-14 overflow-visible" preserveAspectRatio="none">
+            <polyline id="net-rx-line" points="" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round" />
+            <polyline id="net-tx-line" points="" fill="none" stroke="#34d399" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- Disk & PM2 -->
+      <section class="panel rounded-lg p-4 space-y-3 md:col-span-2 lg:col-span-1">
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">Disque & PM2</h2>
+          <span id="disk-mount" class="mono text-[12px] text-[#a3a9b8]">/</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[12px] mono">
+            <span id="disk-summary" class="text-[#a3a9b8]">—</span>
+            <span id="disk-pct" class="text-[#eef0f5]">0%</span>
+          </div>
+          <div class="track h-2 rounded overflow-hidden">
+            <div id="disk-bar" class="h-full bg-[#34d399]" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="pt-1 border-t border-white/[0.06] space-y-1.5">
+          <div class="text-[12px] text-[#a3a9b8]">Processus PM2</div>
+          <div id="pm2-list" class="space-y-1 mono text-[12px]">
+            <div class="text-[#767d8f]">Aucun processus PM2 détecté</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Processes Table -->
+    <section class="panel rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-baseline gap-3">
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">Processus</h2>
+          <span id="proc-count" class="mono text-[12px] text-[#767d8f]">0</span>
+        </div>
+        <input
+          id="proc-filter"
+          type="text"
+          placeholder="Filtrer (nom ou user)…"
+          class="bg-[#1c202a] border border-white/[0.08] rounded-md px-2.5 py-1 text-[12px] text-[#eef0f5] placeholder-[#767d8f] focus:outline-none focus:border-[#e87b35] w-56"
+        />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse mono text-[12px]">
+          <thead>
+            <tr class="border-b border-white/[0.08] text-[#767d8f]">
+              <th class="py-2 pr-3 font-medium cursor-pointer hover:text-[#eef0f5]" data-sort="pid">PID</th>
+              <th class="py-2 pr-3 font-medium cursor-pointer hover:text-[#eef0f5]" data-sort="user">User</th>
+              <th class="py-2 pr-3 font-medium text-right cursor-pointer hover:text-[#eef0f5]" data-sort="cpu">CPU %</th>
+              <th class="py-2 pr-3 font-medium text-right cursor-pointer hover:text-[#eef0f5]" data-sort="mem">MEM %</th>
+              <th class="py-2 font-medium cursor-pointer hover:text-[#eef0f5]" data-sort="command">Commande</th>
+            </tr>
+          </thead>
+          <tbody id="proc-tbody" class="divide-y divide-white/[0.05]"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MAX_HISTORY = 60;
+    const cpuHistory = [];
+    const rxHistory = [];
+    const txHistory = [];
+
+    let pollIntervalMs = 2000;
+    let pollTimer = null;
+    let lastMetrics = null;
+    let sortKey = 'cpu';
+    let sortAsc = false;
+
+    function formatUptime(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return '0m';
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (d > 0) return `${d}j ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m ${sec % 60}s`;
+    }
+
+    function formatRate(kbps) {
+      if (kbps >= 1024) return `${(kbps / 1024).toFixed(2)} MB/s`;
+      return `${kbps.toFixed(1)} KB/s`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function barColor(pct) {
+      if (pct >= 85) return '#f87171';
+      if (pct >= 65) return '#fbbf24';
+      return '#e87b35';
+    }
+
+    function buildPolylinePoints(values, width, height, maxVal) {
+      if (!values.length) return '';
+      const step = values.length > 1 ? width / (MAX_HISTORY - 1) : 0;
+      const offset = MAX_HISTORY - values.length;
+      return values
+        .map((v, i) => {
+          const x = ((offset + i) * step).toFixed(1);
+          const ratio = maxVal > 0 ? Math.min(1, Math.max(0, v / maxVal)) : 0;
+          const y = (height - ratio * height).toFixed(1);
+          return `${x},${y}`;
+        })
+        .join(' ');
+    }
+
+    function renderCpu(data) {
+      const { cpu, host } = data;
+      document.getElementById('cpu-model').textContent = cpu.model;
+      const totalEl = document.getElementById('cpu-total');
+      totalEl.textContent = `${cpu.totalPercent.toFixed(1)}%`;
+      totalEl.style.color = barColor(cpu.totalPercent);
+
+      const tempEl = document.getElementById('cpu-temp');
+      if (cpu.tempC === null || cpu.tempC === undefined) {
+        tempEl.textContent = 'N/A';
+        tempEl.style.color = '#767d8f';
+      } else {
+        tempEl.textContent = `${cpu.tempC.toFixed(1)}°C`;
+        tempEl.style.color = cpu.tempC >= 75 ? '#f87171' : cpu.tempC >= 60 ? '#fbbf24' : '#34d399';
+      }
+
+      document.getElementById('host-load').textContent = host.loadAvg.map((v) => v.toFixed(2)).join(' · ');
+      document.getElementById('host-uptime').textContent = formatUptime(host.uptimeSec);
+
+      cpuHistory.push(cpu.totalPercent);
+      if (cpuHistory.length > MAX_HISTORY) cpuHistory.shift();
+
+      const pts = buildPolylinePoints(cpuHistory, 360, 88, 100);
+      document.getElementById('cpu-line').setAttribute('points', pts);
+      if (pts) {
+        const firstX = pts.split(' ')[0].split(',')[0];
+        document.getElementById('cpu-area').setAttribute('points', `${firstX},88 ${pts} 360,88`);
+      }
+
+      const coresEl = document.getElementById('cpu-cores');
+      coresEl.innerHTML = cpu.perCore
+        .map(
+          (pct, idx) => `
+          <div class="track rounded px-2.5 py-1.5 border border-white/[0.05]">
+            <div class="flex justify-between mono text-[11px] mb-1">
+              <span class="text-[#a3a9b8]">Core ${idx}</span>
+              <span class="text-[#eef0f5]">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="h-1.5 rounded bg-[#0f1116] overflow-hidden">
+              <div class="h-full" style="width: ${pct}%; background-color: ${barColor(pct)}"></div>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function renderMemory(mem) {
+      document.getElementById('mem-summary').textContent = `${mem.usedMb} / ${mem.totalMb} MB`;
+      document.getElementById('mem-pct').textContent = `${mem.usedPercent.toFixed(1)}%`;
+      const memBar = document.getElementById('mem-bar');
+      memBar.style.width = `${mem.usedPercent}%`;
+      memBar.style.backgroundColor = barColor(mem.usedPercent);
+
+      document.getElementById('mem-avail').textContent = `${mem.availableMb} MB`;
+      document.getElementById('mem-cached').textContent = `${mem.cachedMb} MB`;
+
+      document.getElementById('swap-summary').textContent =
+        mem.swapTotalMb > 0 ? `${mem.swapUsedMb} / ${mem.swapTotalMb} MB (${mem.swapPercent.toFixed(1)}%)` : 'Inactif';
+      document.getElementById('swap-bar').style.width = `${mem.swapPercent}%`;
+    }
+
+    function renderNetwork(net) {
+      document.getElementById('net-iface').textContent = `${net.iface} · ${net.ip}`;
+      document.getElementById('net-rx').textContent = formatRate(net.rxKbps);
+      document.getElementById('net-tx').textContent = formatRate(net.txKbps);
+      document.getElementById('net-rx-total').textContent = `Total: ${net.rxTotalMb} MB`;
+      document.getElementById('net-tx-total').textContent = `Total: ${net.txTotalMb} MB`;
+
+      rxHistory.push(net.rxKbps);
+      txHistory.push(net.txKbps);
+      if (rxHistory.length > MAX_HISTORY) rxHistory.shift();
+      if (txHistory.length > MAX_HISTORY) txHistory.shift();
+
+      const maxNet = Math.max(10, ...rxHistory, ...txHistory);
+      document.getElementById('net-rx-line').setAttribute('points', buildPolylinePoints(rxHistory, 300, 56, maxNet));
+      document.getElementById('net-tx-line').setAttribute('points', buildPolylinePoints(txHistory, 300, 56, maxNet));
+    }
+
+    function renderDiskAndPm2(disk, pm2) {
+      document.getElementById('disk-mount').textContent = `${disk.mount} (${disk.filesystem})`;
+      document.getElementById('disk-summary').textContent = `${disk.usedGb} / ${disk.sizeGb} GB (${disk.availGb} GB libre)`;
+      document.getElementById('disk-pct').textContent = `${disk.usedPercent.toFixed(0)}%`;
+      const diskBar = document.getElementById('disk-bar');
+      diskBar.style.width = `${disk.usedPercent}%`;
+      diskBar.style.backgroundColor = disk.usedPercent >= 85 ? '#f87171' : disk.usedPercent >= 70 ? '#fbbf24' : '#34d399';
+
+      const pm2El = document.getElementById('pm2-list');
+      if (!pm2 || pm2.length === 0) {
+        pm2El.innerHTML = '<div class="text-[#767d8f]">Aucun processus PM2 détecté</div>';
+        return;
+      }
+
+      pm2El.innerHTML = pm2
+        .map((p) => {
+          const online = p.status === 'online';
+          const badgeCls = online ? 'text-[#34d399]' : 'text-[#f87171]';
+          return `
+            <div class="track rounded px-2.5 py-1.5 border border-white/[0.05] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full ${online ? 'bg-[#34d399]' : 'bg-[#f87171]'}"></span>
+                <span class="text-[#eef0f5] truncate">${escapeHtml(p.name)}</span>
+                <span class="${badgeCls}">${escapeHtml(p.status)}</span>
+              </div>
+              <div class="text-[#a3a9b8] shrink-0">
+                ${p.cpu}% · ${p.memMb} MB · ${formatUptime(p.uptimeSec)} · ↺${p.restarts}
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function renderProcesses(processes) {
+      const query = document.getElementById('proc-filter').value.trim().toLowerCase();
+      let rows = (processes || []).filter((p) => {
+        if (!query) return true;
+        return p.command.toLowerCase().includes(query) || p.user.toLowerCase().includes(query) || String(p.pid).includes(query);
+      });
+
+      rows.sort((a, b) => {
+        const av = a[sortKey];
+        const bv = b[sortKey];
+        if (typeof av === 'string') {
+          return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+        }
+        return sortAsc ? av - bv : bv - av;
+      });
+
+      document.getElementById('proc-count').textContent = `${rows.length} affichés`;
+      document.getElementById('proc-tbody').innerHTML = rows
+        .map(
+          (p) => `
+          <tr class="hover:bg-[#1c202a]/60">
+            <td class="py-1.5 pr-3 text-[#767d8f]">${p.pid}</td>
+            <td class="py-1.5 pr-3 text-[#a3a9b8]">${escapeHtml(p.user)}</td>
+            <td class="py-1.5 pr-3 text-right ${p.cpu >= 50 ? 'text-[#e87b35]' : 'text-[#eef0f5]'}">${p.cpu.toFixed(1)}</td>
+            <td class="py-1.5 pr-3 text-right text-[#a3a9b8]">${p.mem.toFixed(1)}</td>
+            <td class="py-1.5 text-[#eef0f5] truncate max-w-xs">${escapeHtml(p.command)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    async function fetchMetrics() {
+      const errorBanner = document.getElementById('error-banner');
+      const statusDot = document.getElementById('status-dot');
+
+      try {
+        const res = await fetch('./api/btop/metrics', { cache: 'no-store' });
+        if (res.status === 401) {
+          window.location.href = './';
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        lastMetrics = data;
+
+        errorBanner.classList.add('hidden');
+        statusDot.className = 'w-2 h-2 rounded-full bg-[#34d399]';
+
+        document.getElementById('host-meta').textContent =
+          `${data.host.hostname} · ${data.host.platform}/${data.host.arch} · ${data.host.release}`;
+
+        renderCpu(data);
+        renderMemory(data.memory);
+        renderNetwork(data.network);
+        renderDiskAndPm2(data.disk, data.pm2);
+        renderProcesses(data.processes);
+      } catch (err) {
+        statusDot.className = 'w-2 h-2 rounded-full bg-[#f87171]';
+        errorBanner.textContent = `Erreur de récupération des métriques : ${err.message}`;
+        errorBanner.classList.remove('hidden');
+      }
+    }
+
+    function setIntervalPolling(ms) {
+      pollIntervalMs = ms;
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      document.querySelectorAll('.interval-btn').forEach((btn) => {
+        const active = Number(btn.dataset.interval) === ms;
+        btn.className = active
+          ? 'interval-btn px-2.5 py-1 rounded bg-[#e87b35] text-[#0f1116] font-medium'
+          : 'interval-btn px-2.5 py-1 rounded text-[#a3a9b8] hover:text-[#eef0f5]';
+      });
+      if (ms > 0) {
+        pollTimer = setInterval(fetchMetrics, ms);
+      }
+    }
+
+    document.querySelectorAll('.interval-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ms = Number(btn.dataset.interval);
+        setIntervalPolling(ms);
+        if (ms > 0) fetchMetrics();
+      });
+    });
+
+    document.getElementById('proc-filter').addEventListener('input', () => {
+      if (lastMetrics) renderProcesses(lastMetrics.processes);
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) {
+          sortAsc = !sortAsc;
+        } else {
+          sortKey = key;
+          sortAsc = key === 'user' || key === 'command' || key === 'pid';
+        }
+        if (lastMetrics) renderProcesses(lastMetrics.processes);
+      });
+    });
+
+    fetchMetrics();
+    setIntervalPolling(2000);
+  </script>
+</body>
+</html>

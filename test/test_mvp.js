@@ -1185,4 +1185,49 @@ try {
 }
 console.log('✅ Test 34 réussi : Commande /ban, permissions admins Taverne, banStore et /api/public/bans validés.');
 
+// Test 35 : Télémétrie btop (systemMonitor + routes /btop et /api/btop/metrics)
+const { getSystemMetrics } = await import('../src/services/systemMonitor.js');
+const sysMetrics = await getSystemMetrics();
+assert.ok(sysMetrics && sysMetrics.host && sysMetrics.host.hostname, 'host.hostname requis');
+assert.ok(sysMetrics.cpu && Array.isArray(sysMetrics.cpu.perCore) && sysMetrics.cpu.perCore.length > 0, 'cpu.perCore requis');
+assert.ok(sysMetrics.memory && sysMetrics.memory.totalMb > 0, 'memory.totalMb requis');
+assert.ok(sysMetrics.disk && sysMetrics.network && Array.isArray(sysMetrics.processes), 'disk, network et processes requis');
+
+startWebServer(3061);
+await new Promise(r => setTimeout(r, 80));
+try {
+  const unauthMetrics = await fetch('http://127.0.0.1:3061/api/btop/metrics');
+  assert.strictEqual(unauthMetrics.status, 401, '/api/btop/metrics doit rejeter sans session');
+
+  const unauthPage = await fetch('http://127.0.0.1:3061/btop', { redirect: 'manual' });
+  assert.strictEqual(unauthPage.status, 302, '/btop doit rediriger sans session');
+
+  const adminPass = getConfig().web?.password || 'admin';
+  const loginRes = await fetch('http://127.0.0.1:3061/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: adminPass }),
+  });
+  assert.strictEqual(loginRes.status, 200, 'Login admin doit réussir');
+  const cookieHeader = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(cookieHeader, 'Cookie de session attendu');
+
+  const authMetrics = await fetch('http://127.0.0.1:3061/api/btop/metrics', {
+    headers: { Cookie: cookieHeader },
+  });
+  assert.strictEqual(authMetrics.status, 200);
+  const metricsJson = await authMetrics.json();
+  assert.ok(metricsJson.cpu && typeof metricsJson.cpu.totalPercent === 'number');
+
+  const authPage = await fetch('http://127.0.0.1:3061/btop', {
+    headers: { Cookie: cookieHeader },
+  });
+  assert.strictEqual(authPage.status, 200);
+  const btopHtml = await authPage.text();
+  assert.ok(btopHtml.includes('btop · System Monitor'), 'btop.html doit être servi');
+} finally {
+  stopWebServer();
+}
+console.log('✅ Test 35 réussi : Télémétrie systemMonitor et routes protégées /btop + /api/btop/metrics validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

@@ -25,6 +25,7 @@ import { getAntiRaidData, clearMemberAntiRaid } from '../services/antiLinkProtec
 import { getInterceptedMessages, clearInterceptedMessages } from '../services/antiDeleteStore.js';
 import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditLogStore.js';
 import { getCandidateModels } from '../services/geminiService.js';
+import { getSystemMetrics } from '../services/systemMonitor.js';
 import {
   listScheduledMessages,
   addScheduledMessage,
@@ -1459,6 +1460,12 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, { success: true, message: 'Configuration enregistrée avec succès.' });
       }
 
+      // GET /api/btop/metrics : Télémétrie temps réel du Raspberry Pi (btop WebGUI)
+      if (pathname === '/api/btop/metrics' && method === 'GET') {
+        const metrics = await getSystemMetrics();
+        return sendJson(res, 200, metrics);
+      }
+
       // ══════════════════════════════════════════════
       // DISTRIBUTION DES FICHIERS STATIQUES (UI WEB)
       // ══════════════════════════════════════════════
@@ -1470,8 +1477,15 @@ function formatPhoneNumber(num) {
 
       let filePath;
       const wantsSuperadmin = pathname === '/superadmin' || pathname === '/superadmin/' || pathname === '/superadmin.html' || pathname === '/superadmin-login.html';
+      const wantsBtop = pathname === '/btop' || pathname === '/btop/' || pathname === '/btop.html' || pathname === '/pi' || pathname === '/pi/';
 
-      if (wantsSuperadmin) {
+      if (wantsBtop) {
+        if (!isAuthenticated(req)) {
+          res.writeHead(302, { Location: './' });
+          return res.end();
+        }
+        filePath = path.join(PUBLIC_DIR, 'btop.html');
+      } else if (wantsSuperadmin) {
         if (isSuperAdmin(req)) {
           filePath = path.join(PUBLIC_DIR, 'superadmin.html');
         } else {
