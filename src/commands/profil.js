@@ -71,15 +71,6 @@ export default {
     ];
 
     const profileText = lines.join('\n');
-
-    // En groupe, envoyer en privé pour éviter de polluer (avec repli si DM impossible)
-    if (jid.endsWith('@g.us') && !msg.key.fromMe) {
-      try {
-        await sock.sendMessage(senderJid, { text: profileText });
-        return;
-      } catch {}
-    }
-
     await replyOrEdit(sock, jid, msg, profileText);
   }
 };
