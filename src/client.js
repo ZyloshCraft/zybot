@@ -5,6 +5,7 @@ import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   Browsers,
   WAMessageStubType
 } from '@whiskeysockets/baileys';
@@ -69,7 +70,17 @@ export async function clearAuthAndReconnect() {
 
 export async function createWhatsAppClient() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion();
+  let version;
+  try {
+    const waWeb = await fetchLatestWaWebVersion();
+    version = waWeb?.version;
+  } catch (err) {
+    console.warn('[Client] fetchLatestWaWebVersion échoué, repli sur fetchLatestBaileysVersion:', err.message);
+  }
+  if (!version) {
+    const fallback = await fetchLatestBaileysVersion();
+    version = fallback.version;
+  }
 
   // Logger pino silencieux pour ne pas polluer la console avec les trames WebSocket
   const logger = pino({ level: 'silent' });
