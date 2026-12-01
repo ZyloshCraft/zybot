@@ -37,6 +37,8 @@ import brefCmd from './bref.js';
 import lockCmd from './lock.js';
 import askCmd from './ask.js';
 import macroCmd from './macro.js';
+import reportCmd from './report.js';
+import profilCmd from './profil.js';
 
 const commands = new Map();
 
@@ -88,6 +90,8 @@ registerCommand(brefCmd);
 registerCommand(lockCmd);
 registerCommand(askCmd);
 registerCommand(macroCmd);
+registerCommand(reportCmd);
+registerCommand(profilCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;

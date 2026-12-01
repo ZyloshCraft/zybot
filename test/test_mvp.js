@@ -1057,4 +1057,68 @@ removeTrustedUser('33611112222');
 removeTrustedUser('33633334444');
 console.log('✅ Test 32 réussi : Permissions à 2 niveaux (modo / admin) et /help adapté validés.');
 
+// Test 33: Alerte déconnexion, /report discret et /profil public
+const { sendDisconnectAlert } = await import('../src/services/disconnectNotifier.js');
+assert.strictEqual(typeof sendDisconnectAlert, 'function', 'sendDisconnectAlert doit être exporté');
+
+const reportCmd = getCommand('report');
+const profilCmd = getCommand('profil');
+assert.ok(reportCmd && profilCmd, '/report et /profil doivent être enregistrés');
+
+// Vérifier que n'importe quel membre non révoqué peut exécuter /report et /profil
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33600112233@s.whatsapp.net', commandName: 'report', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33600112233@s.whatsapp.net', commandName: 'profil', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+
+// Simuler /report d'un message cité
+const sentReports = [];
+const reportMockSock = {
+  sendMessage: async (dest, content) => {
+    sentReports.push({ dest, content });
+    return { key: { id: 'rep_1' } };
+  },
+  groupMetadata: async () => ({ subject: "Taverne d'Ionia", participants: [] })
+};
+await reportCmd.execute({
+  sock: reportMockSock,
+  jid: '120363421814868699@g.us',
+  args: ['Insulte', 'gratuite'],
+  msg: {
+    key: { id: 'cmd_rep_1', remoteJid: '120363421814868699@g.us', participant: '33600112233@s.whatsapp.net', fromMe: false },
+    message: {
+      extendedTextMessage: {
+        text: '/report Insulte gratuite',
+        contextInfo: {
+          participant: '33699887766@s.whatsapp.net',
+          quotedMessage: { conversation: 'Message problématique' }
+        }
+      }
+    }
+  }
+});
+assert.ok(sentReports.some(r => r.content?.text?.includes('SIGNALEMENT MEMBRE') && r.content.text.includes('Insulte gratuite')), '/report doit transmettre le signalement');
+assert.ok(sentReports.some(r => r.dest === '33600112233@s.whatsapp.net' && r.content?.text?.includes('transmis')), '/report doit confirmer en privé au signaleur');
+
+// Simuler /profil
+let profilSentText = '';
+const profilMockSock = {
+  sendMessage: async (_dest, content) => {
+    profilSentText = content.text;
+    return { key: { id: 'prof_1' } };
+  },
+  groupMetadata: async () => ({ subject: "Taverne d'Ionia", participants: [] })
+};
+await profilCmd.execute({
+  sock: profilMockSock,
+  jid: '120363421814868699@g.us',
+  args: [],
+  msg: {
+    key: { id: 'cmd_prof_1', remoteJid: '120363421814868699@g.us', participant: '33766337937@s.whatsapp.net', fromMe: false },
+    pushName: 'Val',
+    message: { conversation: '/profil' }
+  }
+});
+assert.ok(profilSentText.includes('Global') && profilSentText.includes('30 jours') && profilSentText.includes('7 jours') && profilSentText.includes('Avertissements'), '/profil doit afficher Global, 30j, 7j et warns');
+
+console.log('✅ Test 33 réussi : Alerte déconnexion, /report discret et /profil validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

@@ -51,6 +51,11 @@ export function normalizeRole(role) {
   return String(role || '').toLowerCase() === 'admin' ? 'admin' : 'modo';
 }
 
+export const PUBLIC_COMMANDS = [
+  'report', 'signaler', 'signalement',
+  'profil', 'profile', 'stats'
+];
+
 export const MODO_COMMANDS = [
   'warn', 'av', 'texte', 'vocal', 'transcrire', 'transcribe',
   'id', 'r', 'macro', 'macros', 'faq', 'help', 'aide', 'menu'
@@ -243,11 +248,18 @@ export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) 
 export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
   if (isOwner) return true;
 
+  const cmd = (commandName || '').toLowerCase();
+  const cleanNum = cleanTargetNumber(senderJid);
+
+  // Commandes publiques (/report, /profil) ouvertes à tous les membres non révoqués
+  if (PUBLIC_COMMANDS.includes(cmd)) {
+    return !cleanNum || !isUserRevoked(cleanNum);
+  }
+
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
   if (!level) return false;
   if (level === 'owner') return true;
 
-  const cmd = (commandName || '').toLowerCase();
   if (level === 'admin') {
     return !OWNER_ONLY_COMMANDS.includes(cmd);
   }

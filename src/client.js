@@ -18,6 +18,7 @@ import { initDailyRecapScheduler } from './services/statsTracker.js';
 import { updateContacts } from './services/contactStore.js';
 import { handleGroupParticipantsUpdate } from './services/groupEvents.js';
 import { initGiveawayEngine, handleGiveawayReaction } from './services/giveawayStore.js';
+import { sendDisconnectAlert, sendReconnectAlert } from './services/disconnectNotifier.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,6 +27,25 @@ const AUTH_DIR = path.resolve(__dirname, '../auth_info');
 let currentSocket = null;
 let isRestarting = false;
 let latestQr = null;
+let disconnectedSince = null;
+let disconnectAlertSent = false;
+let lastDisconnectReason = '';
+let disconnectMonitorId = null;
+
+function ensureDisconnectMonitor() {
+  if (disconnectMonitorId) return;
+  disconnectMonitorId = setInterval(async () => {
+    if (connectionInfo.status === 'connected' || !disconnectedSince) return;
+    const elapsedMs = Date.now() - disconnectedSince;
+    if (elapsedMs >= 3 * 60 * 1000 && !disconnectAlertSent) {
+      disconnectAlertSent = true;
+      await sendDisconnectAlert({
+        reason: lastDisconnectReason || 'Connexion interrompue',
+        durationMin: Math.round(elapsedMs / 60000)
+      });
+    }
+  }, 30000);
+}
 
 const connectionInfo = {
   status: 'disconnected',
@@ -69,6 +89,7 @@ export async function clearAuthAndReconnect() {
 }
 
 export async function createWhatsAppClient() {
+  ensureDisconnectMonitor();
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   let version;
   try {
@@ -165,8 +186,10 @@ export async function createWhatsAppClient() {
 
     if (connection === 'close') {
       connectionInfo.status = 'disconnected';
+      if (!disconnectedSince) disconnectedSince = Date.now();
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const reason = lastDisconnect?.error?.message || statusCode || 'Inconnu';
+      lastDisconnectReason = `${reason}${statusCode ? ` (code: ${statusCode})` : ''}`;
       const isConnectionReplaced = statusCode === DisconnectReason.connectionReplaced;
       const isLoggedOut = statusCode === DisconnectReason.loggedOut;
       const shouldReconnect = !isLoggedOut && !isConnectionReplaced;
@@ -196,6 +219,12 @@ export async function createWhatsAppClient() {
       latestQr = null;
       connectionInfo.status = 'connected';
       connectionInfo.connectedAt = Date.now();
+      if (disconnectAlertSent) {
+        sendReconnectAlert().catch(() => {});
+      }
+      disconnectedSince = null;
+      disconnectAlertSent = false;
+      lastDisconnectReason = '';
       const userNumber = sock.user?.id ? sock.user.id.split(':')[0] : 'Inconnu';
       console.log('\n=============================================================');
       console.log(`✅ CONNECTÉ AVEC SUCCÈS À WHATSAPP !`);

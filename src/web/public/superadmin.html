@@ -591,6 +591,19 @@
 
         </div>
 
+        <div class="p-4 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-2">
+          <label for="discordWebhookInput" class="block text-xs font-medium text-[#eef0f5]">
+            Webhook Discord (alerte déconnexion > 3 min)
+          </label>
+          <input
+            type="url"
+            id="discordWebhookInput"
+            placeholder="https://discord.com/api/webhooks/..."
+            class="w-full px-3 py-2 rounded-lg bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-xs font-mono outline-none"
+          >
+          <p class="text-[11px] text-[#a3a9b8]">Optionnel : reçoit une alerte Discord si WhatsApp reste hors ligne plus de 3 minutes (en plus de ntfy).</p>
+        </div>
+
         <div class="flex justify-end pt-3">
           <button id="btnSaveNotifications" class="px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors ">
             Enregistrer les Préférences de Notifications </button>
@@ -2257,6 +2270,9 @@
           const isEnabled = currentNotifications[key] !== false;
           setSwitchVisual(btn, isEnabled);
         });
+
+        const webhookInp = document.getElementById('discordWebhookInput');
+        if (webhookInp) webhookInp.value = currentNotifications.discordWebhookUrl || '';
       } catch (err) {}
     }
 
@@ -2301,6 +2317,9 @@
       if (targetGroup) {
         payload.targetGroup = targetGroup;
       }
+
+      const discordWebhookUrl = document.getElementById('discordWebhookInput')?.value.trim() || '';
+      payload.discordWebhookUrl = discordWebhookUrl;
 
       try {
         const res = await fetch(`${API_BASE}/superadmin/notifications`, {
