@@ -74,7 +74,6 @@ assert.ok(getCommand('gemini'), 'L\'alias "gemini" pour ask doit exister');
 assert.strictEqual(getCommand('rappel'), undefined, 'rappel doit être supprimé');
 assert.strictEqual(getCommand('poll'), undefined, 'poll doit être supprimé');
 assert.strictEqual(getCommand('tagall'), undefined, 'tagall doit être supprimé');
-assert.strictEqual(getCommand('ban'), undefined, 'ban doit être supprimé');
 assert.strictEqual(getCommand('vacances'), undefined, 'vacances doit être supprimé');
 assert.strictEqual(getCommand('crypto'), undefined, 'crypto doit être supprimé');
 
@@ -1127,5 +1126,63 @@ await profilCmd.execute({
 assert.ok(profilSentText.includes('Global') && profilSentText.includes('30 jours') && profilSentText.includes('7 jours') && profilSentText.includes('Avertissements'), '/profil doit afficher Global, 30j, 7j et warns');
 
 console.log('✅ Test 33 réussi : Alerte déconnexion, /report discret et /profil validés.');
+
+// Test 34: Commande /ban, permissions admins Taverne, banStore et /api/public/bans
+const { getAllBans, deleteBanRecord } = await import('../src/services/banStore.js');
+const banCmd = getCommand('ban');
+assert.ok(banCmd && banCmd.aliases.includes('kick'), '/ban et /kick doivent être enregistrés');
+
+// Vérifier que les admins Taverne / modo peuvent /ban
+addTrustedUser({ target: '33644445555', name: 'ModoBan', role: 'modo' });
+assert.strictEqual(await canUserExecuteCommand({ sock: null, senderJid: '33644445555@s.whatsapp.net', commandName: 'ban', groupJid: '120363421814868699@g.us', isOwner: false }), true);
+removeTrustedUser('33644445555');
+
+const banEvents = [];
+const banMockSock = {
+  user: { id: '33766337937:1@s.whatsapp.net' },
+  groupMetadata: async () => ({
+    subject: "Taverne d'Ionia",
+    participants: [{ id: '33677778888@s.whatsapp.net', admin: null }]
+  }),
+  sendMessage: async (dest, content) => {
+    banEvents.push({ type: 'msg', dest, content });
+    return { key: { id: 'b_1' } };
+  },
+  groupParticipantsUpdate: async (dest, users, action) => {
+    banEvents.push({ type: 'kick', dest, users, action });
+  }
+};
+
+await banCmd.execute({
+  sock: banMockSock,
+  jid: '120363421814868699@g.us',
+  args: ['33677778888', 'Troll', 'répété'],
+  msg: {
+    key: { id: 'cmd_ban_1', remoteJid: '120363421814868699@g.us', participant: '33644445555@s.whatsapp.net', fromMe: false },
+    pushName: 'ModoTest',
+    message: { conversation: '/ban 33677778888 Troll répété' }
+  }
+});
+
+// Vérifier l'ordre : message d'annonce d'abord, puis expulsion
+const groupMsgIdx = banEvents.findIndex(e => e.type === 'msg' && e.dest === '120363421814868699@g.us' && e.content.text.includes('a été banni pour : Troll répété'));
+const kickIdx = banEvents.findIndex(e => e.type === 'kick' && e.action === 'remove');
+assert.ok(groupMsgIdx !== -1 && kickIdx !== -1 && groupMsgIdx < kickIdx, 'Le message @membre a été banni doit précéder l\'expulsion');
+
+const recordedBan = getAllBans().find(b => b.number === '33677778888' && b.reason === 'Troll répété');
+assert.ok(recordedBan && recordedBan.bannedByName === 'ModoTest', 'Le banStore doit conserver qui a banni et pourquoi');
+
+const banSrv = startWebServer(3060);
+await new Promise(r => setTimeout(r, 80));
+try {
+  const pubBansRes = await fetch('http://127.0.0.1:3060/api/public/bans');
+  assert.strictEqual(pubBansRes.status, 200);
+  const pubBansData = await pubBansRes.json();
+  assert.ok(pubBansData.success && pubBansData.bans.some(b => b.id === recordedBan.id));
+} finally {
+  stopWebServer();
+  if (recordedBan) deleteBanRecord(recordedBan.id);
+}
+console.log('✅ Test 34 réussi : Commande /ban, permissions admins Taverne, banStore et /api/public/bans validés.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

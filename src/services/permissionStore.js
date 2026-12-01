@@ -57,7 +57,7 @@ export const PUBLIC_COMMANDS = [
 ];
 
 export const MODO_COMMANDS = [
-  'warn', 'av', 'texte', 'vocal', 'transcrire', 'transcribe',
+  'warn', 'av', 'ban', 'kick', 'texte', 'vocal', 'transcrire', 'transcribe',
   'id', 'r', 'macro', 'macros', 'faq', 'help', 'aide', 'menu'
 ];
 

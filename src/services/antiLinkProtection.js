@@ -5,6 +5,7 @@ import { getConfig } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { isUserTrusted } from './permissionStore.js';
 import { recordAuditLog } from './auditLogStore.js';
+import { addBanRecord } from './banStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -274,6 +275,15 @@ export async function handleGroupAntiLink({ sock, msg, jid, text, senderJid }) {
 
     // Nettoyer les données du membre
     clearMemberAntiRaid(jid, targetJid);
+    addBanRecord({
+      targetJid,
+      targetNumber: cleanNumber,
+      targetName: msg.pushName || `+${cleanNumber}`,
+      reason: 'Anti-Raid : 5 liens envoyés en période probatoire',
+      bannedByName: 'ZyBot (Anti-Raid)',
+      groupJid: jid,
+      groupName
+    });
 
     // Alerte discrète au hub admin
     const adminTaverne = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne;

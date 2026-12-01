@@ -48,6 +48,7 @@ import {
   getStatusById,
   cacheStatusMedia
 } from '../services/statusStore.js';
+import { getAllBans, deleteBanRecord } from '../services/banStore.js';
 
 // Cache des groupes WhatsApp pour éviter le spam de requêtes Baileys
 let groupsParticipatingCache = { data: null, timestamp: 0 };
@@ -506,6 +507,21 @@ function formatPhoneNumber(num) {
         });
       }
 
+      // 3.5 GET /api/public/bans : Liste publique des membres bannis avec raison & auteur
+      if (pathname === '/api/public/bans' && method === 'GET') {
+        const list = getAllBans().map((b) => ({
+          id: b.id,
+          number: b.number,
+          formattedNumber: b.number ? formatPhoneNumber(b.number) : '',
+          name: b.name || 'Membre',
+          reason: b.reason || 'Aucune raison précisée',
+          bannedByName: b.bannedByName || 'Modération',
+          groupName: b.groupName || "Taverne d'Ionia",
+          timestamp: b.timestamp
+        }));
+        return sendJson(res, 200, { success: true, count: list.length, bans: list });
+      }
+
       // 4. GET /api/public/warns : Consultation publique du casier communautaire
       if (pathname === '/api/public/warns' && method === 'GET') {
         const users = getAllWarnedUsers();
@@ -607,6 +623,7 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, { success: true, welcome });
       }
 
+      // POST /api/welcome : Message de bienvenue Taverne
       if (pathname === '/api/welcome' && method === 'POST') {
         const body = await parseJsonBody(req);
         const currentCfg = getConfig();
@@ -625,6 +642,15 @@ function formatPhoneNumber(num) {
           details: `Bienvenue Taverne ${nextWelcome.enabled ? 'activé' : 'désactivé'}`
         });
         return sendJson(res, 200, { success: true, welcome: nextWelcome });
+      }
+
+      // POST /api/bans/delete : Supprimer une entrée de l'historique des bannis (Admin/SuperAdmin)
+      if (pathname === '/api/bans/delete' && method === 'POST') {
+        const body = await parseJsonBody(req);
+        const { id } = body;
+        if (!id) return sendJson(res, 400, { error: 'ID requis.' });
+        const ok = deleteBanRecord(id);
+        return sendJson(res, 200, { success: ok });
       }
 
       // GET /api/permissions : Liste des membres autorisés et révoqués

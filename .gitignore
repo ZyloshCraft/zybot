@@ -3,6 +3,7 @@ auth_info/
 message_history.json
 stats.json
 warns.json
+bans.json
 group_activity.json
 contacts.json
 permissions.json

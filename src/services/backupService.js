@@ -15,6 +15,7 @@ export const DATA_FILES = [
   '.env',
   'config.json',
   'warns.json',
+  'bans.json',
   'group_activity.json',
   'message_history.json',
   'permissions.json',

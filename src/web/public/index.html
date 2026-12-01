@@ -160,6 +160,17 @@
           </svg>
           <span>Casier de Modération</span>
           <span id="publicWarnsTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-[#0f1116] text-[#a3a9b8] border border-white/[0.08] font-medium">0</span> </button>
+        <button 
+          id="publicTabBtnBans" 
+          onclick="switchPublicTab('bans')" 
+          class="playit-tab flex items-center gap-2 cursor-pointer pb-3"
+        >
+          <svg class="w-4 h-4 text-[#a3a9b8]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+          </svg>
+          <span>Bannis</span>
+          <span id="publicBansTabBadge" class="px-2 py-0.5 rounded text-[10px] font-mono tabular-nums bg-[#0f1116] text-[#a3a9b8] border border-white/[0.08] font-medium">0</span>
+        </button>
       </div>
 
       <!-- ======================================================== -->
@@ -376,6 +387,56 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- ONGLET 3 : MEMBRES BANNIS (AVEC RAISON & AUTEUR)         -->
+      <!-- ======================================================== -->
+      <div id="publicTabPaneBans" class="hidden space-y-5">
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-base font-medium text-[#eef0f5] tracking-tight">Registre des Bannissements</h1>
+              <p class="text-xs text-[#a3a9b8] mt-1">
+                Historique des membres bannis avec le motif et l'administrateur responsable.
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-medium text-[#a3a9b8]">Total bannis :</span>
+              <span class="px-2.5 py-1 rounded bg-[#0f1116] border border-white/[0.08] font-medium text-[#e5484d] text-sm font-mono tabular-nums" id="publicTotalBans">0</span>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <input 
+              type="text" 
+              id="publicBansSearchInput" 
+              placeholder="Rechercher par pseudo, numéro ou raison" 
+              class="w-full px-3.5 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-xs outline-none"
+            >
+          </div>
+        </div>
+
+        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden">
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0f1116] text-[#a3a9b8] border-b border-white/[0.08] text-xs font-medium">
+                <tr>
+                  <th class="py-3 px-4">Membre</th>
+                  <th class="py-3 px-4 font-mono tabular-nums">Numéro</th>
+                  <th class="py-3 px-4">Raison</th>
+                  <th class="py-3 px-4">Banni par</th>
+                  <th class="py-3 px-4 text-right">Date</th>
+                </tr>
+              </thead>
+              <tbody id="publicBansTableBody" class="divide-y divide-white/[0.06]">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-[#a3a9b8]">Chargement des bannissements...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="text-[11px] text-[#a3a9b8] text-center tracking-wide font-sans">
@@ -1243,25 +1304,33 @@
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} à ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    let publicBansData = [];
+
     window.switchPublicTab = function(tab) {
       currentPublicTab = tab;
       const btnTop = document.getElementById('publicTabBtnTop');
       const btnWarns = document.getElementById('publicTabBtnWarns');
+      const btnBans = document.getElementById('publicTabBtnBans');
       const paneTop = document.getElementById('publicTabPaneTop');
       const paneWarns = document.getElementById('publicTabPaneWarns');
+      const paneBans = document.getElementById('publicTabPaneBans');
+
+      [btnTop, btnWarns, btnBans].forEach(b => b?.classList.remove('active'));
+      [paneTop, paneWarns, paneBans].forEach(p => p?.classList.add('hidden'));
 
       if (tab === 'top') {
         btnTop?.classList.add('active');
-        btnWarns?.classList.remove('active');
         paneTop?.classList.remove('hidden');
-        paneWarns?.classList.add('hidden');
         if (history.replaceState) history.replaceState(null, null, '#top');
         if (!publicTopData) loadPublicTop();
+      } else if (tab === 'bans') {
+        btnBans?.classList.add('active');
+        paneBans?.classList.remove('hidden');
+        if (history.replaceState) history.replaceState(null, null, '#bans');
+        if (publicBansData.length === 0) loadPublicBans();
       } else {
         btnWarns?.classList.add('active');
-        btnTop?.classList.remove('active');
         paneWarns?.classList.remove('hidden');
-        paneTop?.classList.add('hidden');
         if (history.replaceState) history.replaceState(null, null, '#warns');
         if (publicWarnsData.length === 0) loadPublicWarns();
       }
@@ -1271,12 +1340,60 @@
       const hash = (window.location.hash || '').replace(/^#/, '');
       if (hash === 'warns') {
         switchPublicTab('warns');
+      } else if (hash === 'bans') {
+        switchPublicTab('bans');
       } else {
         switchPublicTab('top');
       }
       loadPublicTop();
       loadPublicWarns();
+      loadPublicBans();
     }
+
+    async function loadPublicBans() {
+      try {
+        const res = await fetch(`${API_BASE}/public/bans`);
+        const data = await res.json();
+        publicBansData = data.bans || [];
+        const badge = document.getElementById('publicBansTabBadge');
+        if (badge) badge.textContent = publicBansData.length;
+        const totalEl = document.getElementById('publicTotalBans');
+        if (totalEl) totalEl.textContent = publicBansData.length;
+        renderPublicBans(publicBansData);
+      } catch (err) {
+        console.error('Erreur chargement bannis:', err);
+      }
+    }
+
+    function renderPublicBans(list) {
+      const tbody = document.getElementById('publicBansTableBody');
+      if (!tbody) return;
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-[#a3a9b8]">Aucun membre banni enregistré.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(b => `
+        <tr class="hover:bg-[#1c202a]/40 transition-colors">
+          <td class="py-3 px-4 font-medium text-[#eef0f5]">${escapeHtml(b.name || 'Membre')}</td>
+          <td class="py-3 px-4 font-mono tabular-nums text-[#a3a9b8]">${escapeHtml(b.formattedNumber || b.number || '—')}</td>
+          <td class="py-3 px-4 text-[#eef0f5]">${escapeHtml(b.reason || 'Aucune raison précisée')}</td>
+          <td class="py-3 px-4 text-[#a3a9b8]">${escapeHtml(b.bannedByName || 'Modération')}</td>
+          <td class="py-3 px-4 text-right font-mono tabular-nums text-[#767d8f]">${formatFullDateTime(b.timestamp)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('publicBansSearchInput')?.addEventListener('input', (e) => {
+      const q = (e.target.value || '').toLowerCase().trim();
+      if (!q) return renderPublicBans(publicBansData);
+      const filtered = publicBansData.filter(b =>
+        (b.name || '').toLowerCase().includes(q) ||
+        (b.number || '').includes(q) ||
+        (b.reason || '').toLowerCase().includes(q) ||
+        (b.bannedByName || '').toLowerCase().includes(q)
+      );
+      renderPublicBans(filtered);
+    });
 
     let currentTopPeriod = 'all';
 
