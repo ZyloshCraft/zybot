@@ -4,12 +4,12 @@
   <img src="https://img.shields.io/badge/Version-v1.28.0-orange?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/Node.js-v20+-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Baileys-v7.0-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Baileys" />
-  <img src="https://img.shields.io/badge/Commandes-39%20actives-blueviolet?style=for-the-badge" alt="Commandes" />
+  <img src="https://img.shields.io/badge/Commandes-42%20actives-blueviolet?style=for-the-badge" alt="Commandes" />
   <img src="https://img.shields.io/badge/Mode-Zero--Trace%20Stealth-emerald?style=for-the-badge&logo=security&logoColor=white" alt="Stealth" />
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License" />
 </p>
 
-> 📖 **[Guide Complet du Bot (Wiki)](WIKI.md)** — Documentation exhaustive des 39 commandes, de l'architecture furtive, du système Anti-Raid, du moteur Anti-Spam et du tableau de bord WebGUI (Playit.gg).
+> 📖 **[Guide Complet du Bot (Wiki)](WIKI.md)** — Documentation des 42 commandes, de l'architecture furtive, du système Anti-Raid, du moteur Anti-Spam, des permissions par rôle et des dashboards WebGUI.
 
 **ZyBot** est un selfbot WhatsApp modulaire, discret et ultra-épuré pour compte personnel, conçu sur l'architecture **Baileys** (`@whiskeysockets/baileys`). Doté d'un **moteur anti-détection avancé (Stealth Engine)**, d'un **système Anti-Delete & Anti-Edit**, d'un **tableau de bord WebGUI public et SuperAdmin**, d'un **moteur IA multi-modèles (Gemini / Gemma)** et d'un **système Anti-Spam d'activité**, il s'exécute directement sur votre session sans laisser de traces suspectes.
 
@@ -24,16 +24,19 @@ ZyBot intègre une interface web complète conçue selon le design system sombre
   - Statistiques complètes : volumes de messages, part de l'activité du groupe et date du dernier message.
   - **Graphique interactif 24h (Courbe Spline SVG)** : Courbe d'activité dynamique animée avec gradient, détection de l'heure de pointe et infobulles précises au survol.
   - Recherche instantanée par pseudo, numéro ou identifiant.
-- **⚖️ Casier Communautaire de Modération** :
-  - Consultation publique des avertissements attribués par la modération.
+- **⚖️ Casier Communautaire & Bannis** :
+  - Consultation publique des avertissements attribués par la modération et onglet **Bannis** (auteur, date et motif du bannissement).
   - Modal interactive dévoilant la date, le groupe et le motif précis de chaque infraction.
 - **🔧 Panel Admin** :
-  - Gestion des warns, activité des groupes, flux de logs PM2 en direct et onglet **Bienvenue Taverne** (message d'accueil personnalisable avec `{mention}`).
-- **🛡️ Panel SuperAdmin & Sécurité (`/superadmin`)** :
+  - Gestion des warns, activité des groupes (sans fuite des groupes personnels), flux de logs PM2 en direct et onglet **Bienvenue Taverne** (message d'accueil personnalisable avec `{mention}`).
+- **🛡️ Panel SuperAdmin (`/superadmin`) & Permissions (`/superadmin/permissions`)** :
+  - **Page dédiée Permissions** : gestion des membres (`modo` / `admin` / révoqués) et matrice individuelle d'activation de chaque commande par rôle (`Default`, `Modo`, `Admin`).
   - **Messages programmés avec médias** : Planification de vrais messages WhatsApp (texte, images, vidéos, notes vocales PTT, documents) avec aperçu et envoi forcé.
   - **Macros (`/r`)** : Gestion des réponses rapides pré-enregistrées (texte + médias).
   - **Export / Import Complet (`.zip`)** : Sauvegarde et restauration complète de toutes les bases (`config`, `tops`, `message_history`, `warns`, `macros`, médias...) pour migrer d'hébergeur en un clic.
-  - Observabilité système en direct (RAM, CPU, uptime, statut WhatsApp), sélecteur de modèles IA (Gemini / Gemma), Audit Logs et Anti-Delete.
+  - Sélecteur de modèles IA (Gemini / Gemma), Audit Logs et Anti-Delete.
+- **📊 Dashboard `btop` Raspberry Pi (`/btop` & `/pi`)** :
+  - Monitoring système temps réel : charge CPU globale et par cœur, température SoC, RAM/Swap, disque, débits réseau RX/TX, statut PM2 et tableau des processus triable.
 
 ---
 
@@ -76,9 +79,9 @@ Les événements sont acheminés sans encombrer votre messagerie personnelle ver
 
 ---
 
-## ⚡ Répertoire des 39 Commandes Actives
+## ⚡ Répertoire des 42 Commandes Actives
 
-Toutes les commandes se déclenchent avec le préfixe `/` (exécutables par vous-même ou les membres de confiance autorisés via `/trust`).
+Toutes les commandes se déclenchent avec le préfixe `/` (exécutables selon les rôles configurés dans `/superadmin/permissions` : `Default`, `Modo`, `Admin` ou propriétaire).
 
 ### 🛡️ Modération & Sécurité
 | Commande | Syntaxe | Description |
@@ -86,16 +89,19 @@ Toutes les commandes se déclenchent avec le préfixe `/` (exécutables par vous
 | **`/warn`** | `/warn <membre> [raison]` | *(Alias: `/av`)* Attribue un avertissement, enregistre l'infraction et notifie le salon `admintaverne`. |
 | **`/warn list`** | `/warn list [membre]` | *(Alias: `/av list`)* Consulte le casier complet d'un membre ou de la communauté. |
 | **`/warn del`** | `/warn del <membre> [index]` | *(Alias: `/av del`)* Supprime les avertissements d'un membre. |
+| **`/ban`** | `/ban <membre> [raison]` | *(Alias: `/kick`)* Annonce le bannissement, archive l'auteur et la raison, puis expulse le membre. |
+| **`/report`** | `/report [raison]` | *(Alias: `/signaler`, `/signalement`)* Signale un message à `admintaverne` avec confirmation et mention. |
 | **`/lock`** | `/lock [on\|off]` | *(Alias: `/verrouiller`, `/unlock`)* Verrouille le groupe aux admins seuls ou le réouvre à tous. |
 | **`/antiraid`** | `/antiraid [on\|off]` | Protection anti-liens automatique pour les nouveaux arrivants (< 10 min). |
 | **`/antinsfw`** | `/antinsfw [check\|on\|off]` | Filtre et analyse les images par IA dans les groupes administrés. |
-| **`/trust`** | `/trust <numéro>` | Autorise un membre de confiance à exécuter des commandes restreintes. |
-| **`/untrust`** | `/untrust <numéro>` | Retire les privilèges d'un membre de confiance. |
+| **`/trust`** | `/trust <numéro> [modo\|admin]` | Autorise un membre de confiance avec le rôle `modo` ou `admin`. |
+| **`/untrust`** | `/untrust <numéro>` | Révoque les privilèges d'un membre. |
 
 ### 📊 Activité, Statistiques & Intelligence Artificielle
 | Commande | Syntaxe | Description |
 | :--- | :--- | :--- |
 | **`/top`** | `/top [nb\|week\|month\|groupe]` | *(Alias: `/classement`, `/leaderboard`, `/activite`)* Affiche le classement des membres les plus actifs (global, 7j ou 30j) et l'heure de pointe. |
+| **`/profil`** | `/profil` | *(Alias: `/profile`, `/stats`)* Affiche votre fiche communautaire (classements Global / 30j / 7j et avertissements). |
 | **`/ask`** | `/ask <question>` | *(Alias: `/ai`, `/gemini`)* Pose une question à l'assistant IA (Gemini / Gemma). |
 | **`/bref`** | `/bref [nb]` | *(Alias: `/tldr`)* Résumé clair et concis des derniers messages du groupe par IA. |
 | **`/resume`** | `/resume [nb]` | *(Alias: `/summary`)* Analyse synthétique d'une conversation par IA. |
@@ -169,7 +175,7 @@ npm install
 ```bash
 npm test
 ```
-*Valide automatiquement les 30 tests unitaires de régression, de sécurité et d'API.*
+*Valide automatiquement les 36 tests unitaires de régression, de sécurité et d'API.*
 
 ### 4. Lancer ZyBot
 ```bash

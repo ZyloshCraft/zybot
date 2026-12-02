@@ -1,7 +1,7 @@
 {
   "name": "zybot",
   "version": "1.28.0",
-  "description": "ZyBot - WhatsApp Selfbot with Baileys & Zero-Trace Stealth Engine",
+  "description": "ZyBot - Selfbot WhatsApp furtif (Baileys), modération, IA Gemini/Gemma, WebGUI SuperAdmin, Permissions par rôle & Dashboard btop Raspberry Pi",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
