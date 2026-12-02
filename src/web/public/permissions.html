@@ -10,14 +10,18 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-base: #0f1116;
-      --bg-surface: #151820;
-      --bg-elevated: #1c202a;
+      --bg-base: #0c0d10;
+      --bg-surface: #13151a;
+      --bg-elevated: #1a1d24;
       --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --text-primary: #eef0f5;
-      --text-secondary: #a3a9b8;
-      --text-muted: #767d8f;
+      --text-secondary: #a0a7b8;
+      --text-muted: #6b7282;
       --accent: #e87b35;
+    }
+    * {
+      border-radius: 0 !important;
     }
     body {
       font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -33,157 +37,177 @@
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
     }
-    .btn-raised {
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
     .toggle-btn {
-      width: 36px;
-      height: 20px;
-      border-radius: 9999px;
-      background-color: #1c202a;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      width: 34px;
+      height: 18px;
+      background-color: #1c2028;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       position: relative;
-      transition: background-color 150ms ease, border-color 150ms ease;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .toggle-btn:hover {
+      border-color: rgba(255, 255, 255, 0.28);
     }
     .toggle-btn[aria-checked="true"] {
       background-color: #e87b35;
       border-color: #e87b35;
     }
     .toggle-knob {
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background-color: #a3a9b8;
+      width: 12px;
+      height: 12px;
+      background-color: #8b93a5;
       position: absolute;
       top: 2px;
       left: 2px;
-      transition: transform 150ms ease, background-color 150ms ease;
+      transition: transform 140ms ease, background-color 140ms ease;
     }
     .toggle-btn[aria-checked="true"] .toggle-knob {
       transform: translateX(16px);
-      background-color: #0f1116;
+      background-color: #0c0d10;
+    }
+    .filter-tab {
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+    .filter-tab:hover {
+      color: var(--text-primary);
+    }
+    .filter-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent);
     }
   </style>
 </head>
 <body class="min-h-screen text-[13px] leading-5">
-  <div class="max-w-[1440px] mx-auto px-6 py-6 space-y-5">
-    <!-- Top bar -->
-    <header class="panel rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <span class="w-2 h-2 rounded-full bg-[#e87b35]"></span>
-        <h1 class="text-[16px] font-medium text-[#eef0f5]">Permissions · ZyBot</h1>
-        <span id="status-msg" class="mono text-[12px] text-[#767d8f]">Chargement</span>
+  <!-- Full-width architectural top bar -->
+  <header class="border-b border-white/[0.08] bg-[#13151a]">
+    <div class="max-w-[1440px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <span class="w-2 h-2 bg-[#e87b35] shrink-0"></span>
+        <h1 class="text-[15px] font-medium text-[#eef0f5] tracking-tight">Permissions · ZyBot</h1>
+        <span class="text-white/[0.12]">/</span>
+        <span id="status-msg" class="mono text-[12px] text-[#6b7282] truncate">Chargement</span>
       </div>
 
-      <nav class="flex items-center gap-2">
-        <a id="link-superadmin" href="../superadmin" class="btn-raised px-3 py-1.5 rounded-lg text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60">SuperAdmin</a>
-        <a id="link-admin" href="../" class="btn-raised px-3 py-1.5 rounded-lg text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60">Admin</a>
-        <a id="link-btop" href="../btop" class="btn-raised px-3 py-1.5 rounded-lg text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60">btop</a>
+      <nav class="flex items-center gap-1.5">
+        <a id="link-superadmin" href="../superadmin" class="px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] hover:border-white/[0.18] transition-colors duration-150 text-[12px]">SuperAdmin</a>
+        <a id="link-admin" href="../" class="px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] hover:border-white/[0.18] transition-colors duration-150 text-[12px]">Admin</a>
+        <a id="link-btop" href="../btop" class="px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] hover:border-white/[0.18] transition-colors duration-150 text-[12px]">btop</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <!-- Main Asymmetric Grid: Members (4 cols) + Commands Matrix (8 cols) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <main class="max-w-[1440px] mx-auto px-6 py-6">
+    <!-- Asymmetric 2-column layout: Members (4 cols) + Commands Matrix (8 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left Column: Membres & Rôles -->
-      <section class="panel rounded-xl p-5 space-y-5 lg:col-span-4">
-        <div>
+      <section class="panel lg:col-span-4 divide-y divide-white/[0.08]">
+        <div class="p-5">
           <h2 class="text-[14px] font-medium text-[#eef0f5]">Membres & Rôles</h2>
-          <p class="text-[12px] text-[#a3a9b8] mt-1">
-            Attribuez un rôle individuel (<span class="mono text-[#eef0f5]">modo</span> ou <span class="mono text-[#e87b35]">admin</span>) ou révoquez l'accès au bot.
+          <p class="text-[12px] text-[#a0a7b8] mt-1">
+            Attribuez un accès <span class="mono text-[#eef0f5]">modo</span> ou <span class="mono text-[#e87b35]">admin</span>, ou révoquez un membre.
           </p>
+
+          <form id="trust-form" class="mt-4 space-y-2.5">
+            <input
+              id="target-input"
+              type="text"
+              placeholder="Numéro ou LID (ex: 33612345678)"
+              required
+              class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] text-[13px] mono outline-none transition-colors duration-150"
+            />
+            <div class="grid grid-cols-12 gap-2">
+              <input
+                id="name-input"
+                type="text"
+                placeholder="Nom"
+                class="col-span-7 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] text-[13px] outline-none transition-colors duration-150"
+              />
+              <select
+                id="role-select"
+                aria-label="Rôle"
+                class="col-span-5 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-[13px] outline-none transition-colors duration-150"
+              >
+                <option value="modo">Modo</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="submit"
+                class="px-3 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]"
+              >
+                Autoriser
+              </button>
+              <button
+                type="button"
+                id="revoke-btn"
+                class="px-3 py-2 bg-[#1a1d24] border border-white/[0.1] hover:border-[#e5484d]/60 text-[#e5484d] text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d]"
+              >
+                Révoquer
+              </button>
+            </div>
+          </form>
         </div>
 
-        <form id="trust-form" class="space-y-2.5">
-          <input
-            id="target-input"
-            type="text"
-            placeholder="Numéro ou LID (ex: 33612345678)"
-            required
-            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] mono outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/40 transition-colors duration-150"
-          />
-          <div class="grid grid-cols-12 gap-2">
-            <input
-              id="name-input"
-              type="text"
-              placeholder="Nom"
-              class="col-span-7 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/40 transition-colors duration-150"
-            />
-            <select
-              id="role-select"
-              aria-label="Rôle"
-              class="col-span-5 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/40 transition-colors duration-150"
-            >
-              <option value="modo">Modo</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button
-              type="submit"
-              class="px-3 py-2 rounded-lg bg-[#eef0f5] hover:bg-white text-[#0f1116] font-medium text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60"
-            >
-              Autoriser
-            </button>
-            <button
-              type="button"
-              id="revoke-btn"
-              class="btn-raised px-3 py-2 rounded-lg hover:border-[#e5484d]/50 text-[#e5484d] text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d]/50"
-            >
-              Révoquer
-            </button>
-          </div>
-        </form>
-
         <!-- Trusted list -->
-        <div class="space-y-2 pt-4 border-t border-white/[0.06]">
-          <div class="flex items-center justify-between text-[12px]">
-            <span class="text-[#a3a9b8] font-medium">Autorisés</span>
-            <span id="trusted-count" class="mono text-[#767d8f]">0</span>
+        <div>
+          <div class="px-5 py-2.5 bg-[#1a1d24]/50 flex items-center justify-between text-[12px]">
+            <span class="text-[#a0a7b8] font-medium">Autorisés</span>
+            <span id="trusted-count" class="mono text-[#6b7282]">0</span>
           </div>
-          <div id="trusted-list" class="space-y-1.5"></div>
+          <div id="trusted-list" class="divide-y divide-white/[0.06]"></div>
         </div>
 
         <!-- Revoked list -->
-        <div class="space-y-2 pt-4 border-t border-white/[0.06]">
-          <div class="flex items-center justify-between text-[12px]">
-            <span class="text-[#a3a9b8] font-medium">Révoqués</span>
-            <span id="revoked-count" class="mono text-[#767d8f]">0</span>
+        <div>
+          <div class="px-5 py-2.5 bg-[#1a1d24]/50 flex items-center justify-between text-[12px]">
+            <span class="text-[#a0a7b8] font-medium">Révoqués</span>
+            <span id="revoked-count" class="mono text-[#6b7282]">0</span>
           </div>
-          <div id="revoked-list" class="space-y-1.5"></div>
+          <div id="revoked-list" class="divide-y divide-white/[0.06]"></div>
         </div>
       </section>
 
       <!-- Right Column: Commandes par rôle -->
-      <section class="panel rounded-xl p-5 space-y-4 lg:col-span-8">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-[14px] font-medium text-[#eef0f5]">Commandes par rôle</h2>
-            <p class="text-[12px] text-[#a3a9b8] mt-1">
-              Activez chaque commande individuellement pour <span class="mono text-[#eef0f5]">Default</span> (membres Taverne), <span class="mono text-[#eef0f5]">Modo</span> et <span class="mono text-[#e87b35]">Admin</span>.
-            </p>
+      <section class="panel lg:col-span-8">
+        <div class="px-5 pt-5 pb-0 border-b border-white/[0.08] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-[14px] font-medium text-[#eef0f5]">Commandes par rôle</h2>
+              <p class="text-[12px] text-[#a0a7b8] mt-0.5">
+                Activez chaque commande individuellement pour <span class="mono text-[#eef0f5]">Default</span>, <span class="mono text-[#eef0f5]">Modo</span> et <span class="mono text-[#e87b35]">Admin</span>.
+              </p>
+            </div>
+            <input
+              id="cmd-filter"
+              type="text"
+              placeholder="Rechercher une commande"
+              class="px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] text-[13px] outline-none w-56 transition-colors duration-150"
+            />
           </div>
-          <input
-            id="cmd-filter"
-            type="text"
-            placeholder="Filtrer"
-            class="px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] outline-none w-48 focus-visible:ring-2 focus-visible:ring-[#e87b35]/40 transition-colors duration-150"
-          />
+
+          <div class="flex items-center gap-6 text-[12px]">
+            <button type="button" data-role-filter="all" class="filter-tab active pb-2.5 font-medium">Toutes</button>
+            <button type="button" data-role-filter="default" class="filter-tab pb-2.5 font-medium">Default</button>
+            <button type="button" data-role-filter="modo" class="filter-tab pb-2.5 font-medium">Modo</button>
+            <button type="button" data-role-filter="admin" class="filter-tab pb-2.5 font-medium">Admin</button>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-white/[0.08] text-[12px] text-[#767d8f]">
-                <th class="py-2.5 pr-4 font-medium">Commande</th>
+              <tr class="border-b border-white/[0.08] bg-[#1a1d24]/40 text-[12px] text-[#6b7282]">
+                <th class="py-2.5 pl-5 pr-4 font-medium">Commande</th>
                 <th class="py-2.5 px-4 font-medium text-center w-28">
-                  Default <span id="count-default" class="mono text-[#767d8f] ml-1">0</span>
+                  Default <span id="count-default" class="mono text-[#a0a7b8] ml-1">0</span>
                 </th>
                 <th class="py-2.5 px-4 font-medium text-center w-28">
-                  Modo <span id="count-modo" class="mono text-[#767d8f] ml-1">0</span>
+                  Modo <span id="count-modo" class="mono text-[#a0a7b8] ml-1">0</span>
                 </th>
-                <th class="py-2.5 pl-4 font-medium text-center w-28">
+                <th class="py-2.5 pl-4 pr-5 font-medium text-center w-28">
                   Admin <span id="count-admin" class="mono text-[#e87b35] ml-1">0</span>
                 </th>
               </tr>
@@ -193,7 +217,7 @@
         </div>
       </section>
     </div>
-  </div>
+  </main>
 
   <script>
     const BASE_PATH = window.location.pathname.replace(/\/(superadmin\/)?permissions(\.html)?\/?$/, '');
@@ -209,6 +233,7 @@
       commands: [],
       roleCommands: { default: [], modo: [], admin: [] }
     };
+    let activeRoleFilter = 'all';
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -225,11 +250,11 @@
     function setStatus(text, isError = false) {
       const el = document.getElementById('status-msg');
       el.textContent = text;
-      el.className = isError ? 'mono text-[12px] text-[#e5484d]' : 'mono text-[12px] text-[#4cc38a]';
+      el.className = isError ? 'mono text-[12px] text-[#e5484d] truncate' : 'mono text-[12px] text-[#4cc38a] truncate';
       clearTimeout(setStatus._timer);
       setStatus._timer = setTimeout(() => {
         el.textContent = idleStatusText();
-        el.className = 'mono text-[12px] text-[#767d8f]';
+        el.className = 'mono text-[12px] text-[#6b7282] truncate';
       }, 2400);
     }
 
@@ -259,25 +284,25 @@
       document.getElementById('revoked-count').textContent = state.revoked.length;
 
       if (state.trusted.length === 0) {
-        trustedEl.innerHTML = '<div class="text-[12px] text-[#767d8f] py-1">Aucun membre autorisé</div>';
+        trustedEl.innerHTML = '<div class="px-5 py-3 text-[12px] text-[#6b7282]">Aucun membre autorisé</div>';
       } else {
         trustedEl.innerHTML = state.trusted
           .map((u) => {
             const nextRole = u.role === 'admin' ? 'modo' : 'admin';
             const roleBadge = u.role === 'admin'
-              ? 'text-[#e87b35] border-[#e87b35]/30 bg-[#e87b35]/10'
-              : 'text-[#eef0f5] border-white/[0.1] bg-[#1c202a]';
+              ? 'text-[#e87b35] border-[#e87b35]/40 bg-[#e87b35]/10'
+              : 'text-[#eef0f5] border-white/[0.12] bg-[#1a1d24]';
             return `
-              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.06]">
+              <div class="px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors duration-100">
                 <div class="min-w-0">
                   <div class="text-[13px] text-[#eef0f5] truncate">${escapeHtml(u.name || u.number)}</div>
-                  <div class="mono text-[12px] text-[#767d8f]">+${escapeHtml(u.number)}</div>
+                  <div class="mono text-[12px] text-[#6b7282]">+${escapeHtml(u.number)}</div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button type="button" onclick="switchRole('${escapeHtml(u.number)}', '${escapeHtml(u.name || '')}', '${nextRole}')" class="mono text-[12px] px-2 py-0.5 rounded-md border ${roleBadge} hover:opacity-85 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60" title="Basculer vers ${nextRole}">
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <button type="button" onclick="switchRole('${escapeHtml(u.number)}', '${escapeHtml(u.name || '')}', '${nextRole}')" class="mono text-[12px] px-2 py-0.5 border ${roleBadge} hover:opacity-80 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]" title="Basculer vers ${nextRole}">
                     ${escapeHtml(u.role)}
                   </button>
-                  <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#767d8f] hover:text-[#e5484d] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d]/50 rounded">
+                  <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#6b7282] hover:text-[#e5484d] transition-colors duration-150">
                     Retirer
                   </button>
                 </div>
@@ -287,16 +312,16 @@
       }
 
       if (state.revoked.length === 0) {
-        revokedEl.innerHTML = '<div class="text-[12px] text-[#767d8f] py-1">Aucun membre révoqué</div>';
+        revokedEl.innerHTML = '<div class="px-5 py-3 text-[12px] text-[#6b7282]">Aucun membre révoqué</div>';
       } else {
         revokedEl.innerHTML = state.revoked
           .map((u) => `
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.06]">
+            <div class="px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors duration-100">
               <div class="min-w-0">
                 <div class="text-[13px] text-[#eef0f5] truncate">${escapeHtml(u.name || u.number)}</div>
-                <div class="mono text-[12px] text-[#767d8f]">+${escapeHtml(u.number)}</div>
+                <div class="mono text-[12px] text-[#6b7282]">+${escapeHtml(u.number)}</div>
               </div>
-              <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#a3a9b8] hover:text-[#4cc38a] transition-colors duration-150 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/50 rounded">
+              <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#a0a7b8] hover:text-[#4cc38a] transition-colors duration-150 shrink-0">
                 Rétablir
               </button>
             </div>`
@@ -312,6 +337,9 @@
 
       const q = document.getElementById('cmd-filter').value.trim().toLowerCase();
       const rows = state.commands.filter((c) => {
+        if (activeRoleFilter !== 'all') {
+          if (!(state.roleCommands[activeRoleFilter] || []).includes(c.name)) return false;
+        }
         if (!q) return true;
         return (
           c.name.toLowerCase().includes(q) ||
@@ -321,30 +349,36 @@
       });
 
       const tbody = document.getElementById('commands-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-6 text-center text-[12px] text-[#6b7282]">Aucune commande correspondante</td></tr>';
+        return;
+      }
+
       tbody.innerHTML = rows
         .map((c) => {
-          const aliasesStr = c.aliases && c.aliases.length ? ` (${c.aliases.join(', ')})` : '';
+          const aliasesStr = c.aliases && c.aliases.length ? c.aliases.map((a) => `/${a}`).join(', ') : '';
           return `
-            <tr class="hover:bg-[#1c202a]/50 transition-colors duration-100">
-              <td class="py-2.5 pr-4">
-                <div class="flex items-baseline gap-2">
-                  <span class="mono text-[13px] text-[#eef0f5]">/${escapeHtml(c.name)}</span>
-                  ${aliasesStr ? `<span class="mono text-[12px] text-[#767d8f]">${escapeHtml(aliasesStr)}</span>` : ''}
+            <tr class="hover:bg-white/[0.02] transition-colors duration-100">
+              <td class="py-3 pl-5 pr-4">
+                <div class="flex items-baseline gap-2.5">
+                  <span class="mono text-[13px] font-medium text-[#eef0f5]">/${escapeHtml(c.name)}</span>
+                  ${aliasesStr ? `<span class="mono text-[12px] text-[#6b7282]">${escapeHtml(aliasesStr)}</span>` : ''}
                 </div>
-                <div class="text-[12px] text-[#a3a9b8] truncate max-w-lg">${escapeHtml(c.description || '')}</div>
+                <div class="text-[12px] text-[#a0a7b8] mt-0.5 truncate max-w-xl">${escapeHtml(c.description || '')}</div>
               </td>
               ${['default', 'modo', 'admin']
-                .map((role) => {
+                .map((role, idx) => {
                   const enabled = (state.roleCommands[role] || []).includes(c.name);
+                  const padCls = idx === 2 ? 'pl-4 pr-5' : 'px-4';
                   return `
-                    <td class="py-2.5 px-4 text-center">
+                    <td class="py-3 ${padCls} text-center">
                       <button
                         type="button"
                         role="switch"
                         aria-checked="${enabled}"
                         aria-label="${escapeHtml(c.name)} pour ${role}"
                         onclick="toggleCmd('${role}', '${escapeHtml(c.name)}', ${!enabled})"
-                        class="toggle-btn inline-block align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60"
+                        class="toggle-btn inline-block align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]"
                       >
                         <span class="toggle-knob"></span>
                       </button>
@@ -355,6 +389,15 @@
         })
         .join('');
     }
+
+    document.querySelectorAll('[data-role-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeRoleFilter = btn.dataset.roleFilter;
+        document.querySelectorAll('[data-role-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCommands();
+      });
+    });
 
     window.toggleCmd = async (role, command, enabled) => {
       try {
