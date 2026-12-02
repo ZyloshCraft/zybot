@@ -23,8 +23,9 @@
   </script>
 
   <style>
+    * { border-radius: 0 !important; }
     body {
-      background-color: #0f1116;
+      background-color: #0c0d10;
       color: #eef0f5;
       font-family: 'IBM Plex Sans', system-ui, sans-serif;
     }
@@ -32,7 +33,7 @@
 </head>
 <body class="min-h-screen flex items-center justify-center p-6 antialiased selection:bg-[#e87b35]/20 selection:text-[#eef0f5]">
 
-  <div class="bg-[#151820] border border-white/[0.08] rounded-xl p-6 max-w-sm w-full">
+  <div class="bg-[#13151a] border border-white/[0.08] p-6 max-w-sm w-full">
     <div class="space-y-1.5 mb-6">
       <div class="flex items-center gap-2 text-[#767d8f] text-xs font-mono">
         <svg class="w-4 h-4 text-[#e87b35]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
@@ -55,7 +56,7 @@
           type="password" 
           id="superPasswordInput" 
           placeholder="Mot de passe" 
-          class="w-full px-3 py-2 rounded-lg bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-sm font-mono transition-colors duration-150 outline-none"
+          class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] text-sm font-mono transition-colors duration-150 outline-none"
           required
           autofocus
         >
@@ -66,7 +67,7 @@
       <button 
         type="submit" 
         id="btnSubmitAuth"
-        class="w-full py-2 px-4 rounded-lg bg-[#eef0f5] hover:bg-white text-[#0f1116] font-medium text-sm transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer"
+        class="w-full py-2 px-4 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-sm transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer"
       >
         <span>Déverrouiller</span>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
