@@ -1,8 +1,77 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
+
+/**
+ * Vérifie les codecs d'une vidéo via ffprobe et la ré-encode en H.264 + AAC (yuv420p, faststart)
+ * si nécessaire pour garantir la compatibilité avec WhatsApp (iOS / Android / Web).
+ * @param {string} inputPath
+ * @returns {Promise<{ path: string, converted: boolean }>}
+ */
+export async function ensureWhatsappCompatibleMp4(inputPath) {
+  let streams = [];
+  try {
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,pix_fmt', '-of', 'json', inputPath],
+      { timeout: 10000 }
+    );
+    const parsed = JSON.parse(stdout || '{}');
+    streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+  } catch {
+    return { path: inputPath, converted: false };
+  }
+
+  const videoStream = streams.find((s) => s.codec_type === 'video');
+  if (!videoStream) {
+    return { path: inputPath, converted: false };
+  }
+  const audioStream = streams.find((s) => s.codec_type === 'audio');
+
+  const isH264 = videoStream.codec_name === 'h264';
+  const isYuv420 = !videoStream.pix_fmt || videoStream.pix_fmt === 'yuv420p' || videoStream.pix_fmt === 'yuvj420p';
+  const videoOk = isH264 && isYuv420;
+  const audioOk = !audioStream || audioStream.codec_name === 'aac';
+  const isMp4 = inputPath.toLowerCase().endsWith('.mp4');
+
+  if (videoOk && audioOk && isMp4) {
+    return { path: inputPath, converted: false };
+  }
+
+  const outPath = `${inputPath}.wa.mp4`;
+  const ffArgs = ['-y', '-i', inputPath];
+  if (videoOk) {
+    ffArgs.push('-c:v', 'copy');
+  } else {
+    ffArgs.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0');
+  }
+  if (audioStream) {
+    if (audioOk) {
+      ffArgs.push('-c:a', 'copy');
+    } else {
+      ffArgs.push('-c:a', 'aac', '-b:a', '128k');
+    }
+  }
+  ffArgs.push('-movflags', '+faststart', outPath);
+
+  try {
+    await execFileAsync('ffmpeg', ffArgs, { timeout: 120000 });
+    if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
+      try { fs.unlinkSync(inputPath); } catch {}
+      return { path: outPath, converted: true };
+    }
+  } catch (err) {
+    console.warn('[Downloader] Échec ré-encodage FFmpeg:', err.message);
+    try { if (fs.existsSync(outPath)) fs.unlinkSync(outPath); } catch {}
+  }
+
+  return { path: inputPath, converted: false };
+}
 
 /**
  * Télécharge une vidéo TikTok sans filigrane via TikWM
@@ -72,13 +141,13 @@ async function downloadWithYtDlp(url, onProgress = null) {
   const bin = getYtDlpBinary();
 
   return new Promise((resolve, reject) => {
-    // Limiter la taille à 50Mo pour WhatsApp, privilégier 720p/480p pour rester léger
+    // Limiter la taille à 50Mo pour WhatsApp, privilégier H.264 + AAC et 720p/480p
     const args = [
       url,
       '-4',
       '--no-simulate',
-      '-S', 'res:720,res:480,res:360,res:240,fps:30',
-      '-f', 'bv*[filesize<45M]+ba[filesize<10M]/b[filesize<50M]/bv*[height<=720]+ba/b[height<=720]/b[height<=480]/best',
+      '-S', 'vcodec:h264,acodec:m4a,res:720,res:480,fps:30',
+      '-f', 'bv*[filesize<?45M]+ba[filesize<?10M]/b[filesize<?50M]/bv*[height<=720]+ba/b[height<=720]/b[height<=480]/best',
       '-o', outputPath,
       '--merge-output-format', 'mp4',
       '--no-playlist',
@@ -118,12 +187,18 @@ async function downloadWithYtDlp(url, onProgress = null) {
       }
     });
 
-    proc.on('close', (code) => {
+    proc.on('close', async (code) => {
       const combined = stdout + '\n' + stderr;
 
       // Détection anti-bot YouTube spécifique
       if (combined.includes('confirm you’re not a bot') || combined.includes("confirm you're not a bot")) {
         reject(new Error("⚠️ YouTube bloque cette vidéo avec une vérification anti-bot. Vous pouvez déposer un fichier cookies.txt à la racine du bot sur le Pi pour la débloquer, ou utiliser /music pour tenter l'audio."));
+        return;
+      }
+
+      // Détection blocage Instagram (login / rate-limit)
+      if (/instagram\.com|instagr\.am/i.test(url) && /login required|empty media response|rate-limit/i.test(combined)) {
+        reject(new Error("⚠️ Instagram demande une session connectée pour ce contenu. Déposez un fichier cookies.txt à la racine du bot pour débloquer les Reels/posts restreints."));
         return;
       }
 
@@ -147,8 +222,11 @@ async function downloadWithYtDlp(url, onProgress = null) {
       } catch {}
 
       if (code === 0 && foundPath && fs.existsSync(foundPath)) {
+        let finalPath = foundPath;
         try {
-          const buffer = fs.readFileSync(foundPath);
+          const checked = await ensureWhatsappCompatibleMp4(foundPath);
+          finalPath = checked.path;
+          const buffer = fs.readFileSync(finalPath);
           const lines = stdout.trim().split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('['));
           const title = lines[0] || 'Vidéo téléchargée';
           resolve({ buffer, title });
@@ -156,7 +234,10 @@ async function downloadWithYtDlp(url, onProgress = null) {
           reject(err);
         } finally {
           try {
-            if (foundPath && fs.existsSync(foundPath)) fs.unlinkSync(foundPath);
+            if (finalPath && fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
+          } catch {}
+          try {
+            if (foundPath && foundPath !== finalPath && fs.existsSync(foundPath)) fs.unlinkSync(foundPath);
           } catch {}
         }
       } else {

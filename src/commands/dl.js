@@ -100,6 +100,7 @@ export default {
         jid,
         {
           video: buffer,
+          mimetype: 'video/mp4',
           caption: captionLines.join('\n')
         },
         { quoted: msg }
