@@ -182,13 +182,17 @@
         </div>
 
         <div class="space-y-2.5 pt-4 border-t border-white/[0.06]">
-          <div class="flex items-baseline justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-[14px] font-medium text-[#eef0f5]">Processus PM2</h2>
-            <span class="mono text-[12px] text-[#767d8f]">Daemon Node.js</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-pm2-logs" class="px-2.5 py-1 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-[12px] mono transition-colors">Erreurs PM2</button>
+              <button type="button" id="btn-pm2-restart" class="px-2.5 py-1 border border-[#e87b35]/40 bg-[#e87b35]/10 hover:bg-[#e87b35]/20 text-[#e87b35] text-[12px] mono transition-colors">Redémarrer zybot</button>
+            </div>
           </div>
           <div id="pm2-list" class="space-y-2 mono text-[12px]">
             <div class="text-[#767d8f]">Aucun processus PM2 détecté</div>
           </div>
+          <div id="pm2-logs-box" class="hidden track border border-white/[0.08] p-3 mono text-[11px] text-[#e5484d] max-h-44 overflow-y-auto whitespace-pre-wrap break-all"></div>
         </div>
       </section>
     </div>
@@ -494,6 +498,48 @@
         if (lastMetrics) renderProcesses(lastMetrics.processes);
       });
     });
+
+    async function loadPm2Logs() {
+      const box = document.getElementById('pm2-logs-box');
+      box.classList.toggle('hidden');
+      if (box.classList.contains('hidden')) return;
+      box.textContent = 'Chargement des logs PM2...';
+      try {
+        const res = await fetch('./api/btop/pm2-logs', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        const lines = (data.errors && data.errors.length) ? data.errors : (data.output || []);
+        box.style.color = (data.errors && data.errors.length) ? '#e5484d' : '#a0a7b8';
+        box.textContent = lines.length ? lines.join('\n') : 'Aucune erreur PM2 récente.';
+        box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        box.textContent = `Erreur : ${err.message}`;
+      }
+    }
+
+    async function restartPm2() {
+      if (!confirm('Redémarrer le processus PM2 zybot ?')) return;
+      const btn = document.getElementById('btn-pm2-restart');
+      btn.disabled = true;
+      btn.textContent = 'Redémarrage...';
+      try {
+        const res = await fetch('./api/btop/pm2-restart', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = 'Redémarrer zybot';
+          fetchMetrics();
+        }, 3000);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Redémarrer zybot';
+        alert(`Échec redémarrage : ${err.message}`);
+      }
+    }
+
+    document.getElementById('btn-pm2-logs').addEventListener('click', loadPm2Logs);
+    document.getElementById('btn-pm2-restart').addEventListener('click', restartPm2);
 
     fetchMetrics();
     setIntervalPolling(2000);

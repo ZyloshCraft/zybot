@@ -40,6 +40,7 @@ import macroCmd from './macro.js';
 import reportCmd from './report.js';
 import profilCmd from './profil.js';
 import banCmd from './ban.js';
+import muteCmd from './mute.js';
 
 const commands = new Map();
 
@@ -94,6 +95,7 @@ registerCommand(macroCmd);
 registerCommand(reportCmd);
 registerCommand(profilCmd);
 registerCommand(banCmd);
+registerCommand(muteCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;

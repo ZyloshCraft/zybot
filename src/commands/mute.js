@@ -1,0 +1,154 @@
+import { normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/baileys';
+import { replyOrEditTemporary } from '../utils/stealth.js';
+import { getContact } from '../services/contactStore.js';
+import { findSenderByPushName } from '../services/messageStore.js';
+import { recordAuditLog } from '../services/auditLogStore.js';
+import {
+  addMute,
+  removeMute,
+  listGroupMutes,
+  parseMuteDuration,
+  MUTE_MAX_MESSAGES
+} from '../services/muteStore.js';
+
+function formatRemaining(ms) {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  if (sec < 60) return `${sec}s`;
+  const min = Math.ceil(sec / 60);
+  if (min < 60) return `${min}m`;
+  const h = Math.floor(min / 60);
+  const rem = min % 60;
+  return rem ? `${h}h${rem}m` : `${h}h`;
+}
+
+export default {
+  name: 'mute',
+  aliases: ['unmute'],
+  description: 'Mute temporairement un membre (5 messages autorisés avant ban automatique)',
+  adminOnly: true,
+  async execute({ sock, msg, jid, args }) {
+    if (!jid || !jid.endsWith('@g.us')) {
+      await replyOrEditTemporary(sock, jid, msg, '⚠️ La commande `/mute` doit être utilisée dans un groupe.', 6000);
+      return;
+    }
+
+    const rawText = (msg.message?.conversation || msg.message?.extendedTextMessage?.text || '').trim().toLowerCase();
+    const isUnmuteAlias = rawText.startsWith('/unmute') || args[0]?.toLowerCase() === 'off';
+
+    if (args[0]?.toLowerCase() === 'list') {
+      const active = listGroupMutes(jid);
+      if (active.length === 0) {
+        await replyOrEditTemporary(sock, jid, msg, '🔇 Aucun membre mute actuellement dans ce groupe.', 6000);
+        return;
+      }
+      const lines = active.map(
+        (m) => `• *${m.name}* (+${m.number}) — ${m.count}/${MUTE_MAX_MESSAGES} msgs · reste ${formatRemaining(m.expiresAt - Date.now())}`
+      );
+      await replyOrEditTemporary(sock, jid, msg, `🔇 *Membres mute (${active.length})*\n${lines.join('\n')}`, 12000);
+      return;
+    }
+
+    const rawContent = msg.message;
+    const normalized = normalizeMessageContent(rawContent) || rawContent;
+    const contextInfo =
+      normalized?.extendedTextMessage?.contextInfo ||
+      normalized?.[Object.keys(normalized || {})[0]]?.contextInfo;
+
+    let targetJid = null;
+    let restArgs = [...args];
+    if (restArgs[0]?.toLowerCase() === 'off') restArgs.shift();
+
+    if (contextInfo?.participant && contextInfo?.quotedMessage) {
+      targetJid = contextInfo.participant;
+    } else if (contextInfo?.mentionedJid && contextInfo.mentionedJid.length > 0) {
+      targetJid = contextInfo.mentionedJid[0];
+      if (restArgs[0] && restArgs[0].startsWith('@')) {
+        restArgs.shift();
+      }
+    } else if (restArgs.length > 0) {
+      const first = restArgs[0].trim();
+      const digits = first.replace(/[^0-9]/g, '');
+      if (digits.length >= 7) {
+        targetJid = `${digits}@s.whatsapp.net`;
+        restArgs.shift();
+      } else if (!parseMuteDuration(first)) {
+        const found = findSenderByPushName(first, jid);
+        if (found?.sender) {
+          targetJid = found.sender;
+          restArgs.shift();
+        }
+      }
+    }
+
+    if (!targetJid) {
+      await replyOrEditTemporary(
+        sock,
+        jid,
+        msg,
+        'Usage : `/mute @membre [durée] [raison]` (ex: `10m`, `1h`), `/mute list`, `/unmute @membre`.',
+        8000
+      );
+      return;
+    }
+
+    const targetNum = targetJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    const myNum = sock.user?.id ? sock.user.id.split('@')[0].split(':')[0] : null;
+    if (myNum && targetNum === myNum) {
+      await replyOrEditTemporary(sock, jid, msg, '❌ Impossible de mute le propriétaire du bot.', 5000);
+      return;
+    }
+
+    const normalizedTarget = jidNormalizedUser(targetJid);
+    const contact = getContact(targetNum);
+    const targetName = contact?.notify || contact?.name || `+${targetNum}`;
+
+    if (isUnmuteAlias) {
+      const removed = removeMute(jid, targetNum);
+      await sock.sendMessage(jid, {
+        text: removed ? `🔊 @${targetNum} n'est plus mute.` : `ℹ️ @${targetNum} n'était pas mute.`,
+        mentions: [normalizedTarget]
+      });
+      return;
+    }
+
+    let durationMs = 10 * 60 * 1000;
+    let durationLabel = '10m';
+    if (restArgs[0]) {
+      const parsed = parseMuteDuration(restArgs[0]);
+      if (parsed) {
+        durationMs = parsed;
+        durationLabel = restArgs.shift();
+      }
+    }
+    const reason = restArgs.join(' ').trim() || 'Mute temporaire';
+
+    const actorJid = msg.key.fromMe ? (sock.user?.id || '') : (msg.key.participant || msg.key.remoteJid || '');
+    const actorNum = actorJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    const actorName = msg.pushName || getContact(actorNum)?.notify || (actorNum ? `+${actorNum}` : 'Admin');
+
+    addMute({
+      groupJid: jid,
+      target: normalizedTarget,
+      name: targetName,
+      reason,
+      durationMs,
+      mutedBy: actorNum,
+      mutedByName: actorName
+    });
+
+    recordAuditLog({
+      type: 'moderation',
+      action: 'MUTE',
+      user: actorNum,
+      pushName: actorName,
+      chatJid: jid,
+      details: `${targetName} (+${targetNum}) mute ${durationLabel} — ${reason}`,
+      status: 'success'
+    });
+
+    await sock.sendMessage(jid, {
+      text: `🔇 @${targetNum} a été mute pour *${durationLabel}* (${MUTE_MAX_MESSAGES} messages max avant ban automatique).\n📝 Raison : ${reason}`,
+      mentions: [normalizedTarget]
+    });
+  }
+};

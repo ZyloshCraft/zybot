@@ -888,6 +888,23 @@
     </div>
   </div>
 
+  <!-- MODALE : FICHE MODÉRATION MEMBRE (ADMIN) -->
+  <div id="adminMemberModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/80">
+    <div class="w-full max-w-2xl bg-[#13151a] border border-white/[0.08] max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div id="memberSheetName" class="font-medium text-sm text-[#eef0f5] truncate">Membre</div>
+          <div id="memberSheetNumber" class="font-mono text-xs text-[#6b7282]">—</div>
+        </div>
+        <button type="button" onclick="closeModal('adminMemberModal')" class="px-2 py-1 text-[#a0a7b8] hover:text-[#eef0f5] text-base">✕</button>
+      </div>
+
+      <div id="memberSheetBody" class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs">
+        <div class="text-[#6b7282]">Chargement...</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================================================== -->
   <!-- MODALE : CONNEXION ADMINISTRATEUR                        -->
   <!-- ======================================================== -->
@@ -2060,8 +2077,10 @@
         return `
           <tr class="hover:bg-[#1a1d24]/40 transition-colors">
             <td class="py-3 px-4">
-              <div class="font-semibold text-[#eef0f5]">${u.pushName || 'Membre Taverne'}</div>
-              <div class="font-mono tabular-nums text-[#a0a7b8] text-xs">+${u.number}</div>
+              <button type="button" onclick="openAdminMemberSheet('${u.number}')" class="text-left group">
+                <div class="font-semibold text-[#eef0f5] group-hover:text-[#e87b35] transition-colors">${u.pushName || 'Membre Taverne'}</div>
+                <div class="font-mono tabular-nums text-[#a0a7b8] text-xs">+${u.number}</div>
+              </button>
             </td>
             <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="${reason}">
               ${reason}
@@ -2074,6 +2093,8 @@
                 ${isBan ? 'BAN (3+)' : `${u.count} warn${u.count > 1 ? 's' : ''}`} </span>
             </td>
             <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="openAdminMemberSheet('${u.number}')" class="px-2.5 py-1 border border-white/[0.1] bg-[#1a1d24] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors">
+                Fiche </button>
               <button onclick="openWarnDetails('${u.number}')" class="px-2.5 py-1 rounded border border-white/[0.08] bg-[#0c0d10] hover:bg-[#1a1d24] text-slate-300 text-xs font-medium transition-colors">
                 Détails </button>
               <button onclick="confirmResetMemberWarns('${u.number}', '${u.pushName || u.number}')" class="px-2.5 py-1 rounded border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
@@ -2086,6 +2107,147 @@
 
     document.getElementById('adminSearchInput')?.addEventListener('input', filterAndRenderAdminWarns);
     document.getElementById('filterBanSelect')?.addEventListener('change', filterAndRenderAdminWarns);
+
+    let currentMemberSheetNumber = null;
+
+    async function openAdminMemberSheet(number) {
+      currentMemberSheetNumber = number;
+      openModal('adminMemberModal');
+      const body = document.getElementById('memberSheetBody');
+      body.innerHTML = '<div class="text-[#6b7282] py-4">Chargement de la fiche...</div>';
+      try {
+        const res = await fetch(`${API_BASE}/admin/member/${encodeURIComponent(number)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        renderAdminMemberSheet(data.member);
+      } catch (err) {
+        body.innerHTML = `<div class="text-[#e5484d]">Erreur : ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderAdminMemberSheet(m) {
+      document.getElementById('memberSheetName').textContent = m.name || `+${m.number}`;
+      document.getElementById('memberSheetNumber').textContent = `+${m.number}`;
+
+      const rankStr = m.activity ? `#${m.activity.rank} (${m.activity.count || 0} msgs)` : 'Non classé';
+      const mutesHtml = (m.mutes || []).length
+        ? m.mutes.map(mu => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 bg-[#0c0d10] border border-white/[0.08]">
+              <div>
+                <div class="text-[#eef0f5] font-mono">${mu.count}/5 messages · ${escapeHtml(mu.reason)}</div>
+                <div class="text-[11px] text-[#6b7282]">Par ${escapeHtml(mu.mutedByName || 'Admin')}</div>
+              </div>
+              <button type="button" onclick="unmuteAdminMember('${escapeHtml(m.number)}', '${escapeHtml(mu.groupJid)}')" class="px-2.5 py-1 border border-white/[0.1] bg-[#1a1d24] text-[#eef0f5] hover:border-[#e87b35]">Unmute</button>
+            </div>
+          `).join('')
+        : '<div class="text-[#6b7282]">Aucun mute actif</div>';
+
+      const warnsHtml = (m.warns || []).length
+        ? m.warns.map(w => `
+            <div class="px-3 py-2 bg-[#0c0d10] border border-white/[0.08] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[#eef0f5] truncate">${escapeHtml(w.reason || 'Non précisé')}</div>
+                <div class="text-[11px] text-[#6b7282] font-mono">${new Date(w.timestamp).toLocaleString('fr-FR')} · ${escapeHtml(w.admin || 'Admin')}</div>
+              </div>
+            </div>
+          `).join('')
+        : '<div class="text-[#6b7282]">Aucun avertissement</div>';
+
+      const bansHtml = (m.bans || []).length
+        ? m.bans.map(b => `
+            <div class="px-3 py-2 bg-[#0c0d10] border border-[#e5484d]/30 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[#e5484d]">${escapeHtml(b.reason || 'Banni')}</div>
+                <div class="text-[11px] text-[#6b7282] font-mono">${new Date(b.timestamp).toLocaleString('fr-FR')} · par ${escapeHtml(b.bannedByName || 'Admin')}</div>
+              </div>
+            </div>
+          `).join('')
+        : '<div class="text-[#6b7282]">Aucun bannissement</div>';
+
+      const notesHtml = (m.notes || []).length
+        ? m.notes.map(n => `
+            <div class="px-3 py-2 bg-[#0c0d10] border border-white/[0.08] flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[#eef0f5] whitespace-pre-wrap">${escapeHtml(n.text)}</div>
+                <div class="text-[11px] text-[#6b7282] font-mono mt-0.5">${new Date(n.createdAt).toLocaleString('fr-FR')} · ${escapeHtml(n.author)}</div>
+              </div>
+              <button type="button" onclick="deleteAdminMemberNote('${escapeHtml(m.number)}', '${escapeHtml(n.id)}')" class="text-[#6b7282] hover:text-[#e5484d] shrink-0">✕</button>
+            </div>
+          `).join('')
+        : '<div class="text-[#6b7282]">Aucune note admin</div>';
+
+      document.getElementById('memberSheetBody').innerHTML = `
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="p-3 bg-[#0c0d10] border border-white/[0.08]">
+            <div class="text-[11px] text-[#6b7282]">Activité Taverne</div>
+            <div class="mt-1 font-mono text-[#eef0f5] font-medium">${rankStr}</div>
+          </div>
+          <div class="p-3 bg-[#0c0d10] border border-white/[0.08]">
+            <div class="text-[11px] text-[#6b7282]">Warns actifs</div>
+            <div class="mt-1 font-mono text-[#e87b35] font-medium">${(m.warns || []).length}</div>
+          </div>
+          <div class="p-3 bg-[#0c0d10] border border-white/[0.08]">
+            <div class="text-[11px] text-[#6b7282]">Bans</div>
+            <div class="mt-1 font-mono text-[#e5484d] font-medium">${(m.bans || []).length}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[#a0a7b8] font-medium">Notes privées admins</div>
+          <form onsubmit="addAdminMemberNote(event, '${escapeHtml(m.number)}')" class="flex gap-2">
+            <input id="memberNoteInput" type="text" placeholder="Ajouter une note (visible uniquement des admins)" required class="flex-1 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] outline-none">
+            <button type="submit" class="px-3.5 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold">Ajouter</button>
+          </form>
+          <div class="space-y-1.5">${notesHtml}</div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[#a0a7b8] font-medium">Mute actif</div>
+          <div class="space-y-1.5">${mutesHtml}</div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[#a0a7b8] font-medium">Avertissements (${(m.warns || []).length})</div>
+          <div class="space-y-1.5">${warnsHtml}</div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[#a0a7b8] font-medium">Historique des bans (${(m.bans || []).length})</div>
+          <div class="space-y-1.5">${bansHtml}</div>
+        </div>
+      `;
+    }
+
+    async function addAdminMemberNote(e, number) {
+      e.preventDefault();
+      const input = document.getElementById('memberNoteInput');
+      const text = input?.value.trim();
+      if (!text) return;
+      await fetch(`${API_BASE}/admin/member/${encodeURIComponent(number)}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      openAdminMemberSheet(number);
+    }
+
+    async function deleteAdminMemberNote(number, noteId) {
+      await fetch(`${API_BASE}/admin/member/${encodeURIComponent(number)}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', noteId })
+      });
+      openAdminMemberSheet(number);
+    }
+
+    async function unmuteAdminMember(number, groupJid) {
+      await fetch(`${API_BASE}/admin/member/${encodeURIComponent(number)}/unmute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupJid })
+      });
+      openAdminMemberSheet(number);
+    }
 
     // Modal Nouveau Warn
     document.getElementById('btnOpenAddWarnModal')?.addEventListener('click', () => openModal('addWarnModal'));

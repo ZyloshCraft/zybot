@@ -1295,4 +1295,96 @@ try {
 }
 console.log('✅ Test 36 réussi : Matrice commandes par rôle et page dédiée /superadmin/permissions validées.');
 
+// Test 37 : /mute (5 messages avant ban auto sans suppression), Fiche membre Admin & PM2 btop logs
+const muteCmd = getCommand('mute');
+assert.ok(muteCmd, 'Commande /mute enregistrée');
+const { handleMutedUserMessage } = await import('../src/handlers/message.js');
+const { removeMute } = await import('../src/services/muteStore.js');
+const { addMemberNote, deleteMemberNote, getMemberNotes } = await import('../src/services/memberNotesStore.js');
+
+const muteEvents = [];
+const mockMuteSock = {
+  user: { id: '33600000000:1@s.whatsapp.net' },
+  async sendMessage(dest, content) {
+    muteEvents.push({ type: 'msg', dest, content });
+    return { key: { id: 'mute_msg' } };
+  },
+  async groupParticipantsUpdate(dest, participants, action) {
+    muteEvents.push({ type: 'kick', dest, participants, action });
+  }
+};
+
+await muteCmd.execute({
+  sock: mockMuteSock,
+  jid: '120363421814868699@g.us',
+  args: ['@33655554444', '10m', 'Spam'],
+  msg: {
+    key: { id: 'm1', fromMe: false, participant: '33611112222@s.whatsapp.net', remoteJid: '120363421814868699@g.us' },
+    pushName: 'ModoTest',
+    message: {
+      extendedTextMessage: {
+        text: '/mute @33655554444 10m Spam',
+        contextInfo: { mentionedJid: ['33655554444@s.whatsapp.net'] }
+      }
+    }
+  }
+});
+
+// 4 messages -> avertissements sans ban ni suppression
+for (let i = 1; i <= 4; i++) {
+  const banned = await handleMutedUserMessage({
+    sock: mockMuteSock,
+    jid: '120363421814868699@g.us',
+    senderJid: '33655554444@s.whatsapp.net',
+    pushName: 'MuteUser'
+  });
+  assert.strictEqual(banned, false, `Message ${i}/5 ne doit pas bannir`);
+}
+assert.ok(!muteEvents.some(e => e.type === 'kick'), 'Pas d\'expulsion avant le 5e message');
+assert.ok(!muteEvents.some(e => e.content?.delete), 'Les messages du membre mute ne doivent pas être supprimés');
+
+// 5e message -> ban automatique
+const banned5 = await handleMutedUserMessage({
+  sock: mockMuteSock,
+  jid: '120363421814868699@g.us',
+  senderJid: '33655554444@s.whatsapp.net',
+  pushName: 'MuteUser'
+});
+assert.strictEqual(banned5, true, 'Le 5e message doit déclencher le ban automatique');
+assert.ok(muteEvents.some(e => e.type === 'kick' && e.action === 'remove'), 'Expulsion attendue au 5e message');
+const autoBanRecord = getAllBans().find(b => b.number === '33655554444' && b.reason.includes('5/5'));
+assert.ok(autoBanRecord, 'Le ban automatique doit être enregistré dans banStore');
+if (autoBanRecord) deleteBanRecord(autoBanRecord.id);
+removeMute('120363421814868699@g.us', '33655554444');
+
+// Notes membre + API Fiche Admin + btop pm2-logs
+const note37 = addMemberNote('33611112222', 'Note test modération', 'AdminTest');
+assert.ok(note37 && getMemberNotes('33611112222').some(n => n.id === note37.id));
+
+startWebServer(3063);
+await new Promise(r => setTimeout(r, 80));
+try {
+  const adminPass = getConfig().web?.password || 'admin';
+  const loginRes = await fetch('http://127.0.0.1:3063/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: adminPass }),
+  });
+  const cookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+
+  const memberRes = await fetch('http://127.0.0.1:3063/api/admin/member/33611112222', { headers: { Cookie: cookie } });
+  assert.strictEqual(memberRes.status, 200);
+  const memberJson = await memberRes.json();
+  assert.ok(memberJson.success && memberJson.member.notes.some(n => n.id === note37.id));
+
+  const pm2LogsRes = await fetch('http://127.0.0.1:3063/api/btop/pm2-logs', { headers: { Cookie: cookie } });
+  assert.strictEqual(pm2LogsRes.status, 200);
+  const pm2LogsJson = await pm2LogsRes.json();
+  assert.ok(pm2LogsJson.success && Array.isArray(pm2LogsJson.errors));
+} finally {
+  stopWebServer();
+  if (note37) deleteMemberNote('33611112222', note37.id);
+}
+console.log('✅ Test 37 réussi : /mute (5 messages avant auto-ban), Fiche membre Admin et /api/btop/pm2-logs validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

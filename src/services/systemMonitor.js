@@ -288,3 +288,33 @@ export async function getSystemMetrics() {
     pm2,
   };
 }
+
+export async function getPm2Logs(maxLines = 30) {
+  const errLines = [];
+  const outLines = [];
+  const home = os.homedir();
+  const errFile = `${home}/.pm2/logs/zybot-error.log`;
+  const outFile = `${home}/.pm2/logs/zybot-out.log`;
+
+  async function tailFile(filePath) {
+    try {
+      const raw = await fs.readFile(filePath, 'utf8');
+      return raw.trim().split('\n').filter(Boolean).slice(-maxLines);
+    } catch {
+      return [];
+    }
+  }
+
+  const [errs, outs] = await Promise.all([tailFile(errFile), tailFile(outFile)]);
+  errLines.push(...errs);
+  outLines.push(...outs);
+
+  return {
+    errors: errLines,
+    output: outLines,
+  };
+}
+
+export function restartPm2Zybot() {
+  return execFileAsync('pm2', ['restart', 'zybot'], { timeout: 10000 });
+}

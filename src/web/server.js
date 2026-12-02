@@ -29,7 +29,9 @@ import { getAntiRaidData, clearMemberAntiRaid } from '../services/antiLinkProtec
 import { getInterceptedMessages, clearInterceptedMessages } from '../services/antiDeleteStore.js';
 import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditLogStore.js';
 import { getCandidateModels } from '../services/geminiService.js';
-import { getSystemMetrics } from '../services/systemMonitor.js';
+import { getSystemMetrics, getPm2Logs as getBtopPm2Logs, restartPm2Zybot } from '../services/systemMonitor.js';
+import { getActiveMutesForNumber, removeMute } from '../services/muteStore.js';
+import { getMemberNotes, addMemberNote, deleteMemberNote } from '../services/memberNotesStore.js';
 import {
   listScheduledMessages,
   addScheduledMessage,
@@ -1494,6 +1496,84 @@ function formatPhoneNumber(num) {
       if (pathname === '/api/btop/metrics' && method === 'GET') {
         const metrics = await getSystemMetrics();
         return sendJson(res, 200, metrics);
+      }
+
+      // GET /api/btop/pm2-logs : Dernières lignes de logs/erreurs PM2
+      if (pathname === '/api/btop/pm2-logs' && method === 'GET') {
+        const logs = await getBtopPm2Logs(35);
+        return sendJson(res, 200, { success: true, ...logs });
+      }
+
+      // POST /api/btop/pm2-restart : Redémarrer zybot via PM2
+      if (pathname === '/api/btop/pm2-restart' && method === 'POST') {
+        recordAuditLog({
+          type: 'security',
+          action: 'PM2_RESTART_BTOP',
+          user: isSuperAdmin(req) ? 'superadmin' : 'admin',
+          pushName: 'WebGUI btop',
+          details: 'Redémarrage zybot depuis /btop',
+          status: 'success'
+        });
+        sendJson(res, 200, { success: true, message: 'Redémarrage PM2 lancé...' });
+        setTimeout(() => {
+          restartPm2Zybot().catch(() => {});
+        }, 300);
+        return;
+      }
+
+      // GET /api/admin/member/:number : Fiche modération complète d'un membre
+      if (pathname.startsWith('/api/admin/member/') && method === 'GET') {
+        const rawTarget = decodeURIComponent(pathname.replace('/api/admin/member/', '').split('/')[0] || '');
+        const cleanTarget = rawTarget.replace(/[^0-9]/g, '');
+        if (!cleanTarget) return sendJson(res, 400, { error: 'Numéro invalide.' });
+
+        const contact = getContact(cleanTarget);
+        const warns = getWarns(cleanTarget);
+        const bans = getAllBans().filter((b) => String(b.number || '').replace(/[^0-9]/g, '') === cleanTarget);
+        const mutes = getActiveMutesForNumber(cleanTarget);
+        const notes = getMemberNotes(cleanTarget);
+
+        const cfg = getConfig();
+        const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
+        const lbData = getGroupLeaderboard(taverneJid, 'all');
+        const leaderboard = Array.isArray(lbData?.members) ? lbData.members : [];
+        const rankIdx = leaderboard.findIndex((m) => String(m.number || m.jid || '').replace(/[^0-9]/g, '') === cleanTarget);
+        const activity = rankIdx >= 0 ? { ...leaderboard[rankIdx], rank: rankIdx + 1 } : null;
+
+        return sendJson(res, 200, {
+          success: true,
+          member: {
+            number: cleanTarget,
+            name: contact?.notify || contact?.name || activity?.name || `+${cleanTarget}`,
+            warns,
+            bans,
+            mutes,
+            notes,
+            activity
+          }
+        });
+      }
+
+      // POST /api/admin/member/:number/notes : Ajouter ou supprimer une note admin
+      if (pathname.match(/^\/api\/admin\/member\/[^/]+\/notes$/) && method === 'POST') {
+        const cleanTarget = decodeURIComponent(pathname.split('/')[4] || '').replace(/[^0-9]/g, '');
+        const body = await parseJsonBody(req);
+        if (body.action === 'delete' && body.noteId) {
+          const ok = deleteMemberNote(cleanTarget, body.noteId);
+          return sendJson(res, 200, { success: ok, notes: getMemberNotes(cleanTarget) });
+        }
+        const author = isSuperAdmin(req) ? 'SuperAdmin' : 'Admin';
+        const note = addMemberNote(cleanTarget, body.text, author);
+        if (!note) return sendJson(res, 400, { error: 'Note vide ou cible invalide.' });
+        return sendJson(res, 200, { success: true, note, notes: getMemberNotes(cleanTarget) });
+      }
+
+      // POST /api/admin/member/:number/unmute : Lever un mute actif
+      if (pathname.match(/^\/api\/admin\/member\/[^/]+\/unmute$/) && method === 'POST') {
+        const cleanTarget = decodeURIComponent(pathname.split('/')[4] || '').replace(/[^0-9]/g, '');
+        const body = await parseJsonBody(req);
+        const ok = body.groupJid ? removeMute(body.groupJid, cleanTarget) : false;
+        return sendJson(res, 200, { success: ok, mutes: getActiveMutesForNumber(cleanTarget) });
       }
 
       // ══════════════════════════════════════════════

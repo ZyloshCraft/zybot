@@ -17,6 +17,52 @@ import { handleGiveawayReaction } from '../services/giveawayStore.js';
 import { handleGroupAntiLink } from '../services/antiLinkProtection.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector.js';
+import { recordMuteMessage, removeMute, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
+import { addBanRecord } from '../services/banStore.js';
+
+export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = '' }) {
+  if (!jid || !jid.endsWith('@g.us') || !senderJid) return false;
+  const muteState = recordMuteMessage(jid, senderJid);
+  if (!muteState) return false;
+
+  const num = muteState.number;
+  const targetJid = jidNormalizedUser(senderJid);
+
+  if (muteState.shouldBan) {
+    const reason = `Non-respect du mute (${MUTE_MAX_MESSAGES}/${MUTE_MAX_MESSAGES} messages)`;
+    try {
+      await sock.sendMessage(jid, {
+        text: `🔨 @${num} a été banni pour : ${reason}`,
+        mentions: [targetJid]
+      });
+    } catch {}
+    addBanRecord({
+      targetJid,
+      targetNumber: num,
+      targetName: pushName || muteState.name,
+      reason,
+      bannedByJid: muteState.mutedBy ? `${muteState.mutedBy}@s.whatsapp.net` : 'bot',
+      bannedByName: muteState.mutedByName || 'Auto-Mute',
+      groupJid: jid,
+      groupName: ''
+    });
+    try {
+      await sock.groupParticipantsUpdate(jid, [targetJid], 'remove');
+    } catch (err) {
+      console.error('[Mute] Erreur expulsion auto-ban:', err.message);
+    }
+    removeMute(jid, num);
+    return true;
+  }
+
+  try {
+    await sock.sendMessage(jid, {
+      text: `🔇 @${num} vous êtes mute (${muteState.count}/${MUTE_MAX_MESSAGES} messages avant ban automatique).`,
+      mentions: [targetJid]
+    });
+  } catch {}
+  return false;
+}
 
 /**
  * Extrait le contenu textuel d'un message WhatsApp (en déballant les messages éphémères / vue unique / modifiés)
@@ -218,6 +264,12 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
 
         // Protection Anti-Raid / Anti-Lien pour les nouveaux arrivants (< 10 min)
         if (!msg.key.fromMe) {
+          try {
+            const muteBanned = await handleMutedUserMessage({ sock, jid, senderJid, pushName: msg.pushName });
+            if (muteBanned) continue;
+          } catch (err) {
+            console.error('[Mute] Erreur non bloquante:', err.message);
+          }
           try {
             const linkBlocked = await handleGroupAntiLink({ sock, msg, jid, text, senderJid });
             if (linkBlocked) continue;
