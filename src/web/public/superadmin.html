@@ -61,7 +61,7 @@
       justify-content: space-between;
       width: 100%;
       text-align: left;
-      padding: 0.625rem 0.875rem;
+      padding: 0.5625rem 1rem;
       font-size: 0.8125rem;
       font-weight: 500;
       color: var(--text-secondary);
@@ -83,185 +83,221 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-[13px] leading-5 antialiased selection:bg-[#e87b35]/20 selection:text-[#e87b35]">
-
-  <!-- TOP BAR RESPONSIVE -->
-  <header class="bg-[#13151a] border-b border-white/[0.08] sticky top-0 z-40">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          id="mobileMenuBtn"
-          aria-label="Ouvrir le menu"
-          class="lg:hidden px-2.5 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#eef0f5] text-sm leading-none"
-        >☰</button>
-
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-2 h-2 bg-[#e87b35] shrink-0"></span>
-          <span class="font-medium text-[15px] text-[#eef0f5] tracking-tight">ZyBot</span>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">SuperAdmin</span>
-        </div>
-
-        <div class="hidden md:flex items-center gap-2 ml-2 pl-4 border-l border-white/[0.08] text-xs text-[#a0a7b8]">
-          <span class="inline-flex items-center gap-1.5 font-mono tabular-nums text-emerald-400">
-            <span class="w-2 h-2 bg-emerald-400" id="topStatusDot"></span>
-            <span id="topPhoneText">En ligne</span>
-          </span>
-          <span class="text-white/20">·</span>
-          <span class="font-mono tabular-nums" id="topUptime">Uptime: --</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <a href="./superadmin/permissions" class="hidden sm:inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
-          Permissions
-        </a>
-        <a href="./btop" class="hidden sm:inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
-          btop
-        </a>
-        <a href="./" class="nav-standard-link inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
-          Admin
-        </a>
-        <button id="superLogoutBtn" class="inline-flex items-center px-3 py-1.5 border border-[#e5484d]/30 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] text-xs font-medium transition-colors">
-          Déconnexion
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile quick section bar -->
-    <div class="lg:hidden border-t border-white/[0.06] bg-[#0c0d10] px-4 py-2 flex items-center justify-between gap-2">
-      <span class="text-[11px] font-mono text-[#6b7282] shrink-0">Section</span>
-      <select id="mobileTabSelect" aria-label="Changer de section" class="flex-1 bg-[#13151a] border border-white/[0.1] px-2.5 py-1.5 text-xs text-[#eef0f5] outline-none focus:border-[#e87b35]">
-        <option value="tab-scheduled">Messages programmés</option>
-        <option value="tab-macros">Macros (/r)</option>
-        <option value="tab-statuses">Statuts archivés</option>
-        <option value="tab-notifs">Notifications & Alertes</option>
-        <option value="tab-gwperso">Giveaways & PersoPings</option>
-        <option value="tab-antidelete">Anti-Delete & Anti-Edit</option>
-        <option value="tab-audit">Audit Logs</option>
-        <option value="tab-settings">Réglages Bot</option>
-        <option value="__permissions__">Permissions (page dédiée)</option>
-        <option value="__btop__">btop Raspberry Pi</option>
-      </select>
-    </div>
-  </header>
+<body class="min-h-screen bg-[#0c0d10] text-[13px] leading-5 antialiased selection:bg-[#e87b35]/20 selection:text-[#e87b35]">
 
   <!-- Mobile Slide-Over Drawer -->
   <div id="mobileDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 lg:hidden">
     <aside class="w-72 max-w-[85vw] h-full bg-[#13151a] border-r border-white/[0.08] flex flex-col">
       <div class="px-4 h-14 border-b border-white/[0.08] flex items-center justify-between">
-        <span class="font-medium text-sm text-[#eef0f5]">Navigation SuperAdmin</span>
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 bg-emerald-400"></span>
+          <div>
+            <div class="font-medium text-sm text-[#eef0f5] leading-tight">ZyBot</div>
+            <div class="text-[11px] font-mono text-emerald-400 leading-tight">En ligne</div>
+          </div>
+        </div>
         <button type="button" id="mobileDrawerClose" class="px-2 py-1 text-[#a0a7b8] hover:text-[#eef0f5] text-base">✕</button>
       </div>
-      <nav class="flex-1 overflow-y-auto py-3 space-y-1">
+      <nav class="flex-1 overflow-y-auto py-3">
+        <div class="px-4 pt-1 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Quotidien</div>
+        <button class="playit-tab active" data-tab="tab-scheduled" data-title="Messages programmés"><span>Messages programmés</span></button>
+        <button class="playit-tab" data-tab="tab-macros" data-title="Macros (/r)"><span>Macros (/r)</span></button>
+        <button class="playit-tab" data-tab="tab-statuses" data-title="Statuts archivés"><span>Statuts</span></button>
+        <button class="playit-tab" data-tab="tab-gwperso" data-title="Giveaways & PersoPings"><span>Giveaways & PersoPings</span></button>
+
+        <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Surveillance</div>
+        <button class="playit-tab" data-tab="tab-antidelete" data-title="Anti-Delete & Edit"><span>Anti-Delete & Edit</span></button>
+        <button class="playit-tab" data-tab="tab-audit" data-title="Audit Logs"><span>Audit Logs</span></button>
+        <button class="playit-tab" data-tab="tab-notifs" data-title="Notifications & Alertes"><span>Notifications & Alertes</span></button>
+
+        <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Configuration</div>
         <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
           <span>Permissions</span>
           <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
         </a>
-        <button class="playit-tab active" data-tab="tab-scheduled">Messages programmés</button>
-        <button class="playit-tab" data-tab="tab-macros">Macros (/r)</button>
-        <button class="playit-tab" data-tab="tab-statuses">Statuts archivés</button>
-        <button class="playit-tab" data-tab="tab-notifs">Notifications & Alertes</button>
-        <button class="playit-tab" data-tab="tab-gwperso">Giveaways & PersoPings</button>
-        <button class="playit-tab" data-tab="tab-antidelete">Anti-Delete</button>
-        <button class="playit-tab" data-tab="tab-audit">Audit Logs</button>
-        <button class="playit-tab" data-tab="tab-settings">Réglages Bot</button>
-        <div class="pt-3 mt-3 border-t border-white/[0.08]">
-          <a href="./btop" class="playit-tab" style="text-decoration:none">
-            <span>btop Raspberry Pi</span>
-            <span class="text-[11px] font-mono text-[#6b7282]">↗</span>
-          </a>
-          <a href="./" class="playit-tab" style="text-decoration:none">
-            <span>Panel Admin</span>
-            <span class="text-[11px] font-mono text-[#6b7282]">↗</span>
-          </a>
-        </div>
+        <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot"><span>Réglages Bot</span></button>
       </nav>
+      <div class="p-3 border-t border-white/[0.08] space-y-1.5">
+        <a href="./" class="nav-standard-link flex items-center justify-center px-3 py-2 border border-white/[0.08] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs">
+          ← Panel Admin
+        </a>
+        <button type="button" id="mobileLogoutBtn" class="w-full px-3 py-2 border border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d] text-xs font-medium">
+          Déconnexion
+        </button>
+      </div>
     </aside>
   </div>
 
-  <!-- CONTENU PRINCIPAL SUPERADMIN -->
-  <main id="mainContent" class="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-5 flex-1 hidden">
-    <div class="flex flex-col lg:flex-row gap-6 items-start">
+  <!-- ======================================================== -->
+  <!-- CONTENU PRINCIPAL SUPERADMIN (FULL-HEIGHT SIDEBAR SHELL) -->
+  <!-- ======================================================== -->
+  <main id="mainContent" class="min-h-screen flex hidden">
 
-      <!-- Desktop Sidebar -->
-      <aside class="hidden lg:block w-60 shrink-0 bg-[#13151a] border border-white/[0.08] sticky top-20">
-        <div class="px-3.5 py-2.5 border-b border-white/[0.08] text-[11px] font-mono text-[#6b7282]">
-          Console propriétaire
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden lg:flex w-64 shrink-0 bg-[#13151a] border-r border-white/[0.08] flex-col sticky top-0 h-screen">
+      <!-- Sidebar Brand -->
+      <div class="px-4 h-14 border-b border-white/[0.08] flex items-center gap-2.5 shrink-0">
+        <span class="w-2 h-2 bg-emerald-400 shrink-0" id="topStatusDot"></span>
+        <div class="min-w-0">
+          <div class="font-medium text-[15px] text-[#eef0f5] leading-tight">ZyBot</div>
+          <div class="text-[11px] font-mono text-emerald-400 leading-tight truncate" id="topPhoneText">En ligne</div>
         </div>
-        <nav class="py-2 space-y-0.5" aria-label="SuperAdmin Tabs">
-          <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
-            <span>Permissions</span>
-            <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
-          </a>
-          <button class="playit-tab active" data-tab="tab-scheduled">Messages programmés</button>
-          <button class="playit-tab" data-tab="tab-macros">Macros (/r)</button>
-          <button class="playit-tab" data-tab="tab-statuses">Statuts archivés</button>
-          <button class="playit-tab" data-tab="tab-notifs">Notifications & Alertes</button>
-          <button class="playit-tab" data-tab="tab-gwperso">Giveaways & PersoPings</button>
-          <button class="playit-tab" data-tab="tab-antidelete">Anti-Delete</button>
-          <button class="playit-tab" data-tab="tab-audit">Audit Logs</button>
-          <button class="playit-tab" data-tab="tab-settings">Réglages Bot</button>
-        </nav>
-      </aside>
+      </div>
 
-      <!-- Main Workspace -->
-      <div class="flex-1 min-w-0 w-full space-y-5">
+      <!-- Grouped Navigation -->
+      <nav class="flex-1 overflow-y-auto custom-scroll py-3" aria-label="SuperAdmin Tabs">
+        <div class="px-4 pt-1 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Quotidien</div>
+        <button class="playit-tab active" data-tab="tab-scheduled" data-title="Messages programmés">
+          <span>Messages programmés</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-macros" data-title="Macros (/r)">
+          <span>Macros (/r)</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-statuses" data-title="Statuts archivés">
+          <span>Statuts</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-gwperso" data-title="Giveaways & PersoPings">
+          <span>Giveaways & PersoPings</span>
+        </button>
 
-        <!-- Compact KPI Strip -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
-          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] text-[#6b7282]">Statut Bot</span>
-              <span class="text-[11px] font-mono tabular-nums text-emerald-400" id="kpiStatusBadge">En ligne</span>
+        <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Surveillance</div>
+        <button class="playit-tab" data-tab="tab-antidelete" data-title="Anti-Delete & Edit">
+          <span>Anti-Delete & Edit</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-audit" data-title="Audit Logs">
+          <span>Audit Logs</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-notifs" data-title="Notifications & Alertes">
+          <span>Notifications & Alertes</span>
+        </button>
+
+        <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Configuration</div>
+        <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
+          <span>Permissions</span>
+          <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
+        </a>
+        <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot">
+          <span>Réglages Bot</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Sidebar Actions -->
+      <div class="p-3 border-t border-white/[0.08] space-y-1.5 shrink-0">
+        <div class="px-1 pb-1 text-[11px] font-mono tabular-nums text-[#6b7282] truncate" id="topUptime">Uptime: --</div>
+        <a href="./" class="nav-standard-link flex items-center justify-center px-3 py-2 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
+          ← Panel Admin
+        </a>
+        <button id="superLogoutBtn" class="w-full px-3 py-2 border border-[#e5484d]/30 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] text-xs font-medium transition-colors">
+          Déconnexion
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+
+      <!-- Top Header Bar -->
+      <header class="bg-[#13151a] border-b border-white/[0.08] sticky top-0 z-30">
+        <div class="px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              id="mobileMenuBtn"
+              aria-label="Ouvrir le menu"
+              class="lg:hidden px-2.5 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#eef0f5] text-sm leading-none"
+            >☰</button>
+            <span class="w-2 h-2 bg-[#e87b35] shrink-0"></span>
+            <div class="flex items-baseline gap-2 min-w-0 truncate">
+              <span id="headerSectionTitle" class="font-medium text-sm text-[#eef0f5] truncate">Messages programmés</span>
+              <span class="hidden sm:inline text-[#6b7282]">· ZyBot</span>
             </div>
-            <div class="mt-1.5 text-base font-medium font-mono tabular-nums text-[#eef0f5] truncate" id="kpiPhone">--</div>
-            <div class="text-[11px] text-[#a0a7b8] truncate" id="kpiPushName">ZyBot</div>
           </div>
 
-          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
-            <div class="text-[11px] text-[#6b7282]">Membres Trust</div>
-            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiTrustedCount">0</div>
-            <div class="text-[11px] text-[#a0a7b8]"><span id="kpiRevokedCount">0</span> révoqués</div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="hidden md:inline-flex px-2.5 py-1 border border-white/[0.15] bg-[#1a1d24] text-[#eef0f5] text-xs font-medium">SuperAdmin</span>
+            <a href="./" class="nav-standard-link inline-flex items-center px-2.5 py-1 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">Admin</a>
+            <a href="./btop" class="inline-flex items-center px-2.5 py-1 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">btop</a>
           </div>
+        </div>
 
-          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
-            <div class="text-[11px] text-[#6b7282]">Programmés</div>
-            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiScheduledCount">0</div>
-            <div class="text-[11px] text-[#a0a7b8]">En file d'attente</div>
-          </div>
+        <!-- Mobile Quick Section Selector -->
+        <div class="lg:hidden border-t border-white/[0.06] bg-[#0c0d10] px-4 py-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-mono text-[#6b7282] shrink-0">Section</span>
+          <select id="mobileTabSelect" aria-label="Changer de section" class="flex-1 bg-[#13151a] border border-white/[0.1] px-2.5 py-1.5 text-xs text-[#eef0f5] outline-none focus:border-[#e87b35]">
+            <option value="tab-scheduled">Messages programmés</option>
+            <option value="tab-macros">Macros (/r)</option>
+            <option value="tab-statuses">Statuts</option>
+            <option value="tab-gwperso">Giveaways & PersoPings</option>
+            <option value="tab-antidelete">Anti-Delete & Edit</option>
+            <option value="tab-audit">Audit Logs</option>
+            <option value="tab-notifs">Notifications & Alertes</option>
+            <option value="tab-settings">Réglages Bot</option>
+            <option value="__permissions__">Permissions (page dédiée)</option>
+            <option value="__btop__">btop Raspberry Pi</option>
+          </select>
+        </div>
+      </header>
 
-          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] text-[#6b7282]">Giveaways</span>
-              <span class="text-[11px] font-mono text-amber-400" id="kpiGwBadge">Actifs</span>
+      <!-- Workspace Content -->
+      <div class="p-4 sm:p-6 lg:p-8 flex-1 space-y-5 max-w-[1320px] w-full">
+
+        <!-- Page Heading + Compact KPI Strip -->
+        <div class="space-y-4">
+          <h1 id="workspaceHeading" class="text-xl sm:text-2xl font-medium text-[#eef0f5] tracking-tight">Messages programmés</h1>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
+            <div class="bg-[#13151a] border border-white/[0.08] px-3.5 py-2.5 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-[#6b7282]">Statut Bot</span>
+                <span class="text-[11px] font-mono tabular-nums text-emerald-400" id="kpiStatusBadge">En ligne</span>
+              </div>
+              <div class="mt-1 text-sm font-medium font-mono tabular-nums text-[#eef0f5] truncate" id="kpiPhone">--</div>
+              <div class="text-[11px] text-[#a0a7b8] truncate" id="kpiPushName">ZyBot</div>
             </div>
-            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiGwCount">0</div>
-            <div class="text-[11px] text-[#a0a7b8]"><span id="kpiGwParticipants">0</span> participants</div>
-          </div>
 
-          <div class="col-span-2 sm:col-span-1 bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
-            <div class="text-[11px] text-[#6b7282]">Persopings</div>
-            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiPersoCount">0</div>
-            <div class="text-[11px] text-[#a0a7b8]">Notes sauvegardées</div>
+            <div class="bg-[#13151a] border border-white/[0.08] px-3.5 py-2.5 min-w-0">
+              <div class="text-[11px] text-[#6b7282]">Membres Trust</div>
+              <div class="mt-1 text-lg font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiTrustedCount">0</div>
+              <div class="text-[11px] text-[#a0a7b8]"><span id="kpiRevokedCount">0</span> révoqués</div>
+            </div>
+
+            <div class="bg-[#13151a] border border-white/[0.08] px-3.5 py-2.5 min-w-0">
+              <div class="text-[11px] text-[#6b7282]">Programmés</div>
+              <div class="mt-1 text-lg font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiScheduledCount">0</div>
+              <div class="text-[11px] text-[#a0a7b8]">En file d'attente</div>
+            </div>
+
+            <div class="bg-[#13151a] border border-white/[0.08] px-3.5 py-2.5 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-[#6b7282]">Giveaways</span>
+                <span class="text-[11px] font-mono text-amber-400" id="kpiGwBadge">Actifs</span>
+              </div>
+              <div class="mt-1 text-lg font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiGwCount">0</div>
+              <div class="text-[11px] text-[#a0a7b8]"><span id="kpiGwParticipants">0</span> participants</div>
+            </div>
+
+            <div class="col-span-2 sm:col-span-1 bg-[#13151a] border border-white/[0.08] px-3.5 py-2.5 min-w-0">
+              <div class="text-[11px] text-[#6b7282]">Persopings</div>
+              <div class="mt-1 text-lg font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiPersoCount">0</div>
+              <div class="text-[11px] text-[#a0a7b8]">Notes sauvegardées</div>
+            </div>
           </div>
         </div>
 
     <!-- TAB 1 : PERMISSIONS (legacy hidden container) -->
     <section id="tab-perms" class="tab-panel hidden space-y-6">
       <div class="bg-[#13151a] border border-white/[0.08] p-5">
-        <form id="permActionForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-          <div class="sm:col-span-2"><input type="text" id="permTargetInput" placeholder="Numéro WhatsApp ou LID"></div>
-          <div><input type="text" id="permNameInput" placeholder="Pseudo"></div>
-          <div><select id="permRoleSelect"><option value="modo">Modérateur</option><option value="admin">Admin</option></select></div>
-          <div>
-            <button type="submit" id="btnTrustSubmit">Autoriser</button>
-            <button type="button" id="btnUntrustSubmit">Révoquer</button>
-          </div>
+        <form id="permActionForm">
+          <input type="text" id="permTargetInput">
+          <input type="text" id="permNameInput">
+          <select id="permRoleSelect"><option value="modo">Modérateur</option><option value="admin">Admin</option></select>
+          <button type="submit" id="btnTrustAction">Autoriser</button>
+          <button type="button" id="btnUntrustAction">Révoquer</button>
         </form>
         <span id="trustedTotalCount">0</span>
-        <div id="trustedUsersList"></div>
-        <div id="revokedUsersList"></div>
+        <span id="revokedTotalCount">0</span>
+        <div id="trustedTableBody"></div>
+        <div id="revokedTableBody"></div>
       </div>
     </section>
 
@@ -270,7 +306,7 @@
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div class="xl:col-span-5 bg-[#13151a] border border-white/[0.08] p-5">
           <div class="flex items-center justify-between mb-1.5">
-            <h3 class="text-sm font-medium text-[#eef0f5]">Programmer un message</h3>
+            <h3 class="text-sm font-medium text-[#eef0f5]">Planifier un message</h3>
             <span class="text-[11px] font-mono px-2 py-0.5 bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">Média réel</span>
           </div>
           <p class="text-xs text-[#a0a7b8] mb-4">
@@ -282,13 +318,13 @@
               <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Destinataire</label>
               <div class="grid grid-cols-3 gap-1 p-1 bg-[#0c0d10] border border-white/[0.08] mb-2 text-xs">
                 <button type="button" id="destTypeGroupBtn" class="py-1.5 px-2 font-medium text-[#eef0f5] bg-[#1a1d24] transition" onclick="setDestType('group')">Groupe</button>
-                <button type="button" id="destTypeSelfBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('self')">Moi</button>
-                <button type="button" id="destTypeCustomBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('custom')">Numéro</button>
+                <button type="button" id="destTypeSelfBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('self')">Moi (Notes)</button>
+                <button type="button" id="destTypeCustomBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('custom')">Numéro direct</button>
               </div>
 
               <div id="destGroupContainer">
                 <select id="scheduledGroupSelect" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none">
-                  <option value="">Sélectionner un groupe WhatsApp</option>
+                  <option value="">-- Sélectionner un groupe WhatsApp --</option>
                 </select>
               </div>
               <div id="destCustomContainer" class="hidden">
@@ -308,7 +344,7 @@
                 <button type="button" onclick="setQuickSchedule(15)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+15m</button>
                 <button type="button" onclick="setQuickSchedule(60)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+1h</button>
                 <button type="button" onclick="setQuickSchedule(180)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+3h</button>
-                <button type="button" onclick="setQuickScheduleTonight()" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">20h00</button>
+                <button type="button" onclick="setQuickScheduleTonight()" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">Ce soir 20h</button>
                 <button type="button" onclick="setQuickScheduleTomorrow(9)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">Demain 09h</button>
               </div>
             </div>
@@ -318,7 +354,7 @@
                 <span>Message / Légende</span>
                 <span id="scheduledCharCount" class="text-[11px] text-[#6b7282] font-mono tabular-nums">0 car.</span>
               </label>
-              <textarea id="scheduledTextInput" rows="3" placeholder="Message ou légende du média" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none placeholder-[#6b7282] resize-y"></textarea>
+              <textarea id="scheduledTextInput" rows="3" placeholder="Écrivez le message à envoyer ou la légende..." class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none placeholder-[#6b7282] resize-y"></textarea>
             </div>
 
             <div class="border-t border-white/[0.08] pt-3">
@@ -354,8 +390,8 @@
               </div>
             </div>
 
-            <button type="submit" id="scheduleSubmitBtn" class="w-full bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs py-2.5 px-4 transition-colors">
-              Programmer ce message
+            <button type="submit" id="scheduleSubmitBtn" class="w-full bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs py-2.5 px-4 transition-colors">
+              Planifier le message
             </button>
           </form>
         </div>
@@ -363,13 +399,13 @@
         <div class="xl:col-span-7 bg-[#13151a] border border-white/[0.08] p-5">
           <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
             <div>
-              <h3 class="text-sm font-medium text-[#eef0f5]">File d'attente</h3>
+              <h3 class="text-sm font-medium text-[#eef0f5]">File d'attente des messages programmés</h3>
               <p class="text-xs text-[#a0a7b8] mt-0.5">
-                <span id="scheduledCountBadge" class="font-mono tabular-nums text-[#e87b35] font-medium">0</span> message(s) programmé(s)
+                <span id="scheduledCountBadge" class="font-mono tabular-nums text-[#e87b35] font-medium">0</span> message(s) en attente
               </p>
             </div>
             <button onclick="loadScheduledMessages()" class="text-xs bg-[#1a1d24] border border-white/[0.08] hover:border-white/[0.2] text-[#eef0f5] px-3 py-1.5 transition-colors">
-              Actualiser
+              Rafraîchir
             </button>
           </div>
           <div id="scheduledMessagesList" class="mt-4 space-y-3">
@@ -475,7 +511,7 @@
         </div>
 
         <div class="flex justify-end">
-          <button id="btnSaveNotifications" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs transition-colors">
+          <button id="btnSaveNotifications" class="w-full sm:w-auto px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs transition-colors">
             Enregistrer les notifications
           </button>
         </div>
@@ -491,7 +527,7 @@
             <p class="text-xs text-[#a0a7b8] mt-0.5">Création, suivi des participants, tirage anticipé et reroll.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="openModal('createGwModal')" class="px-3.5 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium transition-colors">+ Créer</button>
+            <button onclick="openModal('createGwModal')" class="px-3.5 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] text-xs font-semibold transition-colors">+ Créer</button>
             <button id="btnRefreshGiveaways" class="px-3.5 py-2 border border-white/[0.1] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
           </div>
         </div>
@@ -635,7 +671,7 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs py-2.5 px-4 transition-colors">
+            <button type="submit" class="w-full bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs py-2.5 px-4 transition-colors">
               Enregistrer la macro
             </button>
           </form>
@@ -684,7 +720,7 @@
             <h3 class="text-sm font-medium text-[#eef0f5]">Sauvegarde & Migration (.zip)</h3>
             <p class="text-xs text-[#a0a7b8] mt-0.5">Exportez ou restaurez toutes les bases et médias du bot.</p>
           </div>
-          <a href="./api/superadmin/backups/download" class="px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium inline-flex items-center justify-center shrink-0">
+          <a href="./api/superadmin/backups/download" class="px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] text-xs font-semibold inline-flex items-center justify-center shrink-0">
             Exporter tout (.zip)
           </a>
         </div>
@@ -729,7 +765,7 @@
           </div>
 
           <div class="sm:col-span-3 flex justify-end">
-            <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium">
+            <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] text-xs font-semibold">
               Enregistrer Anti-Raid
             </button>
           </div>
@@ -764,7 +800,7 @@
         <div class="flex flex-wrap gap-2" id="watchedWordsContainer"></div>
         <form id="addWordForm" class="flex flex-col sm:flex-row gap-2 max-w-md">
           <input type="text" id="newWordInput" placeholder="Nouveau mot" class="flex-1 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs outline-none" required>
-          <button type="submit" class="px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium">+ Ajouter</button>
+          <button type="submit" class="px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] text-xs font-semibold">+ Ajouter</button>
         </form>
       </div>
 
@@ -858,7 +894,7 @@
           </div>
 
           <div class="md:col-span-2 flex justify-end">
-            <button type="submit" id="btnSavePasswords" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs transition-colors">
+            <button type="submit" id="btnSavePasswords" class="w-full sm:w-auto px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs transition-colors">
               Enregistrer dans .env
             </button>
           </div>
@@ -916,7 +952,7 @@
 
         <div class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
           <button type="button" onclick="closeModal('createGwModal')" class="px-3 py-1.5 border border-white/[0.1] hover:bg-[#1a1d24] text-[#a0a7b8] text-xs font-medium">Annuler</button>
-          <button type="submit" class="px-4 py-1.5 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs">Lancer</button>
+          <button type="submit" class="px-4 py-1.5 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs">Lancer</button>
         </div>
       </form>
     </div>
@@ -982,13 +1018,16 @@
     }
 
     // Déconnexion
-    document.getElementById('superLogoutBtn').addEventListener('click', async () => {
+    document.getElementById('superLogoutBtn')?.addEventListener('click', async () => {
       await fetch(`${API_BASE}/auth/logout`, { method: 'POST' });
       window.location.href = `${BASE_PATH || '/'}`;
     });
+    document.getElementById('mobileLogoutBtn')?.addEventListener('click', () => {
+      document.getElementById('superLogoutBtn')?.click();
+    });
 
     // 2. Navigation des onglets (Sidebar Desktop + Drawer Mobile + Select Mobile)
-    function activateSuperTab(targetId) {
+    function activateSuperTab(targetId, customTitle = null) {
       if (!targetId) return;
       if (targetId === '__permissions__') {
         window.location.href = `${BASE_PATH}/superadmin/permissions`;
@@ -999,11 +1038,23 @@
         return;
       }
 
+      let resolvedTitle = customTitle;
       document.querySelectorAll('.playit-tab').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-tab') === targetId);
+        const match = b.getAttribute('data-tab') === targetId;
+        b.classList.toggle('active', match);
+        if (match && !resolvedTitle) {
+          resolvedTitle = b.getAttribute('data-title') || b.textContent.trim();
+        }
       });
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(targetId)?.classList.remove('hidden');
+
+      if (resolvedTitle) {
+        const hdr = document.getElementById('headerSectionTitle');
+        const h1 = document.getElementById('workspaceHeading');
+        if (hdr) hdr.textContent = resolvedTitle;
+        if (h1) h1.textContent = resolvedTitle;
+      }
 
       const mobileSelect = document.getElementById('mobileTabSelect');
       if (mobileSelect && mobileSelect.value !== targetId) {
