@@ -131,6 +131,11 @@ export function getRoleCommandsConfig(allCommandNames = []) {
 }
 
 export function setRoleCommandsConfig(nextRoleCommands) {
+  if (nextRoleCommands === null) {
+    permissionsData.roleCommands = null;
+    savePermissions();
+    return true;
+  }
   if (!nextRoleCommands || typeof nextRoleCommands !== 'object') return false;
   const cleanList = (arr) =>
     Array.isArray(arr)

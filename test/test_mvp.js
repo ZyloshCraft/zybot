@@ -1240,7 +1240,8 @@ const {
   removeTrustedUser: removeTrust36
 } = await import('../src/services/permissionStore.js');
 
-const origRoleCmds = getRoleCommandsConfig();
+const allCmds36 = ['ban', 'warn', 'meteo', 'report', 'profil', 'bref', 'top', 'ask', 'resume', 'translate'];
+const origRoleCmds = getRoleCommandsConfig(allCmds36);
 addTrust36({ target: '33699887766', name: 'Modo36', role: 'modo' });
 try {
   toggleRoleCommand('modo', 'ban', false, ['ban', 'warn', 'meteo', 'report', 'profil']);
@@ -1290,7 +1291,7 @@ try {
   }
 } finally {
   removeTrust36('33699887766');
-  setRoleCommandsConfig(origRoleCmds);
+  setRoleCommandsConfig(null);
 }
 console.log('✅ Test 36 réussi : Matrice commandes par rôle et page dédiée /superadmin/permissions validées.');
 
