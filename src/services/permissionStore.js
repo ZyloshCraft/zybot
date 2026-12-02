@@ -9,10 +9,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PERMISSIONS_FILE = path.resolve(__dirname, '../../permissions.json');
 
-// Structure : { trusted: [{ id, number, name, addedAt }], revoked: [{ id, number, name, revokedAt }] }
+// Structure : { trusted: [{ id, number, name, role, addedAt }], revoked: [{ id, number, name, revokedAt }], roleCommands: { default: [], modo: [], admin: [] } | null }
 let permissionsData = {
   trusted: [],
-  revoked: []
+  revoked: [],
+  roleCommands: null
 };
 
 export function loadPermissions() {
@@ -22,7 +23,8 @@ export function loadPermissions() {
       const parsed = JSON.parse(raw);
       permissionsData = {
         trusted: Array.isArray(parsed.trusted) ? parsed.trusted : [],
-        revoked: Array.isArray(parsed.revoked) ? parsed.revoked : []
+        revoked: Array.isArray(parsed.revoked) ? parsed.revoked : [],
+        roleCommands: parsed.roleCommands && typeof parsed.roleCommands === 'object' ? parsed.roleCommands : null
       };
     }
   } catch (err) {
@@ -69,6 +71,97 @@ export const OWNER_ONLY_COMMANDS = [
   'groupe', 'group', 'groupes', 'groups',
   'recap', 'bot', 'program', 'programmer', 'whois'
 ];
+
+const ALIAS_TO_CANONICAL = {
+  signaler: 'report',
+  signalement: 'report',
+  profile: 'profil',
+  stats: 'profil',
+  av: 'warn',
+  kick: 'ban',
+  vocal: 'texte',
+  transcrire: 'texte',
+  transcribe: 'texte',
+  macro: 'r',
+  macros: 'r',
+  faq: 'r',
+  aide: 'help',
+  menu: 'help',
+  save: 'persoping',
+  status: 'statut',
+  story: 'statut',
+  stories: 'statut',
+  trusted: 'trust',
+  untrust: 'trust',
+  perms: 'trust',
+  permissions: 'trust',
+  group: 'groupe',
+  groupes: 'groupe',
+  groups: 'groupe',
+  programmer: 'program'
+};
+
+export function canonicalizeCommand(name) {
+  const lower = String(name || '').toLowerCase().trim();
+  return ALIAS_TO_CANONICAL[lower] || lower;
+}
+
+export const DEFAULT_ROLE_COMMANDS = {
+  default: ['report', 'profil'],
+  modo: ['warn', 'ban', 'texte', 'id', 'r', 'help']
+};
+
+export function getRoleCommandsConfig(allCommandNames = []) {
+  const saved = permissionsData.roleCommands;
+  const defaultList = Array.isArray(saved?.default) ? saved.default : [...DEFAULT_ROLE_COMMANDS.default];
+  const modoList = Array.isArray(saved?.modo) ? saved.modo : [...DEFAULT_ROLE_COMMANDS.modo];
+  let adminList;
+  if (Array.isArray(saved?.admin)) {
+    adminList = saved.admin;
+  } else {
+    adminList = allCommandNames
+      .map(c => canonicalizeCommand(c))
+      .filter((c, i, arr) => c && arr.indexOf(c) === i && !OWNER_ONLY_COMMANDS.includes(c));
+  }
+  return {
+    default: [...new Set(defaultList.map(canonicalizeCommand))],
+    modo: [...new Set(modoList.map(canonicalizeCommand))],
+    admin: [...new Set(adminList.map(canonicalizeCommand))]
+  };
+}
+
+export function setRoleCommandsConfig(nextRoleCommands) {
+  if (!nextRoleCommands || typeof nextRoleCommands !== 'object') return false;
+  const cleanList = (arr) =>
+    Array.isArray(arr)
+      ? [...new Set(arr.map(c => canonicalizeCommand(c)).filter(Boolean))]
+      : [];
+
+  permissionsData.roleCommands = {
+    default: cleanList(nextRoleCommands.default),
+    modo: cleanList(nextRoleCommands.modo),
+    admin: cleanList(nextRoleCommands.admin)
+  };
+  savePermissions();
+  return true;
+}
+
+export function toggleRoleCommand(role, commandName, enabled, allCommandNames = []) {
+  const validRoles = ['default', 'modo', 'admin'];
+  if (!validRoles.includes(role)) return false;
+  const cmd = canonicalizeCommand(commandName);
+  if (!cmd) return false;
+
+  const current = getRoleCommandsConfig(allCommandNames);
+  const set = new Set(current[role]);
+  if (enabled) {
+    set.add(cmd);
+  } else {
+    set.delete(cmd);
+  }
+  current[role] = [...set];
+  return setRoleCommandsConfig(current);
+}
 
 /**
  * Ajoute un utilisateur à la liste des personnes de confiance (Trusted)
@@ -190,10 +283,11 @@ export function isUserRevoked(target) {
   return permissionsData.revoked.some(u => cleanTargetNumber(u.number) === number);
 }
 
-export function getAllPermissions() {
+export function getAllPermissions(allCommandNames = []) {
   return {
     trusted: permissionsData.trusted.map(u => ({ ...u, role: normalizeRole(u.role) })),
-    revoked: [...permissionsData.revoked]
+    revoked: [...permissionsData.revoked],
+    roleCommands: getRoleCommandsConfig(allCommandNames)
   };
 }
 
@@ -250,12 +344,21 @@ export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) 
 export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
   if (isOwner) return true;
 
-  const cmd = (commandName || '').toLowerCase();
+  const rawCmd = (commandName || '').toLowerCase();
+  const cmd = canonicalizeCommand(rawCmd);
   const cleanNum = cleanTargetNumber(senderJid);
 
-  // Commandes publiques (/report, /profil) ouvertes à tous les membres non révoqués
-  if (PUBLIC_COMMANDS.includes(cmd)) {
-    return !cleanNum || !isUserRevoked(cleanNum);
+  // Un utilisateur expressément révoqué n'a accès à rien
+  if (cleanNum && isUserRevoked(cleanNum)) {
+    return false;
+  }
+
+  const saved = permissionsData.roleCommands;
+
+  // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué)
+  const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
+  if (defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd))) {
+    return true;
   }
 
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
@@ -263,7 +366,15 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
   if (level === 'owner') return true;
 
   if (level === 'admin') {
-    return !OWNER_ONLY_COMMANDS.includes(cmd);
+    if (Array.isArray(saved?.admin)) {
+      return saved.admin.map(canonicalizeCommand).includes(cmd);
+    }
+    return !OWNER_ONLY_COMMANDS.includes(rawCmd) && !OWNER_ONLY_COMMANDS.includes(cmd);
   }
-  return MODO_COMMANDS.includes(cmd);
+
+  // Niveau 'modo'
+  if (Array.isArray(saved?.modo)) {
+    return saved.modo.map(canonicalizeCommand).includes(cmd);
+  }
+  return MODO_COMMANDS.includes(rawCmd) || DEFAULT_ROLE_COMMANDS.modo.includes(cmd);
 }

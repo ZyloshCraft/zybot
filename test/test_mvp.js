@@ -1230,4 +1230,68 @@ try {
 }
 console.log('✅ Test 35 réussi : Télémétrie systemMonitor et routes protégées /btop + /api/btop/metrics validés.');
 
+// Test 36 : Matrice des commandes par rôle (default / modo / admin) et page dédiée /superadmin/permissions
+const {
+  getRoleCommandsConfig,
+  setRoleCommandsConfig,
+  toggleRoleCommand,
+  canUserExecuteCommand: canExecRole,
+  addTrustedUser: addTrust36,
+  removeTrustedUser: removeTrust36
+} = await import('../src/services/permissionStore.js');
+
+const origRoleCmds = getRoleCommandsConfig();
+addTrust36({ target: '33699887766', name: 'Modo36', role: 'modo' });
+try {
+  toggleRoleCommand('modo', 'ban', false, ['ban', 'warn', 'meteo', 'report', 'profil']);
+  const canModoBan = await canExecRole({ sock: null, senderJid: '33699887766@s.whatsapp.net', commandName: 'ban', groupJid: '120363421814868699@g.us', isOwner: false });
+  const canModoKick = await canExecRole({ sock: null, senderJid: '33699887766@s.whatsapp.net', commandName: 'kick', groupJid: '120363421814868699@g.us', isOwner: false });
+  const canModoWarn = await canExecRole({ sock: null, senderJid: '33699887766@s.whatsapp.net', commandName: 'warn', groupJid: '120363421814868699@g.us', isOwner: false });
+  assert.strictEqual(canModoBan, false, '/ban doit être désactivé pour modo');
+  assert.strictEqual(canModoKick, false, 'alias /kick doit aussi être désactivé pour modo');
+  assert.strictEqual(canModoWarn, true, '/warn doit rester actif pour modo');
+
+  toggleRoleCommand('default', 'meteo', true, ['ban', 'warn', 'meteo', 'report', 'profil']);
+  const canDefaultMeteo = await canExecRole({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'meteo', groupJid: '120363421814868699@g.us', isOwner: false });
+  assert.strictEqual(canDefaultMeteo, true, '/meteo activé pour default doit être accessible');
+
+  startWebServer(3062);
+  await new Promise(r => setTimeout(r, 80));
+  try {
+    const saPass = getConfig().web?.superadminPassword || 'Jevaisencore-2020';
+    const saLogin = await fetch('http://127.0.0.1:3062/api/superadmin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: saPass }),
+    });
+    assert.strictEqual(saLogin.status, 200);
+    const saCookie = (saLogin.headers.get('set-cookie') || '').split(';')[0];
+
+    const permsRes = await fetch('http://127.0.0.1:3062/api/permissions', { headers: { Cookie: saCookie } });
+    assert.strictEqual(permsRes.status, 200);
+    const permsJson = await permsRes.json();
+    assert.ok(Array.isArray(permsJson.commands) && permsJson.commands.length > 0 && permsJson.roleCommands);
+
+    const toggleRes = await fetch('http://127.0.0.1:3062/api/permissions/commands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: saCookie },
+      body: JSON.stringify({ role: 'modo', command: 'ban', enabled: true })
+    });
+    assert.strictEqual(toggleRes.status, 200);
+    const toggleJson = await toggleRes.json();
+    assert.ok(toggleJson.roleCommands.modo.includes('ban'));
+
+    const pageRes = await fetch('http://127.0.0.1:3062/superadmin/permissions', { headers: { Cookie: saCookie } });
+    assert.strictEqual(pageRes.status, 200);
+    const pageHtml = await pageRes.text();
+    assert.ok(pageHtml.includes('Permissions · ZyBot') && pageHtml.includes('Commandes par rôle'));
+  } finally {
+    stopWebServer();
+  }
+} finally {
+  removeTrust36('33699887766');
+  setRoleCommandsConfig(origRoleCmds);
+}
+console.log('✅ Test 36 réussi : Matrice commandes par rôle et page dédiée /superadmin/permissions validées.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

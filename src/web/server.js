@@ -17,8 +17,12 @@ import {
   addTrustedUser,
   removeTrustedUser,
   revokeUser,
-  unrevokeUser
+  unrevokeUser,
+  setRoleCommandsConfig,
+  toggleRoleCommand,
+  getRoleCommandsConfig
 } from '../services/permissionStore.js';
+import { getAllCommands } from '../commands/index.js';
 import { getAllGiveaways, finishGiveaway, rerollGiveaway, createGiveaway, deleteGiveaway } from '../services/giveawayStore.js';
 import { getAllPersopings, deletePersoping, updatePersoping } from '../services/persopingStore.js';
 import { getAntiRaidData, clearMemberAntiRaid } from '../services/antiLinkProtection.js';
@@ -654,10 +658,36 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, { success: ok });
       }
 
-      // GET /api/permissions : Liste des membres autorisés et révoqués
+      // GET /api/permissions : Liste des membres autorisés, révoqués et matrice commandes par rôle
       if (pathname === '/api/permissions' && method === 'GET') {
-        const perms = getAllPermissions();
-        return sendJson(res, 200, { success: true, ...perms });
+        const commands = getAllCommands()
+          .map(c => ({
+            name: c.name,
+            aliases: Array.isArray(c.aliases) ? c.aliases : [],
+            description: c.description || '',
+            adminOnly: !!c.adminOnly
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        const allNames = commands.map(c => c.name);
+        const perms = getAllPermissions(allNames);
+        return sendJson(res, 200, { success: true, ...perms, commands });
+      }
+
+      // POST /api/permissions/commands : Activer/désactiver une commande pour un rôle ou sauvegarder la matrice
+      if (pathname === '/api/permissions/commands' && method === 'POST') {
+        const body = await parseJsonBody(req);
+        const allNames = getAllCommands().map(c => c.name);
+        if (body.role && body.command !== undefined && typeof body.enabled === 'boolean') {
+          const ok = toggleRoleCommand(body.role, body.command, body.enabled, allNames);
+          if (!ok) return sendJson(res, 400, { error: 'Rôle ou commande invalide.' });
+          return sendJson(res, 200, { success: true, roleCommands: getRoleCommandsConfig(allNames) });
+        }
+        if (body.roleCommands) {
+          const ok = setRoleCommandsConfig(body.roleCommands);
+          if (!ok) return sendJson(res, 400, { error: 'Configuration invalide.' });
+          return sendJson(res, 200, { success: true, roleCommands: getRoleCommandsConfig(allNames) });
+        }
+        return sendJson(res, 400, { error: 'Paramètres manquants.' });
       }
 
       // POST /api/permissions/trust : Accorder la permission (modo ou admin)
@@ -1476,6 +1506,7 @@ function formatPhoneNumber(num) {
       }
 
       let filePath;
+      const wantsPermissions = pathname === '/superadmin/permissions' || pathname === '/superadmin/permissions/' || pathname === '/permissions' || pathname === '/permissions/' || pathname === '/permissions.html';
       const wantsSuperadmin = pathname === '/superadmin' || pathname === '/superadmin/' || pathname === '/superadmin.html' || pathname === '/superadmin-login.html';
       const wantsBtop = pathname === '/btop' || pathname === '/btop/' || pathname === '/btop.html' || pathname === '/pi' || pathname === '/pi/';
 
@@ -1485,6 +1516,12 @@ function formatPhoneNumber(num) {
           return res.end();
         }
         filePath = path.join(PUBLIC_DIR, 'btop.html');
+      } else if (wantsPermissions) {
+        if (isSuperAdmin(req)) {
+          filePath = path.join(PUBLIC_DIR, 'permissions.html');
+        } else {
+          filePath = path.join(PUBLIC_DIR, 'superadmin-login.html');
+        }
       } else if (wantsSuperadmin) {
         if (isSuperAdmin(req)) {
           filePath = path.join(PUBLIC_DIR, 'superadmin.html');

@@ -185,9 +185,9 @@
     <!-- Navigation par Onglets (Playit.gg Style - Ligne Orange) -->
     <div class="border-b border-white/[0.08]">
       <nav class="flex space-x-8 overflow-x-auto custom-scroll" aria-label="SuperAdmin Tabs">
-        <button class="playit-tab active" data-tab="tab-perms">
-          Permissions </button>
-        <button class="playit-tab" data-tab="tab-scheduled">
+        <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
+          Permissions </a>
+        <button class="playit-tab active" data-tab="tab-scheduled">
           Messages programmés </button>
         <button class="playit-tab" data-tab="tab-macros">
           Macros (/r) </button>
@@ -209,7 +209,7 @@
     <!-- ======================================================== -->
     <!-- TAB 1 : PERMISSIONS                                      -->
     <!-- ======================================================== -->
-    <section id="tab-perms" class="tab-panel space-y-6">
+    <section id="tab-perms" class="tab-panel hidden space-y-6">
       
       <!-- Carte formulaire ajout permission -->
       <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
@@ -324,7 +324,7 @@
     <!-- ======================================================== -->
     <!-- TAB 1.5 : MESSAGES PROGRAMMÉS (/program)                -->
     <!-- ======================================================== -->
-    <section id="tab-scheduled" class="tab-panel hidden space-y-6">
+    <section id="tab-scheduled" class="tab-panel space-y-6">
       
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
@@ -1317,11 +1317,12 @@
     // 2. Navigation des onglets (Playit Style)
     document.querySelectorAll('.playit-tab').forEach(tabBtn => {
       tabBtn.addEventListener('click', () => {
+        const targetId = tabBtn.getAttribute('data-tab');
+        if (!targetId) return;
         document.querySelectorAll('.playit-tab').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
 
         tabBtn.classList.add('active');
-        const targetId = tabBtn.getAttribute('data-tab');
         document.getElementById(targetId)?.classList.remove('hidden');
 
         if (targetId === 'tab-scheduled') loadScheduledMessages();

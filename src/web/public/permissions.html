@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Permissions · ZyBot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0f1116;
+      --bg-surface: #151820;
+      --bg-elevated: #1c202a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #eef0f5;
+      --text-secondary: #a3a9b8;
+      --text-muted: #767d8f;
+      --accent: #e87b35;
+    }
+    body {
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+    .toggle-btn {
+      width: 36px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: #1c202a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .toggle-btn[aria-checked="true"] {
+      background-color: #e87b35;
+      border-color: #e87b35;
+    }
+    .toggle-knob {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: #a3a9b8;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 150ms ease, background-color 150ms ease;
+    }
+    .toggle-btn[aria-checked="true"] .toggle-knob {
+      transform: translateX(16px);
+      background-color: #0f1116;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-[13px] leading-5">
+  <div class="max-w-5xl mx-auto px-6 py-6 space-y-6">
+    <!-- Header -->
+    <header class="panel rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 class="text-[16px] font-medium text-[#eef0f5]">Permissions</h1>
+        <span id="status-msg" class="mono text-[12px] text-[#767d8f]">SuperAdmin</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="link-superadmin" href="../superadmin" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px]">SuperAdmin</a>
+        <a id="link-admin" href="../" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px]">Admin</a>
+        <a id="link-btop" href="../btop" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150 text-[13px]">btop</a>
+      </div>
+    </header>
+
+    <!-- Section 1 : Membres & Rôles -->
+    <section class="panel rounded-xl p-5 space-y-5">
+      <div>
+        <h2 class="text-[14px] font-medium text-[#eef0f5]">Membres & Rôles</h2>
+        <p class="text-[12px] text-[#a3a9b8] mt-0.5">
+          Gérer les accès individuels (<span class="mono text-[#e87b35]">admin</span> ou <span class="mono text-[#eef0f5]">modo</span>) ou révoquer un membre. Les admins de la Taverne ont le rôle <span class="mono text-[#eef0f5]">modo</span> par défaut.
+        </p>
+      </div>
+
+      <form id="trust-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <input
+          id="target-input"
+          type="text"
+          placeholder="Numéro ou LID (ex: 33612345678)"
+          required
+          class="sm:col-span-4 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] mono outline-none"
+        />
+        <input
+          id="name-input"
+          type="text"
+          placeholder="Nom (optionnel)"
+          class="sm:col-span-3 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] outline-none"
+        />
+        <select
+          id="role-select"
+          class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-[13px] outline-none"
+        >
+          <option value="modo">Modo</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button
+          type="submit"
+          class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d96c28] text-[#0f1116] font-medium text-[13px] transition-colors duration-150"
+        >
+          Autoriser
+        </button>
+        <button
+          type="button"
+          id="revoke-btn"
+          class="sm:col-span-1 px-3 py-2 rounded-lg border border-white/[0.08] bg-[#1c202a] hover:border-[#e5484d]/50 text-[#e5484d] text-[13px] transition-colors duration-150"
+          title="Révoquer ce membre"
+        >
+          Révoq.
+        </button>
+      </form>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-white/[0.06]">
+        <!-- Trusted -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="text-[#a3a9b8] font-medium">Autorisés (Trusted)</span>
+            <span id="trusted-count" class="mono text-[#767d8f]">0</span>
+          </div>
+          <div id="trusted-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Revoked -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="text-[#a3a9b8] font-medium">Révoqués</span>
+            <span id="revoked-count" class="mono text-[#767d8f]">0</span>
+          </div>
+          <div id="revoked-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2 : Commandes par rôle -->
+    <section class="panel rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-[14px] font-medium text-[#eef0f5]">Commandes par rôle</h2>
+          <p class="text-[12px] text-[#a3a9b8] mt-0.5">
+            Activez ou désactivez individuellement chaque commande pour <span class="mono text-[#eef0f5]">Default</span> (membres Taverne), <span class="mono text-[#eef0f5]">Modo</span> et <span class="mono text-[#e87b35]">Admin</span>.
+          </p>
+        </div>
+        <input
+          id="cmd-filter"
+          type="text"
+          placeholder="Filtrer une commande"
+          class="px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-[13px] outline-none w-52"
+        />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-white/[0.08] text-[12px] text-[#767d8f]">
+              <th class="py-2.5 pr-4 font-medium">Commande</th>
+              <th class="py-2.5 px-4 font-medium text-center w-24">Default</th>
+              <th class="py-2.5 px-4 font-medium text-center w-24">Modo</th>
+              <th class="py-2.5 pl-4 font-medium text-center w-24">Admin</th>
+            </tr>
+          </thead>
+          <tbody id="commands-tbody" class="divide-y divide-white/[0.06]"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const BASE_PATH = window.location.pathname.replace(/\/(superadmin\/)?permissions(\.html)?\/?$/, '');
+    const API_BASE = `${BASE_PATH}/api`;
+
+    document.getElementById('link-superadmin').href = `${BASE_PATH}/superadmin`;
+    document.getElementById('link-admin').href = `${BASE_PATH || '/'}`;
+    document.getElementById('link-btop').href = `${BASE_PATH}/btop`;
+
+    let state = {
+      trusted: [],
+      revoked: [],
+      commands: [],
+      roleCommands: { default: [], modo: [], admin: [] }
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setStatus(text, isError = false) {
+      const el = document.getElementById('status-msg');
+      el.textContent = text;
+      el.className = isError ? 'mono text-[12px] text-[#e5484d]' : 'mono text-[12px] text-[#4cc38a]';
+      clearTimeout(setStatus._timer);
+      setStatus._timer = setTimeout(() => {
+        el.textContent = 'SuperAdmin';
+        el.className = 'mono text-[12px] text-[#767d8f]';
+      }, 2500);
+    }
+
+    async function loadPermissions() {
+      const res = await fetch(`${API_BASE}/permissions`, { cache: 'no-store' });
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = `${BASE_PATH}/superadmin`;
+        return;
+      }
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Erreur chargement');
+      state = {
+        trusted: data.trusted || [],
+        revoked: data.revoked || [],
+        commands: data.commands || [],
+        roleCommands: data.roleCommands || { default: [], modo: [], admin: [] }
+      };
+      renderUsers();
+      renderCommands();
+    }
+
+    function renderUsers() {
+      const trustedEl = document.getElementById('trusted-list');
+      const revokedEl = document.getElementById('revoked-list');
+      document.getElementById('trusted-count').textContent = state.trusted.length;
+      document.getElementById('revoked-count').textContent = state.revoked.length;
+
+      if (state.trusted.length === 0) {
+        trustedEl.innerHTML = '<div class="text-[12px] text-[#767d8f] py-2">Aucun membre autorisé</div>';
+      } else {
+        trustedEl.innerHTML = state.trusted
+          .map((u) => {
+            const nextRole = u.role === 'admin' ? 'modo' : 'admin';
+            const roleBadge = u.role === 'admin'
+              ? 'text-[#e87b35] border-[#e87b35]/30 bg-[#e87b35]/10'
+              : 'text-[#eef0f5] border-white/[0.1] bg-[#1c202a]';
+            return `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.06]">
+                <div class="min-w-0">
+                  <div class="text-[13px] text-[#eef0f5] truncate">${escapeHtml(u.name || u.number)}</div>
+                  <div class="mono text-[12px] text-[#767d8f]">+${escapeHtml(u.number)}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="switchRole('${escapeHtml(u.number)}', '${escapeHtml(u.name || '')}', '${nextRole}')" class="mono text-[12px] px-2 py-0.5 rounded border ${roleBadge} hover:opacity-80" title="Basculer vers ${nextRole}">
+                    ${escapeHtml(u.role)}
+                  </button>
+                  <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#767d8f] hover:text-[#e5484d] transition-colors">
+                    Retirer
+                  </button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+
+      if (state.revoked.length === 0) {
+        revokedEl.innerHTML = '<div class="text-[12px] text-[#767d8f] py-2">Aucun membre révoqué</div>';
+      } else {
+        revokedEl.innerHTML = state.revoked
+          .map((u) => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.06]">
+              <div class="min-w-0">
+                <div class="text-[13px] text-[#eef0f5] truncate">${escapeHtml(u.name || u.number)}</div>
+                <div class="mono text-[12px] text-[#767d8f]">+${escapeHtml(u.number)}</div>
+              </div>
+              <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#a3a9b8] hover:text-[#4cc38a] transition-colors shrink-0">
+                Rétablir
+              </button>
+            </div>`
+          )
+          .join('');
+      }
+    }
+
+    function renderCommands() {
+      const q = document.getElementById('cmd-filter').value.trim().toLowerCase();
+      const rows = state.commands.filter((c) => {
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          (c.aliases || []).some((a) => a.toLowerCase().includes(q)) ||
+          (c.description || '').toLowerCase().includes(q)
+        );
+      });
+
+      const tbody = document.getElementById('commands-tbody');
+      tbody.innerHTML = rows
+        .map((c) => {
+          const aliasesStr = c.aliases && c.aliases.length ? ` (${c.aliases.join(', ')})` : '';
+          return `
+            <tr class="hover:bg-[#1c202a]/50 transition-colors duration-100">
+              <td class="py-2.5 pr-4">
+                <div class="flex items-baseline gap-2">
+                  <span class="mono text-[13px] text-[#eef0f5]">/${escapeHtml(c.name)}</span>
+                  ${aliasesStr ? `<span class="mono text-[12px] text-[#767d8f]">${escapeHtml(aliasesStr)}</span>` : ''}
+                </div>
+                <div class="text-[12px] text-[#a3a9b8] truncate max-w-md">${escapeHtml(c.description || '')}</div>
+              </td>
+              ${['default', 'modo', 'admin']
+                .map((role) => {
+                  const enabled = (state.roleCommands[role] || []).includes(c.name);
+                  return `
+                    <td class="py-2.5 px-4 text-center">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked="${enabled}"
+                        aria-label="${escapeHtml(c.name)} pour ${role}"
+                        onclick="toggleCmd('${role}', '${escapeHtml(c.name)}', ${!enabled})"
+                        class="toggle-btn inline-block align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]/60"
+                      >
+                        <span class="toggle-knob"></span>
+                      </button>
+                    </td>`;
+                })
+                .join('')}
+            </tr>`;
+        })
+        .join('');
+    }
+
+    window.toggleCmd = async (role, command, enabled) => {
+      try {
+        const res = await fetch(`${API_BASE}/permissions/commands`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role, command, enabled })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        state.roleCommands = data.roleCommands;
+        renderCommands();
+        setStatus(`/${command} (${role}) ${enabled ? 'activé' : 'désactivé'}`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    };
+
+    window.switchRole = async (target, name, role) => {
+      try {
+        const res = await fetch(`${API_BASE}/permissions/trust`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target, name, role })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error('Erreur mise à jour');
+        await loadPermissions();
+        setStatus(`Rôle mis à jour (${role})`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    };
+
+    window.removeUser = async (target) => {
+      try {
+        const res = await fetch(`${API_BASE}/permissions/remove`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error('Erreur suppression');
+        await loadPermissions();
+        setStatus('Membre retiré');
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    };
+
+    document.getElementById('trust-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const target = document.getElementById('target-input').value.trim();
+      const name = document.getElementById('name-input').value.trim();
+      const role = document.getElementById('role-select').value;
+      if (!target) return;
+      try {
+        const res = await fetch(`${API_BASE}/permissions/trust`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target, name, role })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Erreur');
+        document.getElementById('target-input').value = '';
+        document.getElementById('name-input').value = '';
+        await loadPermissions();
+        setStatus(`Autorisé en ${role}`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById('revoke-btn').addEventListener('click', async () => {
+      const target = document.getElementById('target-input').value.trim();
+      const name = document.getElementById('name-input').value.trim();
+      if (!target) return;
+      try {
+        const res = await fetch(`${API_BASE}/permissions/untrust`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target, name })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Erreur');
+        document.getElementById('target-input').value = '';
+        document.getElementById('name-input').value = '';
+        await loadPermissions();
+        setStatus('Membre révoqué');
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById('cmd-filter').addEventListener('input', renderCommands);
+
+    loadPermissions().catch((err) => setStatus(err.message, true));
+  </script>
+</body>
+</html>
