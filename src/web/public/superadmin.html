@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZyBot // SuperAdmin Console</title>
+  <title>ZyBot · SuperAdmin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,19 +16,6 @@
           fontFamily: {
             sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
-          },
-          colors: {
-            playit: {
-              bg: '#0f1116',
-              card: '#151820',
-              border: 'rgba(238,240,245,0.08)',
-              borderHover: '#2a4468',
-              orange: '#e87b35',
-              orangeHover: '#d46a27',
-              text: '#eef0f5',
-              subtext: '#a3a9b8',
-              terminal: '#1c202a'
-            }
           }
         }
       }
@@ -36,753 +23,571 @@
   </script>
 
   <style>
+    :root {
+      --bg-base: #0c0d10;
+      --bg-surface: #13151a;
+      --bg-elevated: #1a1d24;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #eef0f5;
+      --text-secondary: #a0a7b8;
+      --text-muted: #6b7282;
+      --accent: #e87b35;
+    }
+    * {
+      border-radius: 0 !important;
+    }
     body {
-      background-color: #0f1116;
-      color: #eef0f5;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
       font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: #0f1116;
+      background: #0c0d10;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(238,240,245,0.08);
-      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
     }
     .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: #2a4468;
+      background: rgba(255, 255, 255, 0.24);
     }
-    /* Style Playit.gg text tabs */
     .playit-tab {
-      color: #a3a9b8;
-      border-bottom: 2px solid transparent;
-      padding-bottom: 0.75rem;
-      padding-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 0.625rem 0.875rem;
+      font-size: 0.8125rem;
       font-weight: 500;
-      font-size: 0.875rem;
-      transition: all 0.15s ease-in-out;
-      white-space: nowrap;
+      color: var(--text-secondary);
+      border-left: 2px solid transparent;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
     }
     .playit-tab:hover {
-      color: #eef0f5;
+      color: var(--text-primary);
+      background-color: rgba(255, 255, 255, 0.03);
     }
     .playit-tab.active {
-      color: #eef0f5;
-      border-bottom-color: #e87b35;
+      color: var(--text-primary);
+      background-color: #1a1d24;
+      border-left-color: var(--accent);
       font-weight: 600;
     }
-    /* Playit Switch */
-    .switch-bg {
-      transition: background-color 0.15s ease-in-out;
-    }
     .switch-dot {
-      transition: transform 0.15s ease-in-out;
+      transition: transform 140ms ease;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-sm antialiased selection:bg-[#e87b35]/20 selection:text-[#e87b35]">
+<body class="min-h-screen flex flex-col text-[13px] leading-5 antialiased selection:bg-[#e87b35]/20 selection:text-[#e87b35]">
 
-  <!-- ======================================================== -->
-  <!-- BARRE SUPÉRIEURE (PLAYIT NAVBAR)                         -->
-  <!-- ======================================================== -->
-  <header class="bg-[#151820] border-b border-white/[0.08] sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      
-      <!-- Brand & Badges -->
-      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-        <a href="./" class="nav-standard-link flex items-center gap-2 group shrink-0">
-          <div class="w-8 h-8 rounded-lg bg-[#e87b35]/10 border border-[#e87b35]/30 flex items-center justify-center text-[#e87b35] font-medium">
-            
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-medium text-base text-[#eef0f5] tracking-tight">ZyBot</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">
-                SuperAdmin </span>
-            </div>
-            <p class="text-[11px] text-[#a3a9b8] leading-none">Console propriétaire exclusive</p>
-          </div>
-        </a>
+  <!-- TOP BAR RESPONSIVE -->
+  <header class="bg-[#13151a] border-b border-white/[0.08] sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          id="mobileMenuBtn"
+          aria-label="Ouvrir le menu"
+          class="lg:hidden px-2.5 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#eef0f5] text-sm leading-none"
+        >☰</button>
 
-        <div class="hidden md:flex items-center gap-2 ml-4 pl-4 border-l border-white/[0.08] text-xs text-[#a3a9b8]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2 h-2 bg-[#e87b35] shrink-0"></span>
+          <span class="font-medium text-[15px] text-[#eef0f5] tracking-tight">ZyBot</span>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">SuperAdmin</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2 ml-2 pl-4 border-l border-white/[0.08] text-xs text-[#a0a7b8]">
           <span class="inline-flex items-center gap-1.5 font-mono tabular-nums text-emerald-400">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 " id="topStatusDot"></span>
-            <span id="topPhoneText">En ligne</span> </span>
-          <span>•</span>
+            <span class="w-2 h-2 bg-emerald-400" id="topStatusDot"></span>
+            <span id="topPhoneText">En ligne</span>
+          </span>
+          <span class="text-white/20">·</span>
           <span class="font-mono tabular-nums" id="topUptime">Uptime: --</span>
         </div>
       </div>
 
-      <!-- Actions -->
-      <div class="flex items-center gap-2.5 shrink-0">
-        <a href="./" class="nav-standard-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">
-          <span>←</span>
-          <span>Panel Admin</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="./superadmin/permissions" class="hidden sm:inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
+          Permissions
         </a>
-
-        <button id="superLogoutBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
-          <span>Déconnexion</span> </button>
+        <a href="./btop" class="hidden sm:inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
+          btop
+        </a>
+        <a href="./" class="nav-standard-link inline-flex items-center px-3 py-1.5 border border-white/[0.08] bg-[#1a1d24] hover:border-white/[0.2] text-[#a0a7b8] hover:text-[#eef0f5] text-xs transition-colors">
+          Admin
+        </a>
+        <button id="superLogoutBtn" class="inline-flex items-center px-3 py-1.5 border border-[#e5484d]/30 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] text-xs font-medium transition-colors">
+          Déconnexion
+        </button>
       </div>
+    </div>
 
+    <!-- Mobile quick section bar -->
+    <div class="lg:hidden border-t border-white/[0.06] bg-[#0c0d10] px-4 py-2 flex items-center justify-between gap-2">
+      <span class="text-[11px] font-mono text-[#6b7282] shrink-0">Section</span>
+      <select id="mobileTabSelect" aria-label="Changer de section" class="flex-1 bg-[#13151a] border border-white/[0.1] px-2.5 py-1.5 text-xs text-[#eef0f5] outline-none focus:border-[#e87b35]">
+        <option value="tab-scheduled">Messages programmés</option>
+        <option value="tab-macros">Macros (/r)</option>
+        <option value="tab-statuses">Statuts archivés</option>
+        <option value="tab-notifs">Notifications & Alertes</option>
+        <option value="tab-gwperso">Giveaways & PersoPings</option>
+        <option value="tab-antidelete">Anti-Delete & Anti-Edit</option>
+        <option value="tab-audit">Audit Logs</option>
+        <option value="tab-settings">Réglages Bot</option>
+        <option value="__permissions__">Permissions (page dédiée)</option>
+        <option value="__btop__">btop Raspberry Pi</option>
+      </select>
     </div>
   </header>
 
-  <!-- ======================================================== -->
-  <!-- CONTENU PRINCIPAL SUPERADMIN                             -->
-  <!-- ======================================================== -->
-  <main id="mainContent" class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1 space-y-6 hidden">
-
-    <!-- 5 Cartes KPI Playit.gg (Zéro Débordement) -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-      
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5 min-w-0">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[#a3a9b8]">Statut Bot</span>
-          <span class="text-[11px] font-mono tabular-nums text-emerald-400" id="kpiStatusBadge">En ligne</span>
-        </div>
-        <div class="mt-2 text-lg sm:text-xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight truncate" id="kpiPhone">--</div>
-        <div class="mt-1 text-xs text-[#a3a9b8] truncate" id="kpiPushName">ZyBot</div>
+  <!-- Mobile Slide-Over Drawer -->
+  <div id="mobileDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 lg:hidden">
+    <aside class="w-72 max-w-[85vw] h-full bg-[#13151a] border-r border-white/[0.08] flex flex-col">
+      <div class="px-4 h-14 border-b border-white/[0.08] flex items-center justify-between">
+        <span class="font-medium text-sm text-[#eef0f5]">Navigation SuperAdmin</span>
+        <button type="button" id="mobileDrawerClose" class="px-2 py-1 text-[#a0a7b8] hover:text-[#eef0f5] text-base">✕</button>
       </div>
-
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5 min-w-0">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[#a3a9b8]">Membres Trust</span>
-        </div>
-        <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight" id="kpiTrustedCount">0</div>
-        <div class="mt-1 text-xs text-[#a3a9b8]"><span id="kpiRevokedCount">0</span> révoqués</div>
-      </div>
-
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5 min-w-0">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[#a3a9b8]">Messages programmés</span>
-        </div>
-        <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight" id="kpiScheduledCount">0</div>
-        <div class="mt-1 text-xs text-[#a3a9b8]">En file d'attente</div>
-      </div>
-
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5 min-w-0">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[#a3a9b8]">Giveaways actifs</span>
-          <span class="text-[11px] font-mono tabular-nums text-amber-400" id="kpiGwBadge">Actifs</span>
-        </div>
-        <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight" id="kpiGwCount">0</div>
-        <div class="mt-1 text-xs text-[#a3a9b8]"><span id="kpiGwParticipants">0</span> participants totaux</div>
-      </div>
-
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 sm:p-5 min-w-0">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-[#a3a9b8]">Persopings archivés</span>
-        </div>
-        <div class="mt-2 text-2xl font-medium font-mono tabular-nums text-[#eef0f5] tracking-tight" id="kpiPersoCount">0</div>
-        <div class="mt-1 text-xs text-[#a3a9b8]">Messages sauvegardés</div>
-      </div>
-
-    </div>
-
-    <!-- Navigation par Onglets (Playit.gg Style - Ligne Orange) -->
-    <div class="border-b border-white/[0.08]">
-      <nav class="flex space-x-8 overflow-x-auto custom-scroll" aria-label="SuperAdmin Tabs">
+      <nav class="flex-1 overflow-y-auto py-3 space-y-1">
         <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
-          Permissions </a>
-        <button class="playit-tab active" data-tab="tab-scheduled">
-          Messages programmés </button>
-        <button class="playit-tab" data-tab="tab-macros">
-          Macros (/r) </button>
-        <button class="playit-tab" data-tab="tab-statuses">
-          Statuts </button>
-        <button class="playit-tab" data-tab="tab-notifs">
-          Notifications & Alertes </button>
-        <button class="playit-tab" data-tab="tab-gwperso">
-          Giveaways & PersoPings </button>
-        <button class="playit-tab" data-tab="tab-antidelete">
-          Anti-Delete </button>
-        <button class="playit-tab" data-tab="tab-audit">
-          Audit Logs </button>
-        <button class="playit-tab" data-tab="tab-settings">
-          Réglages Bot </button>
+          <span>Permissions</span>
+          <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
+        </a>
+        <button class="playit-tab active" data-tab="tab-scheduled">Messages programmés</button>
+        <button class="playit-tab" data-tab="tab-macros">Macros (/r)</button>
+        <button class="playit-tab" data-tab="tab-statuses">Statuts archivés</button>
+        <button class="playit-tab" data-tab="tab-notifs">Notifications & Alertes</button>
+        <button class="playit-tab" data-tab="tab-gwperso">Giveaways & PersoPings</button>
+        <button class="playit-tab" data-tab="tab-antidelete">Anti-Delete</button>
+        <button class="playit-tab" data-tab="tab-audit">Audit Logs</button>
+        <button class="playit-tab" data-tab="tab-settings">Réglages Bot</button>
+        <div class="pt-3 mt-3 border-t border-white/[0.08]">
+          <a href="./btop" class="playit-tab" style="text-decoration:none">
+            <span>btop Raspberry Pi</span>
+            <span class="text-[11px] font-mono text-[#6b7282]">↗</span>
+          </a>
+          <a href="./" class="playit-tab" style="text-decoration:none">
+            <span>Panel Admin</span>
+            <span class="text-[11px] font-mono text-[#6b7282]">↗</span>
+          </a>
+        </div>
       </nav>
-    </div>
+    </aside>
+  </div>
 
-    <!-- ======================================================== -->
-    <!-- TAB 1 : PERMISSIONS                                      -->
-    <!-- ======================================================== -->
+  <!-- CONTENU PRINCIPAL SUPERADMIN -->
+  <main id="mainContent" class="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-5 flex-1 hidden">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- Desktop Sidebar -->
+      <aside class="hidden lg:block w-60 shrink-0 bg-[#13151a] border border-white/[0.08] sticky top-20">
+        <div class="px-3.5 py-2.5 border-b border-white/[0.08] text-[11px] font-mono text-[#6b7282]">
+          Console propriétaire
+        </div>
+        <nav class="py-2 space-y-0.5" aria-label="SuperAdmin Tabs">
+          <a href="./superadmin/permissions" class="playit-tab" style="text-decoration:none">
+            <span>Permissions</span>
+            <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
+          </a>
+          <button class="playit-tab active" data-tab="tab-scheduled">Messages programmés</button>
+          <button class="playit-tab" data-tab="tab-macros">Macros (/r)</button>
+          <button class="playit-tab" data-tab="tab-statuses">Statuts archivés</button>
+          <button class="playit-tab" data-tab="tab-notifs">Notifications & Alertes</button>
+          <button class="playit-tab" data-tab="tab-gwperso">Giveaways & PersoPings</button>
+          <button class="playit-tab" data-tab="tab-antidelete">Anti-Delete</button>
+          <button class="playit-tab" data-tab="tab-audit">Audit Logs</button>
+          <button class="playit-tab" data-tab="tab-settings">Réglages Bot</button>
+        </nav>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="flex-1 min-w-0 w-full space-y-5">
+
+        <!-- Compact KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-[#6b7282]">Statut Bot</span>
+              <span class="text-[11px] font-mono tabular-nums text-emerald-400" id="kpiStatusBadge">En ligne</span>
+            </div>
+            <div class="mt-1.5 text-base font-medium font-mono tabular-nums text-[#eef0f5] truncate" id="kpiPhone">--</div>
+            <div class="text-[11px] text-[#a0a7b8] truncate" id="kpiPushName">ZyBot</div>
+          </div>
+
+          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
+            <div class="text-[11px] text-[#6b7282]">Membres Trust</div>
+            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiTrustedCount">0</div>
+            <div class="text-[11px] text-[#a0a7b8]"><span id="kpiRevokedCount">0</span> révoqués</div>
+          </div>
+
+          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
+            <div class="text-[11px] text-[#6b7282]">Programmés</div>
+            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiScheduledCount">0</div>
+            <div class="text-[11px] text-[#a0a7b8]">En file d'attente</div>
+          </div>
+
+          <div class="bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-[#6b7282]">Giveaways</span>
+              <span class="text-[11px] font-mono text-amber-400" id="kpiGwBadge">Actifs</span>
+            </div>
+            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiGwCount">0</div>
+            <div class="text-[11px] text-[#a0a7b8]"><span id="kpiGwParticipants">0</span> participants</div>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 bg-[#13151a] border border-white/[0.08] p-3.5 min-w-0">
+            <div class="text-[11px] text-[#6b7282]">Persopings</div>
+            <div class="mt-1.5 text-xl font-medium font-mono tabular-nums text-[#eef0f5]" id="kpiPersoCount">0</div>
+            <div class="text-[11px] text-[#a0a7b8]">Notes sauvegardées</div>
+          </div>
+        </div>
+
+    <!-- TAB 1 : PERMISSIONS (legacy hidden container) -->
     <section id="tab-perms" class="tab-panel hidden space-y-6">
-      
-      <!-- Carte formulaire ajout permission -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
-        <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight mb-1">Gérer les Autorisations Membres</h3>
-        <p class="text-xs text-[#a3a9b8] mb-4">
-          Ajoutez un membre en liste blanche (<span class="font-mono tabular-nums text-[#e87b35]">/trust</span>) pour l'autoriser à exécuter les commandes du bot ou révoquez-le (<span class="font-mono tabular-nums text-rose-400">/untrust</span>).
-        </p>
-
+      <div class="bg-[#13151a] border border-white/[0.08] p-5">
         <form id="permActionForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-          <div class="sm:col-span-2">
-            <input 
-              type="text" 
-              id="permTargetInput" 
-              placeholder="Numéro WhatsApp ou LID (ex: 33612345678)" 
-              class="w-full px-3.5 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs font-mono tabular-nums outline-none"
-              required
-            >
-          </div>
+          <div class="sm:col-span-2"><input type="text" id="permTargetInput" placeholder="Numéro WhatsApp ou LID"></div>
+          <div><input type="text" id="permNameInput" placeholder="Pseudo"></div>
+          <div><select id="permRoleSelect"><option value="modo">Modérateur</option><option value="admin">Admin</option></select></div>
           <div>
-            <input 
-              type="text" 
-              id="permNameInput" 
-              placeholder="Nom ou pseudo (optionnel)" 
-              class="w-full px-3.5 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs outline-none"
-            >
-          </div>
-          <div>
-            <select
-              id="permRoleSelect"
-              class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs outline-none"
-            >
-              <option value="modo">Modérateur (modo)</option>
-              <option value="admin">Administrateur (admin)</option>
-            </select>
-          </div>
-          <div class="flex gap-2">
-            <button 
-              type="button" 
-              id="btnTrustAction" 
-              class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[#eef0f5] text-xs font-medium transition-colors"
-            >
-              + Autoriser </button>
-            <button 
-              type="button" 
-              id="btnUntrustAction" 
-              class="flex-1 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-[#eef0f5] text-xs font-medium transition-colors"
-            >
-              - Révoquer </button>
+            <button type="submit" id="btnTrustSubmit">Autoriser</button>
+            <button type="button" id="btnUntrustSubmit">Révoquer</button>
           </div>
         </form>
+        <span id="trustedTotalCount">0</span>
+        <div id="trustedUsersList"></div>
+        <div id="revokedUsersList"></div>
       </div>
-
-      <!-- 2 Tables côte à côte (Playit Style) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        <!-- Table Membres Autorisés -->
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
-          <div class="p-4 bg-[#0f1116] border-b border-white/[0.08] flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <h4 class="text-xs font-semibold  text-[#eef0f5]">Membres Autorisés (Trust)</h4>
-            </div>
-            <span class="text-xs text-[#a3a9b8] font-mono tabular-nums" id="trustedTotalCount">0 membre</span>
-          </div>
-
-          <div class="max-h-96 overflow-y-auto custom-scroll">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-[#0f1116]/80 text-[#a3a9b8] border-b border-white/[0.08] text-xs font-semibold ">
-                <tr>
-                  <th class="py-2.5 px-4">Identifiant</th>
-                  <th class="py-2.5 px-4">Nom</th>
-                  <th class="py-2.5 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody id="trustedTableBody" class="divide-y divide-white/[0.06]">
-                <tr><td colspan="3" class="py-6 text-center text-[#a3a9b8]">Chargement...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Table Membres Révoqués -->
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
-          <div class="p-4 bg-[#0f1116] border-b border-white/[0.08] flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-              <h4 class="text-xs font-semibold  text-[#eef0f5]">Membres Révoqués (Untrusted)</h4>
-            </div>
-            <span class="text-xs text-[#a3a9b8] font-mono tabular-nums" id="revokedTotalCount">0 membre</span>
-          </div>
-
-          <div class="max-h-96 overflow-y-auto custom-scroll">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-[#0f1116]/80 text-[#a3a9b8] border-b border-white/[0.08] text-xs font-semibold ">
-                <tr>
-                  <th class="py-2.5 px-4">Identifiant</th>
-                  <th class="py-2.5 px-4">Nom</th>
-                  <th class="py-2.5 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody id="revokedTableBody" class="divide-y divide-white/[0.06]">
-                <tr><td colspan="3" class="py-6 text-center text-[#a3a9b8]">Chargement...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 1.5 : MESSAGES PROGRAMMÉS (/program)                -->
-    <!-- ======================================================== -->
-    <section id="tab-scheduled" class="tab-panel space-y-6">
-      
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- COLONNE GAUCHE (5 col) : FORMULAIRE DE PROGRAMMATION -->
-        <div class="lg:col-span-5 space-y-6">
-          <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-                 Programmer un Message </h3>
-              <span class="text-[10px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">
-                MÉDIA RÉEL </span>
+    <!-- TAB 1.5 : MESSAGES PROGRAMMÉS (/program) -->
+    <section id="tab-scheduled" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div class="xl:col-span-5 bg-[#13151a] border border-white/[0.08] p-5">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-sm font-medium text-[#eef0f5]">Programmer un message</h3>
+            <span class="text-[11px] font-mono px-2 py-0.5 bg-[#e87b35]/10 text-[#e87b35] border border-[#e87b35]/30">Média réel</span>
+          </div>
+          <p class="text-xs text-[#a0a7b8] mb-4">
+            Planifiez un texte ou média (photo, vidéo, vocal, document) envoyé automatiquement à l'heure voulue.
+          </p>
+
+          <form id="scheduleMessageForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Destinataire</label>
+              <div class="grid grid-cols-3 gap-1 p-1 bg-[#0c0d10] border border-white/[0.08] mb-2 text-xs">
+                <button type="button" id="destTypeGroupBtn" class="py-1.5 px-2 font-medium text-[#eef0f5] bg-[#1a1d24] transition" onclick="setDestType('group')">Groupe</button>
+                <button type="button" id="destTypeSelfBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('self')">Moi</button>
+                <button type="button" id="destTypeCustomBtn" class="py-1.5 px-2 font-medium text-[#a0a7b8] hover:text-[#eef0f5] transition" onclick="setDestType('custom')">Numéro</button>
+              </div>
+
+              <div id="destGroupContainer">
+                <select id="scheduledGroupSelect" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none">
+                  <option value="">Sélectionner un groupe WhatsApp</option>
+                </select>
+              </div>
+              <div id="destCustomContainer" class="hidden">
+                <input type="text" id="scheduledCustomInput" placeholder="Ex: +33 6 12 34 56 78" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] font-mono outline-none">
+              </div>
+              <div id="destSelfContainer" class="hidden">
+                <div class="p-2.5 bg-[#0c0d10] border border-white/[0.08] text-xs text-[#a0a7b8]">
+                  Envoi dans votre discussion personnelle WhatsApp.
+                </div>
+              </div>
             </div>
-            <p class="text-xs text-[#a3a9b8] mb-4">
-              Planifiez un message texte ou avec média réel (photo, vidéo, audio vocal, document) qui sera envoyé automatiquement par le bot à l'heure voulue.
-            </p>
 
-            <form id="scheduleMessageForm" class="space-y-4">
-              <!-- Destinataire -->
-              <div>
-                <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5">
-                  Destinataire
-                </label>
-                <!-- Sélecteur de type de cible -->
-                <div class="grid grid-cols-3 gap-1.5 p-1 bg-[#0f1116] border border-white/[0.08] rounded-lg mb-2 text-xs">
-                  <button type="button" id="destTypeGroupBtn" class="py-1 px-2 rounded font-medium text-[#eef0f5] bg-[#1c202a] transition" onclick="setDestType('group')">
-                    Groupe </button>
-                  <button type="button" id="destTypeSelfBtn" class="py-1 px-2 rounded font-medium text-[#a3a9b8] hover:text-[#eef0f5] transition" onclick="setDestType('self')">
-                    Moi (Notes) </button>
-                  <button type="button" id="destTypeCustomBtn" class="py-1 px-2 rounded font-medium text-[#a3a9b8] hover:text-[#eef0f5] transition" onclick="setDestType('custom')">
-                    Numéro direct </button>
-                </div>
+            <div>
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Date et heure d'envoi</label>
+              <input type="datetime-local" id="scheduledDateTimeInput" required class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none font-mono tabular-nums">
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="setQuickSchedule(15)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+15m</button>
+                <button type="button" onclick="setQuickSchedule(60)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+1h</button>
+                <button type="button" onclick="setQuickSchedule(180)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">+3h</button>
+                <button type="button" onclick="setQuickScheduleTonight()" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">20h00</button>
+                <button type="button" onclick="setQuickScheduleTomorrow(9)" class="text-[11px] font-mono px-2 py-1 bg-[#1a1d24] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]">Demain 09h</button>
+              </div>
+            </div>
 
-                <!-- Input selon type -->
-                <div id="destGroupContainer">
-                  <select id="scheduledGroupSelect" class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-2 text-xs text-[#eef0f5] focus:outline-none">
-                    <option value="">-- Sélectionner un groupe WhatsApp --</option>
-                  </select>
-                </div>
-                <div id="destCustomContainer" class="hidden">
-                  <input type="text" id="scheduledCustomInput" placeholder="Ex: +33 6 12 34 56 78 ou 33612345678@s.whatsapp.net" class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-2 text-xs text-[#eef0f5] font-mono tabular-nums placeholder:text-gray-600 focus:outline-none">
-                </div>
-                <div id="destSelfContainer" class="hidden">
-                  <div class="p-2.5 bg-[#1c202a] border border-white/[0.08] rounded text-xs text-[#a3a9b8] flex items-center gap-2">
-                    <span class="text-emerald-400"></span>
-                    <span>Le message sera envoyé dans votre discussion personnelle WhatsApp (Moi / Chat avec vous-même).</span>
-                  </div>
-                </div>
+            <div>
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5 flex justify-between">
+                <span>Message / Légende</span>
+                <span id="scheduledCharCount" class="text-[11px] text-[#6b7282] font-mono tabular-nums">0 car.</span>
+              </label>
+              <textarea id="scheduledTextInput" rows="3" placeholder="Message ou légende du média" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none placeholder-[#6b7282] resize-y"></textarea>
+            </div>
+
+            <div class="border-t border-white/[0.08] pt-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-[#a0a7b8]">Média attaché</span>
+                <span class="text-[11px] text-[#6b7282]">Image, Vidéo, Audio, Doc</span>
               </div>
 
-              <!-- Date et Heure -->
-              <div>
-                <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5">
-                  Date et Heure d'envoi
-                </label>
-                <input type="datetime-local" id="scheduledDateTimeInput" required class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-2 text-xs text-[#eef0f5] focus:outline-none font-mono tabular-nums">
-                
-                <!-- Raccourcis rapides -->
-                <div class="flex flex-wrap gap-1.5 mt-2">
-                  <button type="button" onclick="setQuickSchedule(15)" class="text-[11px] px-2 py-0.5 rounded bg-[#1c202a] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition">
-                    +15m </button>
-                  <button type="button" onclick="setQuickSchedule(60)" class="text-[11px] px-2 py-0.5 rounded bg-[#1c202a] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition">
-                    +1h </button>
-                  <button type="button" onclick="setQuickSchedule(180)" class="text-[11px] px-2 py-0.5 rounded bg-[#1c202a] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition">
-                    +3h </button>
-                  <button type="button" onclick="setQuickScheduleTonight()" class="text-[11px] px-2 py-0.5 rounded bg-[#1c202a] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition">
-                    Ce soir 20h </button>
-                  <button type="button" onclick="setQuickScheduleTomorrow(9)" class="text-[11px] px-2 py-0.5 rounded bg-[#1c202a] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] transition">
-                    Demain 09h </button>
-                </div>
+              <input type="file" id="scheduledFileInput" class="hidden" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.zip,.txt">
+              <div id="scheduledDropZone" class="border border-dashed border-white/[0.16] hover:border-[#e87b35]/60 bg-[#0c0d10] p-4 text-center cursor-pointer transition-colors">
+                <div class="text-xs text-[#eef0f5] font-medium">Glisser un fichier ou <span class="text-[#e87b35] underline">parcourir</span></div>
+                <div class="text-[11px] text-[#6b7282] mt-0.5">PNG, JPG, MP4, MP3, OGG, M4A, PDF</div>
               </div>
 
-              <!-- Texte / Légende -->
-              <div>
-                <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5 flex justify-between">
-                  <span>Message / Légende</span>
-                  <span id="scheduledCharCount" class="text-[10px] text-gray-500 font-mono tabular-nums">0 car.</span>
-                </label>
-                <textarea id="scheduledTextInput" rows="3" placeholder="Écrivez le message à envoyer ou la légende qui accompagnera le média" class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-2 text-xs text-[#eef0f5] focus:outline-none placeholder:text-gray-600 resize-y"></textarea>
-              </div>
-
-              <!-- Zone Média Attaché -->
-              <div class="border-t border-white/[0.08] pt-3">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-semibold text-[#a3a9b8]  flex items-center gap-1.5">
-                     Attacher un Média </span>
-                  <span class="text-[11px] text-gray-500">Photo, Vidéo, Audio, Doc</span>
-                </div>
-
-                <!-- Input File caché + Zone de Drop -->
-                <input type="file" id="scheduledFileInput" class="hidden" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.zip,.txt">
-                
-                <div id="scheduledDropZone" class="border-2 border-dashed border-white/[0.08] hover:border-[#e87b35]/50 hover:bg-[#0f1116] rounded-lg p-4 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1.5">
-                  <div class="w-9 h-9 rounded-full bg-[#1c202a] flex items-center justify-center text-lg text-[#a3a9b8]">
-                    
-                  </div>
-                  <div class="text-xs text-[#eef0f5] font-medium">Glissez un fichier ici ou <span class="text-[#e87b35] underline">cliquez pour parcourir</span></div>
-                  <div class="text-[11px] text-[#a3a9b8]">Images (PNG, JPG), Vidéos (MP4), Audios (MP3, OGG, M4A), Documents (PDF...)</div>
-                </div>
-
-                <!-- Prévisualisation du média sélectionné -->
-                <div id="scheduledMediaPreview" class="hidden mt-3 p-3 bg-[#1c202a] border border-white/[0.08] rounded-lg">
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <!-- Image preview -->
-                      <img id="mediaPreviewImg" src="" alt="Aperçu" class="hidden w-14 h-14 object-cover rounded border border-white/[0.08] shrink-0">
-                      <!-- Video preview -->
-                      <video id="mediaPreviewVideo" src="" class="hidden w-20 h-14 object-cover rounded border border-white/[0.08] shrink-0" controls></video>
-                      <!-- Audio icon -->
-                      <div id="mediaAudioIcon" class="hidden w-12 h-12 rounded bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
-                        
-                      </div>
-                      <!-- Doc icon -->
-                      <div id="mediaDocIcon" class="hidden w-12 h-12 rounded bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-xl shrink-0">
-                        
-                      </div>
-                      <div class="min-w-0">
-                        <div id="mediaPreviewName" class="text-xs font-semibold text-[#eef0f5] truncate font-mono tabular-nums">nom_du_fichier.ext</div>
-                        <div id="mediaPreviewSize" class="text-[11px] text-[#a3a9b8] mt-0.5">0 Ko • Type</div>
-                        
-                        <!-- Option note vocale pour l'audio -->
-                        <div id="audioPttContainer" class="hidden mt-1.5 flex items-center gap-1.5">
-                          <input type="checkbox" id="mediaPttCheckbox" class="rounded bg-[#1c202a] border-white/[0.08] text-[#e87b35] focus:ring-0">
-                          <label for="mediaPttCheckbox" class="text-[11px] text-amber-300">Envoyer comme note vocale WhatsApp (PTT)</label>
-                        </div>
+              <div id="scheduledMediaPreview" class="hidden mt-3 p-3 bg-[#0c0d10] border border-white/[0.08]">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img id="mediaPreviewImg" src="" alt="Aperçu" class="hidden w-14 h-14 object-cover border border-white/[0.08] shrink-0">
+                    <video id="mediaPreviewVideo" src="" class="hidden w-20 h-14 object-cover border border-white/[0.08] shrink-0" controls></video>
+                    <div id="mediaAudioIcon" class="hidden w-10 h-10 bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xs font-mono text-amber-400 shrink-0">AUD</div>
+                    <div id="mediaDocIcon" class="hidden w-10 h-10 bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-xs font-mono text-blue-400 shrink-0">DOC</div>
+                    <div class="min-w-0">
+                      <div id="mediaPreviewName" class="text-xs font-medium text-[#eef0f5] truncate font-mono">fichier</div>
+                      <div id="mediaPreviewSize" class="text-[11px] text-[#a0a7b8] mt-0.5">0 Ko</div>
+                      <div id="audioPttContainer" class="hidden mt-1.5 flex items-center gap-1.5">
+                        <input type="checkbox" id="mediaPttCheckbox" class="bg-[#1a1d24] border-white/[0.1]">
+                        <label for="mediaPttCheckbox" class="text-[11px] text-amber-300">Note vocale PTT</label>
                       </div>
                     </div>
-                    <button type="button" onclick="clearScheduledMedia()" class="text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 transition shrink-0">
-                      ✕ Retirer </button>
                   </div>
+                  <button type="button" onclick="clearScheduledMedia()" class="text-[#e5484d] text-xs px-2 py-1 border border-[#e5484d]/30 bg-[#e5484d]/10 shrink-0">Retirer</button>
                 </div>
               </div>
-
-              <!-- Bouton d'action Soumission -->
-              <button type="submit" id="scheduleSubmitBtn" class="w-full bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-semibold text-xs py-2.5 px-4 rounded-lg  transition flex items-center justify-center gap-2">
-                 Programmer ce message </button>
-            </form>
-          </div>
-        </div>
-
-        <!-- COLONNE DROITE (7 col) : LISTE DES MESSAGES PROGRAMMÉS -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
-            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <div>
-                <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-                   File d'Attente des Messages Programmés </h3>
-                <p class="text-xs text-[#a3a9b8] mt-0.5">
-                  <span id="scheduledCountBadge" class="font-mono tabular-nums text-[#e87b35] font-semibold">0</span> message(s) en attente d'envoi automatique.
-                </p>
-              </div>
-              <button onclick="loadScheduledMessages()" class="text-xs bg-[#1c202a] hover:bg-[#252a37] text-[#eef0f5] px-3 py-1.5 rounded transition flex items-center gap-1.5">
-                 Rafraîchir </button>
             </div>
 
-            <!-- Conteneur des cartes de messages programmés -->
-            <div id="scheduledMessagesList" class="mt-4 space-y-3">
-              <div class="text-center py-12 text-[#a3a9b8] text-xs">
-                Chargement des messages programmés...
-              </div>
-            </div>
-          </div>
+            <button type="submit" id="scheduleSubmitBtn" class="w-full bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs py-2.5 px-4 transition-colors">
+              Programmer ce message
+            </button>
+          </form>
         </div>
 
+        <div class="xl:col-span-7 bg-[#13151a] border border-white/[0.08] p-5">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+            <div>
+              <h3 class="text-sm font-medium text-[#eef0f5]">File d'attente</h3>
+              <p class="text-xs text-[#a0a7b8] mt-0.5">
+                <span id="scheduledCountBadge" class="font-mono tabular-nums text-[#e87b35] font-medium">0</span> message(s) programmé(s)
+              </p>
+            </div>
+            <button onclick="loadScheduledMessages()" class="text-xs bg-[#1a1d24] border border-white/[0.08] hover:border-white/[0.2] text-[#eef0f5] px-3 py-1.5 transition-colors">
+              Actualiser
+            </button>
+          </div>
+          <div id="scheduledMessagesList" class="mt-4 space-y-3">
+            <div class="text-center py-10 text-[#6b7282] text-xs">Chargement...</div>
+          </div>
+        </div>
       </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 2 : NOTIFICATIONS & ALERTES                          -->
-    <!-- ======================================================== -->
-    <section id="tab-notifs" class="tab-panel hidden space-y-6">
-      
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-5">
+    <!-- TAB 2 : NOTIFICATIONS & ALERTES -->
+    <section id="tab-notifs" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-5">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight mb-1">Routage des Notifications vers le Hub</h3>
-          <p class="text-xs text-[#a3a9b8]">
-            Choisissez le groupe WhatsApp de destination et activez/désactivez chaque type d'alerte retransmis.
-          </p>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Routage des notifications</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Choisissez le groupe WhatsApp cible et activez chaque type d'alerte.</p>
         </div>
 
-        <!-- Sélecteur de Groupe WhatsApp (alimenté par Baileys) -->
-        <div class="p-4 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-2">
-          <label class="block text-xs font-semibold  text-[#a3a9b8]">
-            Groupe Cible pour les Notifications
-          </label>
-          <div class="flex flex-col sm:flex-row gap-3">
-            <select id="targetGroupSelect" class="flex-1 px-3.5 py-2 rounded-lg bg-[#151820] border border-white/[0.08] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
-              <option value="">Chargement des groupes WhatsApp...</option>
+        <div class="p-4 bg-[#0c0d10] border border-white/[0.08] space-y-2">
+          <label class="block text-xs font-medium text-[#a0a7b8]">Groupe cible</label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <select id="targetGroupSelect" class="flex-1 px-3 py-2 bg-[#13151a] border border-white/[0.1] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
+              <option value="">Chargement des groupes...</option>
             </select>
-            <input 
-              type="text" 
-              id="targetGroupManualInput" 
-              placeholder="Ou saisir un JID manuellement (ex: 120363...)" 
-              class="flex-1 px-3.5 py-2 rounded-lg bg-[#151820] border border-white/[0.08] text-[#eef0f5] placeholder-[#a3a9b8]/60 text-xs font-mono tabular-nums outline-none focus:border-[#e87b35]"
-            >
+            <input type="text" id="targetGroupManualInput" placeholder="Ou JID manuel (ex: 120363...)" class="flex-1 px-3 py-2 bg-[#13151a] border border-white/[0.1] text-[#eef0f5] placeholder-[#6b7282] text-xs font-mono outline-none focus:border-[#e87b35]">
           </div>
         </div>
 
-        <!-- Grille des Toggles de notifications -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm">� Alertes Mots-Clés</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Notification immédiate quand votre nom ou un mot-clé est cité.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Alertes mots-clés</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Notification quand un mot-clé est cité.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="keywordAlerts" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="keywordAlerts" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm"> Messages Supprimés (Anti-Delete)</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Transmission des messages supprimés par les membres.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Messages supprimés (Anti-Delete)</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Transmission des messages effacés.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="antiDelete" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="antiDelete" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm">✏ Messages Modifiés (Anti-Edit)</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Historique des modifications de messages (avant/après).</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Messages modifiés (Anti-Edit)</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Comparatif avant / après des éditions.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="antiEdit" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="antiEdit" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm"> Arrivées & Départs de Membres</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Alertes lors des nouveaux membres ou sorties de groupes.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Arrivées & départs</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Entrées et sorties des groupes.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="groupEvents" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="groupEvents" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm">� Changements de Pseudo</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Détection et journalisation des modifications de PushName.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Changements de pseudo</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Journalisation des changements de PushName.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="pseudoChanges" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="pseudoChanges" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm"> Récapitulatif Quotidien (23:00)</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Bilan quotidien des messages et statistiques des groupes.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Récapitulatif quotidien (23h00)</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Bilan des messages et statistiques.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="dailyRecap" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="dailyRecap" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between p-4 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between gap-3 p-4 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="font-medium text-[#eef0f5] text-xs sm:text-sm"> Alertes Anti-Raid & Liens</div>
-              <p class="text-[11px] text-[#a3a9b8] mt-0.5">Alerte lors de l'expulsion d'un spammeur de liens.</p>
+              <div class="font-medium text-[#eef0f5] text-xs sm:text-[13px]">Alertes Anti-Raid & Liens</div>
+              <p class="text-[11px] text-[#a0a7b8] mt-0.5">Alerte lors d'une expulsion anti-lien.</p>
             </div>
-            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" data-key="antiLink" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" class="notif-toggle relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" data-key="antiLink" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
-
         </div>
 
-        <div class="p-4 rounded-lg bg-[#0f1116] border border-white/[0.08] space-y-2">
-          <label for="discordWebhookInput" class="block text-xs font-medium text-[#eef0f5]">
-            Webhook Discord (alerte déconnexion > 3 min)
-          </label>
-          <input
-            type="url"
-            id="discordWebhookInput"
-            placeholder="https://discord.com/api/webhooks/..."
-            class="w-full px-3 py-2 rounded-lg bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#767d8f] text-xs font-mono outline-none"
-          >
-          <p class="text-[11px] text-[#a3a9b8]">Optionnel : reçoit une alerte Discord si WhatsApp reste hors ligne plus de 3 minutes (en plus de ntfy).</p>
+        <div class="p-4 bg-[#0c0d10] border border-white/[0.08] space-y-2">
+          <label for="discordWebhookInput" class="block text-xs font-medium text-[#eef0f5]">Webhook Discord (alerte déconnexion > 3 min)</label>
+          <input type="url" id="discordWebhookInput" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-2 bg-[#13151a] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] placeholder-[#6b7282] text-xs font-mono outline-none">
         </div>
 
-        <div class="flex justify-end pt-3">
-          <button id="btnSaveNotifications" class="px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors ">
-            Enregistrer les Préférences de Notifications </button>
+        <div class="flex justify-end">
+          <button id="btnSaveNotifications" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs transition-colors">
+            Enregistrer les notifications
+          </button>
         </div>
       </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 3 : GIVEAWAYS & PERSOPINGS                           -->
-    <!-- ======================================================== -->
-    <section id="tab-gwperso" class="tab-panel hidden space-y-6">
-      
-      <!-- Section Giveaways -->
+    <!-- TAB 3 : GIVEAWAYS & PERSOPINGS -->
+    <section id="tab-gwperso" class="tab-panel hidden space-y-5">
       <div class="space-y-4">
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight">Gestion des Giveaways (/gw)</h3>
-            <p class="text-xs text-[#a3a9b8] mt-0.5">
-              Création, suivi des tirages, participants réels par réaction emoji, arrêt anticipé et reroll.
-            </p>
+            <h3 class="text-sm font-medium text-[#eef0f5]">Giveaways (/gw)</h3>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Création, suivi des participants, tirage anticipé et reroll.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="openModal('createGwModal')" class="px-3.5 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-medium transition-colors">
-              + Créer un Giveaway </button>
-            <button id="btnRefreshGiveaways" class="px-3.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:bg-[#1c202a] text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">
-              ↻ Actualiser </button>
+            <button onclick="openModal('createGwModal')" class="px-3.5 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium transition-colors">+ Créer</button>
+            <button id="btnRefreshGiveaways" class="px-3.5 py-2 border border-white/[0.1] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
           </div>
         </div>
-
-        <div id="giveawaysContainer" class="space-y-4">
-          <div class="p-8 text-center text-[#a3a9b8]">Chargement des giveaways...</div>
+        <div id="giveawaysContainer" class="space-y-3">
+          <div class="p-8 text-center text-[#6b7282] text-xs bg-[#13151a] border border-white/[0.08]">Chargement des giveaways...</div>
         </div>
       </div>
 
-      <!-- Section PersoPings -->
-      <div class="space-y-4 pt-4 border-t border-white/[0.08]">
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-4 pt-2">
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight">PersoPings & Vues Uniques Archivées</h3>
-            <p class="text-xs text-[#a3a9b8] mt-0.5">
-              Messages et citations enregistrés via <span class="font-mono tabular-nums text-[#e87b35]">/persoping</span>.
-            </p>
+            <h3 class="text-sm font-medium text-[#eef0f5]">PersoPings & Vues Uniques</h3>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Messages archivés via <span class="font-mono text-[#e87b35]">/persoping</span>.</p>
           </div>
           <div class="flex items-center gap-2">
-            <input 
-              type="text" 
-              id="searchPersopingInput" 
-              placeholder="Filtrer les notes" 
-              class="px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]"
-            >
-            <button id="btnRefreshPersopings" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:bg-[#1c202a] text-[#a3a9b8] text-xs font-medium transition-colors">
-              ↻ </button>
+            <input type="text" id="searchPersopingInput" placeholder="Filtrer" class="flex-1 sm:w-48 px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
+            <button id="btnRefreshPersopings" class="px-3 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
           </div>
         </div>
-
         <div id="persopingsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="col-span-full p-8 text-center text-[#a3a9b8]">Chargement des persopings...</div>
+          <div class="col-span-full p-8 text-center text-[#6b7282] text-xs bg-[#13151a] border border-white/[0.08]">Chargement des persopings...</div>
         </div>
       </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 4 : ANTI-DELETE & ANTI-EDIT EXPLORER                 -->
-    <!-- ======================================================== -->
-    <section id="tab-antidelete" class="tab-panel hidden space-y-6">
-      
-      <!-- En-tête avec statistiques et actions -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- TAB 4 : ANTI-DELETE & ANTI-EDIT EXPLORER -->
+    <section id="tab-antidelete" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-            
-            <span>Explorateur Anti-Delete & Anti-Edit</span> </h3>
-          <p class="text-xs text-[#a3a9b8] mt-0.5">
-            Historique complet des messages supprimés (Revoke) et modifiés (Edit) interceptés en temps réel par ZyBot.
-          </p>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Anti-Delete & Anti-Edit</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Messages supprimés et modifiés interceptés en temps réel.</p>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="btnRefreshAntiDelete" class="px-3.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer">
-            ↻ Actualiser </button>
-          <button id="btnClearAntiDelete" class="px-3.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition-colors cursor-pointer">
-             Vider l'historique </button>
+        <div class="flex items-center gap-2">
+          <button id="btnRefreshAntiDelete" class="px-3 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
+          <button id="btnClearAntiDelete" class="px-3 py-1.5 border border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d] text-xs font-medium transition-colors">Vider</button>
         </div>
       </div>
 
-      <!-- 3 KPI Sobres Playit.gg -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-lg bg-[#151820] border border-white/[0.08]">
-          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Total Interceptés</div>
-          <div id="adKpiTotal" class="mt-1 text-2xl font-medium font-mono tabular-nums text-[#e87b35]">0</div>
-          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Enregistrés en mémoire</div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="p-3.5 bg-[#13151a] border border-white/[0.08]">
+          <div class="text-[11px] text-[#6b7282]">Total</div>
+          <div id="adKpiTotal" class="mt-1 text-xl font-medium font-mono tabular-nums text-[#e87b35]">0</div>
         </div>
-        <div class="p-3.5 rounded-lg bg-[#151820] border border-white/[0.08]">
-          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Suppressions (Revoke)</div>
-          <div id="adKpiDeleted" class="mt-1 text-2xl font-medium font-mono tabular-nums text-rose-400">0</div>
-          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Messages effacés rattrapés</div>
+        <div class="p-3.5 bg-[#13151a] border border-white/[0.08]">
+          <div class="text-[11px] text-[#6b7282]">Supprimés</div>
+          <div id="adKpiDeleted" class="mt-1 text-xl font-medium font-mono tabular-nums text-[#e5484d]">0</div>
         </div>
-        <div class="p-3.5 rounded-lg bg-[#151820] border border-white/[0.08]">
-          <div class="text-[11px] font-semibold  text-[#a3a9b8]">Modifications (Edit)</div>
-          <div id="adKpiEdited" class="mt-1 text-2xl font-medium font-mono tabular-nums text-amber-400">0</div>
-          <div class="text-[11px] text-[#a3a9b8] mt-0.5">Anciennes versions capturées</div>
+        <div class="p-3.5 bg-[#13151a] border border-white/[0.08]">
+          <div class="text-[11px] text-[#6b7282]">Modifiés</div>
+          <div id="adKpiEdited" class="mt-1 text-xl font-medium font-mono tabular-nums text-amber-400">0</div>
         </div>
       </div>
 
-      <!-- Filtres et Recherche -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 w-full sm:w-auto">
-          <button class="ad-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#e87b35] text-[#eef0f5] cursor-pointer" data-filter="all">Tous</button>
-          <button class="ad-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="deleted">Supprimés</button>
-          <button class="ad-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="edited">Modifiés</button>
+      <div class="bg-[#13151a] border border-white/[0.08] p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5">
+          <button class="ad-filter-btn px-3 py-1.5 text-xs font-medium bg-[#e87b35] text-[#eef0f5]" data-filter="all">Tous</button>
+          <button class="ad-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="deleted">Supprimés</button>
+          <button class="ad-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="edited">Modifiés</button>
         </div>
-        <div class="w-full sm:w-72">
-          <input 
-            type="text" 
-            id="adSearchInput" 
-            placeholder="Rechercher (auteur, contenu, groupe)" 
-            class="w-full px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#a3a9b8]/60 outline-none"
-          >
-        </div>
+        <input type="text" id="adSearchInput" placeholder="Rechercher" class="sm:w-64 px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
       </div>
 
-      <!-- Liste des messages interceptés -->
       <div id="adItemsContainer" class="space-y-3">
-        <div class="p-8 text-center text-[#a3a9b8] text-xs bg-[#151820] border border-white/[0.08] rounded-lg">
-          Chargement des messages interceptés...
-        </div>
+        <div class="p-8 text-center text-[#6b7282] text-xs bg-[#13151a] border border-white/[0.08]">Chargement...</div>
       </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 5 : AUDIT LOG CENTRALISÉ                             -->
-    <!-- ======================================================== -->
-    <section id="tab-audit" class="tab-panel hidden space-y-6">
-      
-      <!-- En-tête avec actions -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- TAB 5 : AUDIT LOG CENTRALISÉ -->
+    <section id="tab-audit" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-            <span>�</span>
-            <span>Journal d'Audit Centralisé</span> </h3>
-          <p class="text-xs text-[#a3a9b8] mt-0.5">
-            Historique en direct de toutes les commandes WhatsApp, actions de modération, verrouillages de groupe et sécurité.
-          </p>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Journal d'audit</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Commandes, modération, verrouillages et événements de sécurité.</p>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="btnRefreshAudit" class="px-3.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#0f1116] hover:border-[#e87b35]/50 text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors cursor-pointer">
-            ↻ Actualiser </button>
-          <button id="btnClearAudit" class="px-3.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition-colors cursor-pointer">
-             Réinitialiser </button>
+        <div class="flex items-center gap-2">
+          <button id="btnRefreshAudit" class="px-3 py-1.5 border border-white/[0.1] bg-[#1a1d24] text-[#a0a7b8] hover:text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
+          <button id="btnClearAudit" class="px-3 py-1.5 border border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d] text-xs font-medium transition-colors">Réinitialiser</button>
         </div>
       </div>
 
-      <!-- Filtres et Recherche -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-          <button class="audit-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#e87b35] text-[#eef0f5] cursor-pointer" data-filter="all">Tous</button>
-          <button class="audit-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="command">Commandes</button>
-          <button class="audit-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="moderation">Modération</button>
-          <button class="audit-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="lock">Group Lock</button>
-          <button class="audit-filter-btn px-3 py-1 rounded text-xs font-medium transition-colors bg-[#0f1116] border border-white/[0.08] text-[#a3a9b8] hover:text-[#eef0f5] cursor-pointer" data-filter="security">Sécurité</button>
+      <div class="bg-[#13151a] border border-white/[0.08] p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button class="audit-filter-btn px-3 py-1.5 text-xs font-medium bg-[#e87b35] text-[#eef0f5]" data-filter="all">Tous</button>
+          <button class="audit-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="command">Commandes</button>
+          <button class="audit-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="moderation">Modération</button>
+          <button class="audit-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="lock">Group Lock</button>
+          <button class="audit-filter-btn px-3 py-1.5 text-xs font-medium bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] hover:text-[#eef0f5]" data-filter="security">Sécurité</button>
         </div>
-        <div class="w-full sm:w-72">
-          <input 
-            type="text" 
-            id="auditSearchInput" 
-            placeholder="Filtrer (action, user, chat)" 
-            class="w-full px-3 py-1.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#a3a9b8]/60 outline-none"
-          >
-        </div>
+        <input type="text" id="auditSearchInput" placeholder="Filtrer" class="sm:w-64 px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
       </div>
 
-      <!-- Tableau des logs -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg overflow-hidden ">
+      <div class="bg-[#13151a] border border-white/[0.08] overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full min-w-[680px] text-left text-xs border-collapse">
             <thead>
-              <tr class="bg-[#0f1116] border-b border-white/[0.08] text-[11px] font-semibold  text-[#a3a9b8]">
+              <tr class="bg-[#0c0d10] border-b border-white/[0.08] text-[11px] font-medium text-[#6b7282]">
                 <th class="p-3">Horodatage</th>
                 <th class="p-3">Type</th>
                 <th class="p-3">Action</th>
@@ -793,443 +598,313 @@
               </tr>
             </thead>
             <tbody id="auditTableBody" class="divide-y divide-white/[0.06]">
-              <tr>
-                <td colspan="7" class="p-8 text-center text-[#a3a9b8]">Chargement du journal d'audit...</td>
-              </tr>
+              <tr><td colspan="7" class="p-8 text-center text-[#6b7282]">Chargement...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 5.5 : MACROS / RÉPONSES RAPIDES (/r)                 -->
-    <!-- ======================================================== -->
-    <section id="tab-macros" class="tab-panel hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Formulaire Création/Édition Macro -->
-        <div class="lg:col-span-5 bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight mb-1 flex items-center gap-2">
-             Créer / Modifier une Macro </h3>
-          <p class="text-xs text-[#a3a9b8] mb-4">
-            Créez un modèle de réponse rapide appelable dans WhatsApp via <span class="font-mono tabular-nums text-[#e87b35]">/r &lt;nom&gt;</span>.
-          </p>
+    <!-- TAB 5.5 : MACROS / RÉPONSES RAPIDES (/r) -->
+    <section id="tab-macros" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div class="xl:col-span-5 bg-[#13151a] border border-white/[0.08] p-5">
+          <h3 class="text-sm font-medium text-[#eef0f5] mb-1">Créer / Modifier une macro</h3>
+          <p class="text-xs text-[#a0a7b8] mb-4">Réponse rapide appelable via <span class="font-mono text-[#e87b35]">/r &lt;nom&gt;</span>.</p>
 
           <form id="macroForm" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5">
-                Nom du raccourci (sans espace)
-              </label>
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Nom du raccourci</label>
               <div class="flex items-center">
-                <span class="px-2.5 py-2 bg-[#0f1116] border border-r-0 border-white/[0.08] rounded-l-md text-xs font-mono tabular-nums text-[#e87b35]">/r</span>
-                <input type="text" id="macroNameInput" required placeholder="regles" pattern="[a-zA-Z0-9_-]+" class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-r-md px-3 py-2 text-xs text-[#eef0f5] font-mono tabular-nums focus:outline-none">
+                <span class="px-2.5 py-2 bg-[#0c0d10] border border-r-0 border-white/[0.1] text-xs font-mono text-[#e87b35]">/r</span>
+                <input type="text" id="macroNameInput" required placeholder="regles" pattern="[a-zA-Z0-9_-]+" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] font-mono outline-none">
               </div>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5">
-                Texte / Légende
-              </label>
-              <textarea id="macroTextInput" rows="4" placeholder="Tapez le contenu de la réponse rapide" class="w-full bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-2 text-xs text-[#eef0f5] focus:outline-none resize-y"></textarea>
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Texte / Légende</label>
+              <textarea id="macroTextInput" rows="4" placeholder="Contenu de la réponse rapide" class="w-full bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-2 text-xs text-[#eef0f5] outline-none resize-y"></textarea>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-[#a3a9b8]  mb-1.5">
-                Média optionnel (Image, Vidéo, Doc)
-              </label>
-              <input type="file" id="macroFileInput" accept="image/*,video/*,application/pdf,.doc,.docx" class="w-full text-xs text-[#a3a9b8] file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#1c202a] file:text-[#eef0f5] hover:file:bg-[#2a4468] cursor-pointer">
-              <div id="macroFilePreview" class="hidden mt-2 text-[11px] text-emerald-400 font-mono tabular-nums flex items-center justify-between bg-[#1c202a] px-2.5 py-1.5 rounded border border-white/[0.08]">
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1.5">Média optionnel</label>
+              <input type="file" id="macroFileInput" accept="image/*,video/*,application/pdf,.doc,.docx" class="w-full text-xs text-[#a0a7b8] file:mr-3 file:py-1.5 file:px-3 file:border-0 file:text-xs file:font-medium file:bg-[#1a1d24] file:text-[#eef0f5] cursor-pointer">
+              <div id="macroFilePreview" class="hidden mt-2 text-[11px] text-emerald-400 font-mono flex items-center justify-between bg-[#0c0d10] px-2.5 py-1.5 border border-white/[0.08]">
                 <span id="macroFileName" class="truncate"></span>
-                <button type="button" onclick="clearMacroMedia()" class="text-rose-400 hover:text-rose-300 ml-2">✕</button>
+                <button type="button" onclick="clearMacroMedia()" class="text-[#e5484d] ml-2">✕</button>
               </div>
             </div>
 
-            <button type="submit" class="w-full bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-semibold text-xs py-2.5 px-4 rounded-lg  transition">
-              � Enregistrer la Macro </button>
+            <button type="submit" class="w-full bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs py-2.5 px-4 transition-colors">
+              Enregistrer la macro
+            </button>
           </form>
         </div>
 
-        <!-- Liste des Macros -->
-        <div class="lg:col-span-7 bg-[#151820] border border-white/[0.08] rounded-lg p-5 ">
+        <div class="xl:col-span-7 bg-[#13151a] border border-white/[0.08] p-5">
           <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
             <div>
-              <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight">Macros Enregistrées (<span id="macroCountBadge" class="font-mono tabular-nums text-[#e87b35]">0</span>)</h3>
-              <p class="text-xs text-[#a3a9b8] mt-0.5">Cliquez sur un badge pour l'éditer ou supprimez-le.</p>
+              <h3 class="text-sm font-medium text-[#eef0f5]">Macros enregistrées (<span id="macroCountBadge" class="font-mono text-[#e87b35]">0</span>)</h3>
+              <p class="text-xs text-[#a0a7b8] mt-0.5">Cliquez pour éditer ou supprimer.</p>
             </div>
-            <button onclick="loadMacros()" class="text-xs bg-[#1c202a] hover:bg-[#252a37] text-[#eef0f5] px-3 py-1.5 rounded transition">
-               Rafraîchir </button>
+            <button onclick="loadMacros()" class="text-xs bg-[#1a1d24] border border-white/[0.08] text-[#eef0f5] px-3 py-1.5">Actualiser</button>
           </div>
-
           <div id="macrosListContainer" class="mt-4 space-y-3">
-            <div class="text-center py-8 text-xs text-[#a3a9b8]">Chargement des macros...</div>
+            <div class="text-center py-8 text-xs text-[#6b7282]">Chargement...</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 5.6 : STATUTS WHATSAPP ARCHIVÉS                      -->
-    <!-- ======================================================== -->
+    <!-- TAB 5.6 : STATUTS WHATSAPP ARCHIVÉS -->
     <section id="tab-statuses" class="tab-panel hidden space-y-5">
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-             Statuts WhatsApp Archivés (24h) </h3>
-          <p class="text-xs text-[#a3a9b8] mt-0.5">
-            Prévisualisez et téléchargez les photos, vidéos et audios postés en statut par vos contacts (<span id="statusesCountBadge" class="font-mono tabular-nums text-[#e87b35] font-semibold">0</span> archivés).
+          <h3 class="text-sm font-medium text-[#eef0f5]">Statuts WhatsApp archivés (24h)</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">
+            <span id="statusesCountBadge" class="font-mono tabular-nums text-[#e87b35] font-medium">0</span> statut(s) archivé(s)
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <input type="text" id="statusesSearchInput" placeholder="Filtrer par pseudo ou numéro" class="bg-[#1c202a] border border-white/[0.08] focus:border-[#e87b35] rounded-lg px-3 py-1.5 text-xs text-[#eef0f5] placeholder-[#a3a9b8]/60 focus:outline-none">
-          <button type="button" onclick="loadStatuses()" class="px-3 py-1.5 rounded bg-[#1c202a] hover:bg-[#252a37] text-[#eef0f5] text-xs font-medium transition cursor-pointer shrink-0">
-             Rafraîchir </button>
+          <input type="text" id="statusesSearchInput" placeholder="Filtrer par pseudo ou numéro" class="flex-1 sm:w-56 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] px-3 py-1.5 text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
+          <button type="button" onclick="loadStatuses()" class="px-3 py-1.5 bg-[#1a1d24] border border-white/[0.08] text-[#eef0f5] text-xs font-medium shrink-0">Actualiser</button>
         </div>
       </div>
 
       <div id="statusesGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="col-span-full p-8 text-center text-xs text-[#a3a9b8] bg-[#151820] border border-white/[0.08] rounded-lg">
-          Chargement des statuts archivés...
-        </div>
+        <div class="col-span-full p-8 text-center text-xs text-[#6b7282] bg-[#13151a] border border-white/[0.08]">Chargement...</div>
       </div>
     </section>
 
-    <!-- ======================================================== -->
-    <!-- TAB 6 : RÉGLAGES BOT                                     -->
-    <!-- ======================================================== -->
-    <section id="tab-settings" class="tab-panel hidden space-y-6">
-      
-      <!-- Export & Import Complet (Migration d'hébergeur) -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
+    <!-- TAB 6 : RÉGLAGES BOT -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-               Export & Import Complet (Migration d'hébergeur) </h3>
-            <p class="text-xs text-[#a3a9b8] mt-0.5">
-              Exportez toutes les données du bot (<span class="font-mono tabular-nums">config</span>, <span class="font-mono tabular-nums">tops</span>, <span class="font-mono tabular-nums">historique messages</span>, <span class="font-mono tabular-nums">warns</span>, <span class="font-mono tabular-nums">macros</span>, <span class="font-mono tabular-nums">médias</span>...) en un fichier <span class="font-mono tabular-nums">.zip</span> pour les réimporter sur un nouvel hébergeur.
-            </p>
+            <h3 class="text-sm font-medium text-[#eef0f5]">Sauvegarde & Migration (.zip)</h3>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Exportez ou restaurez toutes les bases et médias du bot.</p>
           </div>
-          <a href="./api/superadmin/backups/download" class="px-4 py-2 rounded bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-semibold transition inline-flex items-center gap-2 shrink-0 self-start sm:self-auto">
-             Exporter tout (.zip)
+          <a href="./api/superadmin/backups/download" class="px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium inline-flex items-center justify-center shrink-0">
+            Exporter tout (.zip)
           </a>
         </div>
 
         <div class="border-t border-white/[0.08] pt-4">
-          <label class="block text-xs font-semibold text-[#a3a9b8]  mb-2">
-            Importer / Restaurer une archive (.zip)
-          </label>
+          <label class="block text-xs font-medium text-[#a0a7b8] mb-2">Restaurer une archive (.zip)</label>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <input type="file" id="backupImportFileInput" accept=".zip,application/zip" class="flex-1 text-xs text-[#a3a9b8] bg-[#1c202a] border border-white/[0.08] rounded-lg p-2 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#1c202a] file:text-[#eef0f5] hover:file:bg-[#2a4468] cursor-pointer">
-            <button type="button" id="backupImportBtn" onclick="importBackupZip()" class="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-[#eef0f5] text-xs font-semibold transition shrink-0 cursor-pointer">
-               Importer l'archive </button>
+            <input type="file" id="backupImportFileInput" accept=".zip,application/zip" class="flex-1 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.1] p-2 file:mr-3 file:py-1 file:px-3 file:border-0 file:text-xs file:font-medium file:bg-[#1a1d24] file:text-[#eef0f5] cursor-pointer">
+            <button type="button" id="backupImportBtn" onclick="importBackupZip()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-[#eef0f5] text-xs font-medium shrink-0">
+              Importer l'archive
+            </button>
           </div>
-          <p class="text-[11px] text-amber-300/90 mt-2">
-             L'importation remplace les fichiers actuels par ceux de l'archive et redémarre automatiquement ZyBot pour appliquer les données.
-          </p>
-          <div id="backupImportResult" class="hidden mt-3 p-3 rounded bg-[#1c202a] border border-emerald-500/30 text-xs text-emerald-300"></div>
+          <div id="backupImportResult" class="hidden mt-3 p-3 bg-[#0c0d10] border border-emerald-500/30 text-xs text-emerald-300"></div>
         </div>
       </div>
 
-      <!-- Anti-Raid & Protection Anti-Lien -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight mb-1">Configuration Anti-Raid & Anti-Lien</h3>
-          <p class="text-xs text-[#a3a9b8]">
-            Empêche les nouveaux membres d'envoyer des liens durant leur période d'arrivée sous peine de ban.
-          </p>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Anti-Raid & Anti-Lien</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Empêche les nouveaux membres d'envoyer des liens durant leur probation.</p>
         </div>
 
         <form id="antiRaidConfigForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="flex items-center justify-between p-3.5 rounded-lg bg-[#0f1116] border border-white/[0.08]">
+          <div class="flex items-center justify-between p-3.5 bg-[#0c0d10] border border-white/[0.08]">
             <div>
-              <div class="text-xs font-medium text-[#eef0f5]">Module Activé</div>
-              <div class="text-[10px] text-[#a3a9b8]">Filtrage strict des liens</div>
+              <div class="text-xs font-medium text-[#eef0f5]">Module activé</div>
+              <div class="text-[11px] text-[#6b7282]">Filtrage strict des liens</div>
             </div>
-            <button type="button" id="antiRaidEnabledToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" id="antiRaidEnabledToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Période probatoire (minutes)</label>
-            <input 
-              type="number" 
-              id="antiRaidProbationInput" 
-              min="1" 
-              max="1440" 
-              value="10" 
-              class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none"
-            >
+            <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Probation (minutes)</label>
+            <input type="number" id="antiRaidProbationInput" min="1" max="1440" value="10" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
           </div>
 
           <div>
-            <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Avertissements max avant ban</label>
-            <input 
-              type="number" 
-              id="antiRaidMaxWarningsInput" 
-              min="1" 
-              max="20" 
-              value="5" 
-              class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none"
-            >
+            <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Avertissements max</label>
+            <input type="number" id="antiRaidMaxWarningsInput" min="1" max="20" value="5" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
           </div>
 
           <div class="sm:col-span-3 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-medium transition-colors ">
-              Enregistrer les Paramètres Anti-Raid </button>
+            <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium">
+              Enregistrer Anti-Raid
+            </button>
           </div>
         </form>
 
-        <!-- Tableau des membres sous probation -->
         <div class="pt-3 border-t border-white/[0.08]">
-          <div class="text-xs font-semibold  text-[#a3a9b8] mb-2">Membres Actuellement Sous Surveillance Probatoire :</div>
-          <div class="overflow-x-auto rounded border border-white/[0.08]">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-[#0f1116] text-[#a3a9b8] border-b border-white/[0.08] text-xs font-semibold ">
+          <div class="text-xs font-medium text-[#a0a7b8] mb-2">Membres sous probation</div>
+          <div class="overflow-x-auto border border-white/[0.08]">
+            <table class="w-full min-w-[520px] text-left text-xs">
+              <thead class="bg-[#0c0d10] text-[#6b7282] border-b border-white/[0.08] text-[11px] font-medium">
                 <tr>
-                  <th class="py-2.5 px-4">Membre</th>
-                  <th class="py-2.5 px-4">Groupe</th>
-                  <th class="py-2.5 px-4">Arrivée</th>
-                  <th class="py-2.5 px-4">Liens tentés</th>
-                  <th class="py-2.5 px-4 text-right">Action</th>
+                  <th class="py-2.5 px-3">Membre</th>
+                  <th class="py-2.5 px-3">Groupe</th>
+                  <th class="py-2.5 px-3">Arrivée</th>
+                  <th class="py-2.5 px-3">Liens</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody id="antiRaidMembersTableBody" class="divide-y divide-white/[0.06] bg-[#151820]">
-                <tr><td colspan="5" class="py-6 text-center text-[#a3a9b8]">Aucun membre sous probation active.</td></tr>
+              <tbody id="antiRaidMembersTableBody" class="divide-y divide-white/[0.06]">
+                <tr><td colspan="5" class="py-6 text-center text-[#6b7282]">Aucun membre sous probation.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- Mots-clés surveillés -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
         <div>
-          <h3 class="text-sm font-medium text-[#eef0f5] tracking-tight mb-1">Mots-Clés Surveillés (Alerte Immédiate)</h3>
-          <p class="text-xs text-[#a3a9b8]">
-            Le bot transmet une notification prioritaire dès que l'un de ces mots est cité.
-          </p>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Mots-clés surveillés</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Notification prioritaire dès qu'un de ces mots est cité.</p>
         </div>
-
-        <div class="flex flex-wrap gap-2" id="watchedWordsContainer">
-          <!-- Badges des mots -->
-        </div>
-
-        <form id="addWordForm" class="flex gap-2 max-w-md pt-2">
-          <input 
-            type="text" 
-            id="newWordInput" 
-            placeholder="Nouveau mot à surveiller" 
-            class="flex-1 px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs outline-none"
-            required
-          >
-          <button type="submit" class="px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] text-xs font-medium transition-colors">
-            + Ajouter </button>
+        <div class="flex flex-wrap gap-2" id="watchedWordsContainer"></div>
+        <form id="addWordForm" class="flex flex-col sm:flex-row gap-2 max-w-md">
+          <input type="text" id="newWordInput" placeholder="Nouveau mot" class="flex-1 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs outline-none" required>
+          <button type="submit" class="px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] text-xs font-medium">+ Ajouter</button>
         </form>
       </div>
 
-      <!-- Furtivité & Mode DND -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        <!-- Furtivité (Stealth typing) -->
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
-          <div class="flex items-center justify-between">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
             <div>
-              <h4 class="text-sm font-medium text-[#eef0f5] tracking-tight">Furtivité & Frappe Humaine</h4>
-              <p class="text-[11px] text-[#a3a9b8]">Simule la présence et la saisie naturelle.</p>
+              <h4 class="text-sm font-medium text-[#eef0f5]">Furtivité & frappe</h4>
+              <p class="text-[11px] text-[#a0a7b8]">Simule la saisie naturelle.</p>
             </div>
-            <button type="button" id="stealthToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" id="stealthToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Typing Min (ms)</label>
-              <input type="number" id="stealthMinInput" value="1500" step="100" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Min (ms)</label>
+              <input type="number" id="stealthMinInput" value="1500" step="100" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
             </div>
             <div>
-              <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Typing Max (ms)</label>
-              <input type="number" id="stealthMaxInput" value="3500" step="100" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Max (ms)</label>
+              <input type="number" id="stealthMaxInput" value="3500" step="100" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
             </div>
           </div>
         </div>
 
-        <!-- DND (Ne Pas Déranger) -->
-        <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
-          <div class="flex items-center justify-between">
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
             <div>
-              <h4 class="text-sm font-medium text-[#eef0f5] tracking-tight">Mode Nuit (DND)</h4>
-              <p class="text-[11px] text-[#a3a9b8]">Désactive les notifications durant ces heures.</p>
+              <h4 class="text-sm font-medium text-[#eef0f5]">Mode nuit (DND)</h4>
+              <p class="text-[11px] text-[#a0a7b8]">Coupe les alertes durant cette plage.</p>
             </div>
-            <button type="button" id="dndToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-[#e87b35]" aria-checked="true">
-              <span class="switch-dot inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span> </button>
+            <button type="button" id="dndToggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer border-2 border-transparent transition-colors bg-[#e87b35]" aria-checked="true">
+              <span class="switch-dot inline-block h-5 w-5 transform bg-white translate-x-5"></span>
+            </button>
           </div>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Début (ex: 23:00)</label>
-              <input type="text" id="dndStartInput" value="23:00" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Début</label>
+              <input type="text" id="dndStartInput" value="23:00" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
             </div>
             <div>
-              <label class="block text-xs font-semibold  text-[#a3a9b8] mb-1">Fin (ex: 06:00)</label>
-              <input type="text" id="dndEndInput" value="06:00" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
+              <label class="block text-xs font-medium text-[#a0a7b8] mb-1">Fin</label>
+              <input type="text" id="dndEndInput" value="06:00" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs font-mono tabular-nums outline-none">
             </div>
           </div>
         </div>
-
       </div>
 
-      <!-- Sécurité & Mots de Passe WebGUI (.env) -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  space-y-4">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
         <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div>
-            <h4 class="text-sm font-medium text-[#eef0f5] tracking-tight flex items-center gap-2">
-              <span>�</span>
-              <span>Sécurité & Mots de Passe WebGUI</span>
-            </h4>
-            <p class="text-xs text-[#a3a9b8] mt-0.5">
-              Ces mots de passe sont enregistrés localement dans votre fichier <code class="font-mono tabular-nums text-amber-400 bg-[#0f1116] px-1.5 py-0.5 rounded border border-white/[0.08]">.env</code> (hors de GitHub).
-            </p>
+            <h4 class="text-sm font-medium text-[#eef0f5]">Sécurité, mots de passe & IA (.env)</h4>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Stockés localement dans <code class="font-mono text-amber-400">.env</code>.</p>
           </div>
-          <span class="px-2 py-0.5 rounded text-[10px] font-mono tabular-nums font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            PROTÉGÉ .ENV </span>
+          <span class="px-2 py-0.5 text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">.env</span>
         </div>
 
         <form id="passwordsConfigForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="space-y-1.5">
-            <label class="block text-xs font-semibold  text-[#a3a9b8]">
-              Mot de passe Admin Standard (/admin)
-            </label>
-            <input 
-              type="text" 
-              id="adminPasswordInput" 
-              placeholder="Ex: Nexoria2026" 
-              class="w-full px-3.5 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none transition-colors"
-              required
-            >
-            <p class="text-[11px] text-[#a3a9b8]">Donne accès au tableau de bord des warns et activité groupes.</p>
+            <label class="block text-xs font-medium text-[#a0a7b8]">Mot de passe Admin (/admin)</label>
+            <input type="text" id="adminPasswordInput" required class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono outline-none">
           </div>
 
           <div class="space-y-1.5">
-            <label class="block text-xs font-semibold  text-[#a3a9b8]">
-              Mot de passe SuperAdmin (/superadmin)
-            </label>
-            <input 
-              type="text" 
-              id="superadminPasswordInput" 
-              placeholder="Ex: Jevaisencore-2020" 
-              class="w-full px-3.5 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none transition-colors"
-              required
-            >
-            <p class="text-[11px] text-[#a3a9b8]">Donne un accès exclusif à cette console de gestion complète.</p>
+            <label class="block text-xs font-medium text-[#a0a7b8]">Mot de passe SuperAdmin (/superadmin)</label>
+            <input type="text" id="superadminPasswordInput" required class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono outline-none">
           </div>
 
           <div class="md:col-span-2 space-y-1.5">
-            <label class="block text-xs font-semibold  text-[#a3a9b8]">
-              Clé API Google Gemini (IA /ask & /resume)
-            </label>
-            <input 
-              type="password" 
-              id="geminiApiKeyInput" 
-              placeholder="Ex: AIzaSy" 
-              class="w-full px-3.5 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none transition-colors"
-            >
-            <p class="text-[11px] text-[#a3a9b8]">Sauvegardée dans <code class="font-mono tabular-nums text-amber-400">.env</code> (hors de GitHub). Utilisée par <code class="font-mono tabular-nums text-[#e87b35]">/ask</code> et <code class="font-mono tabular-nums text-[#e87b35]">/resume</code>.</p>
+            <label class="block text-xs font-medium text-[#a0a7b8]">Clé API Google Gemini</label>
+            <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono outline-none">
           </div>
 
           <div class="md:col-span-2 space-y-1.5">
             <div class="flex items-center justify-between">
-              <label class="block text-xs font-semibold  text-[#a3a9b8]">
-                Modèle d'Intelligence Artificielle (/ask & /resume)
-              </label>
-              <button 
-                type="button" 
-                id="btnRefreshAiModels" 
-                class="text-[11px] text-[#e87b35] hover:text-[#d46a27] transition-colors cursor-pointer flex items-center gap-1 font-medium"
-              >
-                <span>↻</span>
-                <span>Détecter les modèles compatibles</span> </button>
+              <label class="block text-xs font-medium text-[#a0a7b8]">Modèle IA (/ask & /resume)</label>
+              <button type="button" id="btnRefreshAiModels" class="text-[11px] text-[#e87b35] hover:underline font-medium">Détecter les modèles</button>
             </div>
-            <select 
-              id="aiModelSelect" 
-              class="w-full px-3.5 py-2.5 rounded-lg bg-[#0f1116] border border-white/[0.08] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono tabular-nums outline-none transition-colors"
-            >
-              <option value="auto"> Automatique (Auto-sélection intelligente)</option>
-              <option value="gemma-4-31b-it">🧠 Gemma 4 31B (gemma-4-31b-it - Open Weights)</option>
-              <option value="gemini-3.5-flash"> Gemini 3.5 Flash (Ultra-rapide & Récent)</option>
-              <option value="gemini-3.1-flash-lite"> Gemini 3.1 Flash Lite (Économique & Léger)</option>
-              <option value="gemini-4-hydrogen">� Gemini 4 Hydrogen (Frontier équilibré)</option>
-              <option value="gemini-flash-latest">� Gemini Flash Latest</option>
-              <option value="gemini-3.8-flash"> Gemini 3.8 Flash</option>
-              <option value="gemini-pro-latest"> Gemini Pro Latest (Raisonnement avancé)</option>
+            <select id="aiModelSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono outline-none">
+              <option value="auto">Automatique (bascule intelligente)</option>
+              <option value="gemma-4-31b-it">Gemma 4 31B (gemma-4-31b-it)</option>
+              <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+              <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
+              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
+              <option value="gemini-flash-latest">Gemini Flash Latest</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+              <option value="gemini-pro-latest">Gemini Pro Latest</option>
             </select>
-            <p class="text-[11px] text-[#a3a9b8]">
-              Modèle actif : <span id="currentModelBadge" class="font-mono tabular-nums text-emerald-400 font-semibold">auto</span>.
-              Si le modèle sélectionné subit un quota ou une panne, le bot bascule automatiquement sur un modèle de secours.
-            </p>
+            <p class="text-[11px] text-[#a0a7b8]">Modèle actif : <span id="currentModelBadge" class="font-mono text-emerald-400">auto</span></p>
           </div>
 
-          <div class="md:col-span-2 flex justify-end pt-2">
-            <button 
-              type="submit" 
-              id="btnSavePasswords" 
-              class="px-4 py-2 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors  flex items-center gap-2 cursor-pointer"
-            >
-              <span>Enregistrer dans .env</span>
-              <span>�</span> </button>
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" id="btnSavePasswords" class="w-full sm:w-auto px-4 py-2 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs transition-colors">
+              Enregistrer dans .env
+            </button>
           </div>
         </form>
       </div>
 
-      <!-- Actions Système (Redémarrage PM2 & Session QR) -->
-      <div class="bg-[#151820] border border-white/[0.08] rounded-lg p-5  flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h4 class="text-sm font-medium text-[#eef0f5] tracking-tight">Opérations Système</h4>
-          <p class="text-xs text-[#a3a9b8] mt-0.5">Relancer le processus PM2 ou générer un nouveau QR de session.</p>
+          <h4 class="text-sm font-medium text-[#eef0f5]">Opérations système</h4>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Relancer le processus PM2 ou régénérer le QR de session.</p>
         </div>
-        <div class="flex gap-2.5">
-          <button id="btnRestartBot" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-[#eef0f5] text-xs font-medium transition-colors ">
-             Redémarrer PM2 </button>
-          <button id="btnReauthSession" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-[#eef0f5] text-xs font-medium transition-colors ">
-             Réinitialiser Session QR </button>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button id="btnRestartBot" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-[#eef0f5] text-xs font-medium">Redémarrer PM2</button>
+          <button id="btnReauthSession" class="px-4 py-2 bg-[#e5484d] hover:bg-rose-600 text-[#eef0f5] text-xs font-medium">Réinitialiser QR</button>
         </div>
       </div>
-
     </section>
 
+      </div>
+    </div>
   </main>
 
-  <!-- ======================================================== -->
-  <!-- MODALE : CRÉATION DE GIVEAWAY SUPERADMIN                  -->
-  <!-- ======================================================== -->
-  <div id="createGwModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 ">
-    <div class="w-full max-w-md bg-[#151820] border border-white/[0.08] rounded-lg p-6 space-y-4 ">
+  <!-- MODALE : CRÉATION DE GIVEAWAY SUPERADMIN -->
+  <div id="createGwModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75">
+    <div class="w-full max-w-md bg-[#13151a] border border-white/[0.08] p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-        <span class="font-medium text-sm text-[#eef0f5] tracking-tight">+ Lancer un Giveaway</span>
-        <button onclick="closeModal('createGwModal')" class="text-[#a3a9b8] hover:text-[#eef0f5] text-lg">✕</button>
+        <span class="font-medium text-sm text-[#eef0f5]">Lancer un Giveaway</span>
+        <button onclick="closeModal('createGwModal')" class="text-[#a0a7b8] hover:text-[#eef0f5] text-base">✕</button>
       </div>
 
       <form id="createGwForm" class="space-y-3">
         <div class="space-y-1">
-          <label class="block text-xs font-semibold  text-[#a3a9b8]">Groupe WhatsApp Cible</label>
-          <select id="gwGroupSelect" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]" required>
-            <option value="">Sélectionner un groupe...</option>
+          <label class="block text-xs font-medium text-[#a0a7b8]">Groupe cible</label>
+          <select id="gwGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]" required>
+            <option value="">Sélectionner un groupe</option>
           </select>
         </div>
 
         <div class="space-y-1">
-          <label class="block text-xs font-semibold  text-[#a3a9b8]">Lot à Gagner</label>
-          <input 
-            type="text" 
-            id="gwPrizeInput" 
-            placeholder="Ex: Discord Nitro 1 mois, Cape Minecraft" 
-            required
-            class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] text-xs"
-          >
+          <label class="block text-xs font-medium text-[#a0a7b8]">Lot à gagner</label>
+          <input type="text" id="gwPrizeInput" placeholder="Ex: Discord Nitro 1 mois" required class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] focus:outline-none focus:border-[#e87b35] text-xs">
         </div>
 
         <div class="space-y-1">
-          <label class="block text-xs font-semibold  text-[#a3a9b8]">Durée</label>
-          <select id="gwDurationSelect" class="w-full px-3 py-2 rounded-lg bg-[#0f1116] border border-white/[0.08] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
+          <label class="block text-xs font-medium text-[#a0a7b8]">Durée</label>
+          <select id="gwDurationSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] text-xs outline-none focus:border-[#e87b35]">
             <option value="3600000">1 heure</option>
             <option value="7200000">2 heures</option>
             <option value="43200000">12 heures</option>
@@ -1240,17 +915,15 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
-          <button type="button" onclick="closeModal('createGwModal')" class="px-3 py-1.5 rounded-lg border border-white/[0.08] hover:bg-[#1c202a] text-[#a3a9b8] text-xs font-medium transition-colors">
-            Annuler </button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors ">
-            Lancer le Giveaway </button>
+          <button type="button" onclick="closeModal('createGwModal')" class="px-3 py-1.5 border border-white/[0.1] hover:bg-[#1a1d24] text-[#a0a7b8] text-xs font-medium">Annuler</button>
+          <button type="submit" class="px-4 py-1.5 bg-[#eef0f5] hover:bg-white text-[#0c0d10] font-medium text-xs">Lancer</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- TOAST NOTIFICATION INTÉGRÉ -->
-  <div id="toastNotification" class="hidden fixed top-5 right-5 z-[80] px-4 py-2.5 rounded-lg border font-sans text-xs font-medium transition-colors duration-150 "></div>
+  <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-[80] px-4 py-2.5 border font-sans text-xs font-medium"></div>
 
   <!-- ======================================================== -->
   <!-- SCRIPT CLIENT JAVASCRIPT DU SUPERADMIN                   -->
@@ -1314,23 +987,58 @@
       window.location.href = `${BASE_PATH || '/'}`;
     });
 
-    // 2. Navigation des onglets (Playit Style)
+    // 2. Navigation des onglets (Sidebar Desktop + Drawer Mobile + Select Mobile)
+    function activateSuperTab(targetId) {
+      if (!targetId) return;
+      if (targetId === '__permissions__') {
+        window.location.href = `${BASE_PATH}/superadmin/permissions`;
+        return;
+      }
+      if (targetId === '__btop__') {
+        window.location.href = `${BASE_PATH}/btop`;
+        return;
+      }
+
+      document.querySelectorAll('.playit-tab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === targetId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(targetId)?.classList.remove('hidden');
+
+      const mobileSelect = document.getElementById('mobileTabSelect');
+      if (mobileSelect && mobileSelect.value !== targetId) {
+        mobileSelect.value = targetId;
+      }
+      document.getElementById('mobileDrawerBackdrop')?.classList.add('hidden');
+
+      if (targetId === 'tab-scheduled') loadScheduledMessages();
+      if (targetId === 'tab-macros') loadMacros();
+      if (targetId === 'tab-statuses') loadStatuses();
+      if (targetId === 'tab-antidelete') loadAntiDeleteHistory();
+      if (targetId === 'tab-audit') loadAuditLogs();
+    }
+
     document.querySelectorAll('.playit-tab').forEach(tabBtn => {
       tabBtn.addEventListener('click', () => {
         const targetId = tabBtn.getAttribute('data-tab');
         if (!targetId) return;
-        document.querySelectorAll('.playit-tab').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-
-        tabBtn.classList.add('active');
-        document.getElementById(targetId)?.classList.remove('hidden');
-
-        if (targetId === 'tab-scheduled') loadScheduledMessages();
-        if (targetId === 'tab-macros') loadMacros();
-        if (targetId === 'tab-statuses') loadStatuses();
-        if (targetId === 'tab-antidelete') loadAntiDeleteHistory();
-        if (targetId === 'tab-audit') loadAuditLogs();
+        activateSuperTab(targetId);
       });
+    });
+
+    document.getElementById('mobileTabSelect')?.addEventListener('change', (e) => {
+      activateSuperTab(e.target.value);
+    });
+
+    const drawerBackdrop = document.getElementById('mobileDrawerBackdrop');
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+      drawerBackdrop?.classList.remove('hidden');
+    });
+    document.getElementById('mobileDrawerClose')?.addEventListener('click', () => {
+      drawerBackdrop?.classList.add('hidden');
+    });
+    drawerBackdrop?.addEventListener('click', (e) => {
+      if (e.target === drawerBackdrop) drawerBackdrop.classList.add('hidden');
     });
 
     // 3. Chargement global des données
