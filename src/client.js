@@ -11,6 +11,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcodeTerminal from 'qrcode-terminal';
+import { qrTextToPngDataUrl } from './utils/qrPng.js';
 import { handleMessagesUpsert, extractTextFromMessage } from './handlers/message.js';
 import { trackMessage, saveMessageHistory } from './services/messageStore.js';
 import { handleRevokedMessage, handleEditedMessage } from './services/antiDelete.js';
@@ -65,6 +66,17 @@ export function getConnectionState() {
     connectionInfo.pushName = currentSocket.user.name || null;
   }
   return { ...connectionInfo, qr: latestQr };
+}
+
+export async function refreshQrConnection() {
+  latestQr = null;
+  if (currentSocket) {
+    try { currentSocket.end(); } catch {}
+    currentSocket = null;
+  }
+  setTimeout(() => {
+    createWhatsAppClient();
+  }, 500);
 }
 
 export async function clearAuthAndReconnect() {
@@ -176,7 +188,7 @@ export async function createWhatsAppClient() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-      latestQr = qr;
+      latestQr = qrTextToPngDataUrl(qr);
       console.log('\n╔════════════════════════════════════════════════════════════╗');
       console.log('║        📲 SCANNEZ CE QR CODE AVEC VOTRE WHATSAPP          ║');
       console.log('║  (WhatsApp > Appareils connectés > Connecter un appareil)  ║');

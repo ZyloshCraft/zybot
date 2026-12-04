@@ -106,6 +106,7 @@
         <button class="playit-tab" data-tab="tab-gwperso" data-title="Giveaways & PersoPings"><span>Giveaways & PersoPings</span></button>
 
         <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Surveillance</div>
+        <button class="playit-tab" data-tab="tab-history" data-title="Historique (15j)"><span>Historique (15j)</span></button>
         <button class="playit-tab" data-tab="tab-antidelete" data-title="Anti-Delete & Edit"><span>Anti-Delete & Edit</span></button>
         <button class="playit-tab" data-tab="tab-audit" data-title="Audit Logs"><span>Audit Logs</span></button>
         <button class="playit-tab" data-tab="tab-notifs" data-title="Notifications & Alertes"><span>Notifications & Alertes</span></button>
@@ -162,6 +163,9 @@
         </button>
 
         <div class="px-4 pt-5 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Surveillance</div>
+        <button class="playit-tab" data-tab="tab-history" data-title="Historique (15j)">
+          <span>Historique (15j)</span>
+        </button>
         <button class="playit-tab" data-tab="tab-antidelete" data-title="Anti-Delete & Edit">
           <span>Anti-Delete & Edit</span>
         </button>
@@ -232,6 +236,7 @@
             <option value="tab-macros">Macros (/r)</option>
             <option value="tab-statuses">Statuts</option>
             <option value="tab-gwperso">Giveaways & PersoPings</option>
+            <option value="tab-history">Historique (15j)</option>
             <option value="tab-antidelete">Anti-Delete & Edit</option>
             <option value="tab-audit">Audit Logs</option>
             <option value="tab-notifs">Notifications & Alertes</option>
@@ -554,6 +559,36 @@
         </div>
         <div id="persopingsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div class="col-span-full p-8 text-center text-[#6b7282] text-xs bg-[#13151a] border border-white/[0.08]">Chargement des persopings...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3.5 : HISTORIQUE 15 JOURS -->
+    <section id="tab-history" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-medium text-[#eef0f5]">Recherche dans l'historique (15 jours)</h3>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Retrouvez n'importe quel message reçu par groupe, membre ou mot-clé.</p>
+          </div>
+          <span id="historyResultCount" class="font-mono text-xs text-[#6b7282]">0 résultat</span>
+        </div>
+
+        <form id="historySearchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <select id="historyGroupSelect" class="sm:col-span-4 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+            <option value="">Tous les groupes & chats</option>
+          </select>
+          <input type="text" id="historySenderInput" placeholder="Membre (nom ou numéro)" class="sm:col-span-3 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
+          <input type="text" id="historyQueryInput" placeholder="Mot-clé dans le message" class="sm:col-span-3 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
+          <button type="submit" class="sm:col-span-2 px-3 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs">
+            Rechercher
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-[#13151a] border border-white/[0.08] overflow-hidden">
+        <div id="historyResultsList" class="divide-y divide-white/[0.06]">
+          <div class="p-8 text-center text-xs text-[#6b7282]">Lancez une recherche ou sélectionnez un groupe.</div>
         </div>
       </div>
     </section>
@@ -1116,9 +1151,66 @@
       if (targetId === 'tab-macros') loadMacros();
       if (targetId === 'tab-statuses') loadStatuses();
       if (targetId === 'tab-antidelete') loadAntiDeleteHistory();
+      if (targetId === 'tab-history') loadHistorySearch();
       if (targetId === 'tab-audit') loadAuditLogs();
       if (targetId === 'tab-storage') loadStorageStats();
     }
+
+    function populateHistoryGroupsDropdown() {
+      const sel = document.getElementById('historyGroupSelect');
+      if (!sel || !Array.isArray(availableGroups)) return;
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Tous les groupes & chats</option>' +
+        availableGroups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name || g.id)}</option>`).join('');
+      if (cur) sel.value = cur;
+    }
+
+    async function loadHistorySearch() {
+      populateHistoryGroupsDropdown();
+      const q = document.getElementById('historyQueryInput')?.value.trim() || '';
+      const group = document.getElementById('historyGroupSelect')?.value || '';
+      const sender = document.getElementById('historySenderInput')?.value.trim() || '';
+      const listEl = document.getElementById('historyResultsList');
+      const countEl = document.getElementById('historyResultCount');
+      if (listEl) listEl.innerHTML = '<div class="p-6 text-center text-xs text-[#6b7282]">Recherche en cours...</div>';
+      try {
+        const params = new URLSearchParams({ q, group, sender, limit: '100' });
+        const res = await fetch(`${API_BASE}/superadmin/history?${params.toString()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        if (countEl) countEl.textContent = `${data.totalMatched} trouvé(s)${data.totalMatched > data.items.length ? ` (${data.items.length} affichés)` : ''}`;
+        if (!data.items || data.items.length === 0) {
+          listEl.innerHTML = '<div class="p-8 text-center text-xs text-[#6b7282]">Aucun message trouvé sur les 15 derniers jours.</div>';
+          return;
+        }
+        const groupMap = new Map((availableGroups || []).map(g => [g.id, g.name || g.id]));
+        listEl.innerHTML = data.items.map(m => {
+          const dt = m.timestamp ? new Date(m.timestamp).toLocaleString('fr-FR') : '—';
+          const chatName = groupMap.get(m.chatJid) || m.chatJid;
+          return `
+            <div class="px-5 py-3 hover:bg-white/[0.02] space-y-1">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-medium text-[#eef0f5] truncate">${escapeHtml(m.pushName)}</span>
+                  ${m.sender ? `<span class="font-mono text-[11px] text-[#6b7282]">+${escapeHtml(m.sender)}</span>` : ''}
+                  <span class="font-mono text-[11px] text-[#e87b35] truncate">${escapeHtml(chatName)}</span>
+                </div>
+                <span class="font-mono text-[11px] text-[#6b7282] shrink-0">${dt}</span>
+              </div>
+              <div class="text-xs text-[#a0a7b8] whitespace-pre-wrap break-words">${escapeHtml(m.text || '(Média sans texte)')}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        if (listEl) listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#e5484d]">Erreur : ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('historySearchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadHistorySearch();
+    });
+    document.getElementById('historyGroupSelect')?.addEventListener('change', loadHistorySearch);
 
     function formatBytes(bytes) {
       if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';

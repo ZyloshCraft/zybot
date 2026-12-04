@@ -261,3 +261,54 @@ export function findSenderByPushName(query, specificChatJid = null) {
 
   return null;
 }
+
+/**
+ * Recherche dans l'historique des messages (15 jours) par mot-clé, groupe ou expéditeur
+ */
+export function searchMessageHistory({ query = '', groupJid = '', sender = '', limit = 100 } = {}) {
+  pruneExpiredMessages();
+  const q = String(query || '').trim().toLowerCase();
+  const s = String(sender || '').trim().toLowerCase().replace(/^\+/, '');
+  const g = groupJid ? jidNormalizedUser(groupJid) : '';
+  const max = Math.min(300, Math.max(1, parseInt(limit, 10) || 100));
+
+  const matches = [];
+  for (const [chatJid, list] of chatHistories.entries()) {
+    if (g && chatJid !== g) continue;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i];
+      if (!m) continue;
+      const text = String(m.text || '');
+      const senderNum = String(m.sender || '').split('@')[0].split(':')[0];
+      const pushName = String(m.pushName || '');
+
+      if (s) {
+        const hitSender = senderNum.toLowerCase().includes(s) || pushName.toLowerCase().includes(s);
+        if (!hitSender) continue;
+      }
+      if (q) {
+        const hitText =
+          text.toLowerCase().includes(q) ||
+          pushName.toLowerCase().includes(q) ||
+          senderNum.toLowerCase().includes(q);
+        if (!hitText) continue;
+      }
+
+      matches.push({
+        id: m.key?.id || '',
+        chatJid,
+        sender: senderNum,
+        pushName: pushName || (senderNum ? `+${senderNum}` : 'Inconnu'),
+        text,
+        fromMe: Boolean(m.fromMe),
+        timestamp: m.timestamp || 0
+      });
+    }
+  }
+
+  matches.sort((a, b) => b.timestamp - a.timestamp);
+  return {
+    totalMatched: matches.length,
+    items: matches.slice(0, max)
+  };
+}

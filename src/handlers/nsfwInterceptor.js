@@ -1,7 +1,6 @@
 import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
 import { getConfig } from '../config.js';
 import { checkImageNsfw } from '../services/nsfwDetector.js';
-import { sendNtfyNotification } from '../services/ntfy.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 
 /**
@@ -128,13 +127,6 @@ export async function handleGroupNsfwScan({ sock, msg, jid }) {
       } catch {}
     }
 
-    // 8. Notification push instantanée sur le smartphone
-    sendNtfyNotification({
-      title: `🚨 Image NSFW Supprimée (+${senderNumber})`,
-      message: `Dans "${groupName}" par +${senderNumber}\nConsultez le salon admintaverne.`,
-      priority: 'urgent',
-      tags: ['warning', 'underage']
-    });
   } catch (scanErr) {
     console.error('[Anti-NSFW] Erreur lors du traitement de l\'image:', scanErr.message);
   }

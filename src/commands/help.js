@@ -162,7 +162,6 @@ export default {
       `• ${p}alert [list|add|del|ignore] : Alertes mots-clés & blacklist trolls`,
       `• ${p}dnd [on|off|2h|23h 06h] : Mode Ne Pas Déranger (silence la nuit)`,
       `• ${p}recap : Statistiques d'activité du jour`,
-      `• ${p}ntfy <canal|off> : Notifications push sonores/vibrantes smartphone`,
       `• ${p}update [force|on|off] : Mises à jour automatiques depuis GitHub`,
       `• ${p}reboot : Redémarre le bot`,
       `• ${p}bot : Statut, uptime, performances et version`,

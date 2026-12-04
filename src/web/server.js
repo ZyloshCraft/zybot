@@ -7,7 +7,7 @@ import { exec } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { jidNormalizedUser } from '@whiskeysockets/baileys';
 import { getConfig, updateConfig, updateWebPasswords } from '../config.js';
-import { getConnectionState, getActiveSocket, clearAuthAndReconnect } from '../client.js';
+import { getConnectionState, getActiveSocket, clearAuthAndReconnect, refreshQrConnection } from '../client.js';
 import { getAllWarnedUsers, getWarns, addWarn, clearWarns, deleteSingleWarn } from '../services/warnStore.js';
 import { getAllContacts, getContact } from '../services/contactStore.js';
 import { HISTORIC_TARGETS, resolveHistoricMembers, applyHistoricWarns } from '../services/warnResolver.js';
@@ -31,6 +31,7 @@ import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditL
 import { getCandidateModels } from '../services/geminiService.js';
 import { getSystemMetrics, getPm2Logs as getBtopPm2Logs, restartPm2Zybot } from '../services/systemMonitor.js';
 import { getStorageBreakdown, purgeStorageCategory } from '../services/storageMonitor.js';
+import { searchMessageHistory } from '../services/messageStore.js';
 import { getActiveMutesForNumber, removeMute } from '../services/muteStore.js';
 import { getMemberNotes, addMemberNote, deleteMemberNote } from '../services/memberNotesStore.js';
 import {
@@ -989,6 +990,16 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, { success: true, ...breakdown });
       }
 
+      // 3.5b Recherche dans l'historique 15 jours (SuperAdmin)
+      if (pathname === '/api/superadmin/history' && method === 'GET') {
+        const query = parsedUrl.searchParams.get('q') || '';
+        const groupJid = parsedUrl.searchParams.get('group') || '';
+        const sender = parsedUrl.searchParams.get('sender') || '';
+        const limit = parseInt(parsedUrl.searchParams.get('limit') || '100', 10) || 100;
+        const result = searchMessageHistory({ query, groupJid, sender, limit });
+        return sendJson(res, 200, { success: true, ...result });
+      }
+
       if (pathname === '/api/superadmin/storage/purge' && method === 'POST') {
         const body = await parseJsonBody(req);
         const result = await purgeStorageCategory(body.key);
@@ -1194,7 +1205,6 @@ function formatPhoneNumber(num) {
             dnd: cfg.dnd,
             antiRaid: cfg.antiRaid,
             notifications: cfg.notifications,
-            ntfy: cfg.ntfy,
             groupAliases: cfg.groupAliases,
             hub: cfg.hub,
             passwords: {
@@ -1285,13 +1295,12 @@ function formatPhoneNumber(num) {
 
       if (pathname === '/api/superadmin/config/update' && method === 'POST') {
         const body = await parseJsonBody(req);
-        const { prefix, stealth, dnd, ntfy, alerts } = body;
+        const { prefix, stealth, dnd, alerts } = body;
         const updated = updateConfig((cur) => {
           const next = { ...cur };
           if (prefix) next.prefix = prefix;
           if (stealth) next.stealth = { ...(next.stealth || {}), ...stealth };
           if (dnd) next.dnd = { ...(next.dnd || {}), ...dnd };
-          if (ntfy) next.ntfy = { ...(next.ntfy || {}), ...ntfy };
           if (alerts) next.alerts = { ...(next.alerts || {}), ...alerts };
           return next;
         });
@@ -1474,6 +1483,12 @@ function formatPhoneNumber(num) {
           });
         }, 500);
         return;
+      }
+
+      // POST /api/bot/refresh-qr : Régénérer un QR Code frais sans supprimer auth_info
+      if (pathname === '/api/bot/refresh-qr' && method === 'POST') {
+        refreshQrConnection();
+        return sendJson(res, 200, { success: true, message: 'Nouveau QR code en cours de génération...' });
       }
 
       // POST /api/bot/reauth : Réinitialiser la session WhatsApp (supprimer auth_info et générer un nouveau QR)

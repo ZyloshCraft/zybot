@@ -1,7 +1,6 @@
 import { getConfig } from '../config.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { addWarn, getWarns, getAllWarnedUsers, clearWarns } from '../services/warnStore.js';
-import { sendNtfyNotification } from '../services/ntfy.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { searchContactByPseudo } from '../services/contactStore.js';
@@ -337,12 +336,5 @@ export default {
       } catch (err) {}
     }
 
-    // 3. Notification push instantanée sur smartphone
-    sendNtfyNotification({
-      title: `⚠️ Warn : +${targetNum} (${totalWarns} warn(s))`,
-      message: `Dans "${groupName}" par ${adminName}\nRaison : "${reason}"`,
-      priority: 'high',
-      tags: ['warning']
-    });
   }
 };

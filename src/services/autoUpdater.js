@@ -6,7 +6,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getConfig } from '../config.js';
 import { notifySystem } from './notifier.js';
-import { sendNtfyNotification } from './ntfy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,12 +92,6 @@ export async function checkAndApplyUpdate(sock, manual = false) {
     // 5. Envoyer les notifications
     const updateText = `🚀 *ZyBot mis à jour automatiquement !*\n• Version : ${commitMsg}`;
     await notifySystem(sock, updateText);
-    await sendNtfyNotification({
-      title: '🚀 ZyBot Mis à Jour !',
-      message: `Nouveau commit appliqué : ${commitMsg}`,
-      priority: 'high',
-      tags: ['rocket', 'recycle']
-    });
 
     console.log('🔄 Redémarrage du bot pour appliquer les nouveautés...');
 

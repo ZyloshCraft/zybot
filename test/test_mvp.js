@@ -9,7 +9,7 @@ import { parseRecipient, hasActiveWizard, clearWizard, cleanupSetupMessages } fr
 import { parseTempDuration } from '../src/commands/temp.js';
 import { getTodayStats, recordMessageSent, recordPrivateMessageReceived, formatRecapText } from '../src/services/statsTracker.js';
 import { getBotVersion } from '../src/commands/bot.js';
-import { isDndActive } from '../src/services/ntfy.js';
+import { isDndActive } from '../src/services/dnd.js';
 import { trackStatus, getStatusesForUser } from '../src/services/statusStore.js';
 import { addWarn, getWarns, clearWarns } from '../src/services/warnStore.js';
 import { getCachedGroupMetadata, invalidateGroupMetadataCache } from '../src/utils/groupCache.js';
@@ -30,7 +30,7 @@ console.log('🧪 Début des tests unitaires...');
 const expected = [
   'bot', 'help', 'persoping', 'program',
   'alert', 'translate', 'clear', 'vv', 'reboot', 'edit', 'calc',
-  'meteo', 'id', 'groupe', 'alias', 'temp', 'recap', 'ntfy', 'update',
+  'meteo', 'id', 'groupe', 'alias', 'temp', 'recap', 'update',
   'dnd', 'whois', 'statut', 'export', 'sticker', 'dl', 'texte',
   'resume', 'warn', 'antinsfw', 'music', 'toimg', 'pfp', 'top', 'trust', 'gw', 'bref',
   'lock', 'ask'
@@ -1464,5 +1464,36 @@ assert.strictEqual(hist40.length, 350, 'Les 350 messages de moins de 15 jours do
 assert.strictEqual(getOne40('old_16d'), null, 'Le message de plus de 15 jours doit être purgé');
 assert.ok(getOne40('recent_0') && getOne40('recent_349'), 'Le 1er et dernier message récent doivent être retrouvables');
 console.log('✅ Test 40 réussi : Rétention complète 15 jours (messageStore) validée.');
+
+// Test 41 : Recherche historique 15j SuperAdmin (/api/superadmin/history) & QR PNG (qrPng.js)
+const { searchMessageHistory } = await import('../src/services/messageStore.js');
+const { qrTextToPngDataUrl } = await import('../src/utils/qrPng.js');
+const qrDataUrl = qrTextToPngDataUrl('2@test_baileys_qr_string');
+assert.ok(qrDataUrl && qrDataUrl.startsWith('data:image/png;base64,'), 'qrTextToPngDataUrl doit produire un PNG base64');
+
+const localSearch = searchMessageHistory({ query: 'Message 349', groupJid: testGroup40 });
+assert.strictEqual(localSearch.totalMatched, 1);
+assert.strictEqual(localSearch.items[0].text, 'Message 349');
+
+startWebServer(3065);
+await new Promise(r => setTimeout(r, 80));
+try {
+  const saPass = getConfig().web?.superadminPassword || 'Jevaisencore-2020';
+  const saLogin = await fetch('http://127.0.0.1:3065/api/superadmin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: saPass }),
+  });
+  const saCookie = (saLogin.headers.get('set-cookie') || '').split(';')[0];
+  const histRes = await fetch(`http://127.0.0.1:3065/api/superadmin/history?q=${encodeURIComponent('Message 349')}&group=${encodeURIComponent(testGroup40)}`, {
+    headers: { Cookie: saCookie }
+  });
+  assert.strictEqual(histRes.status, 200);
+  const histJson = await histRes.json();
+  assert.ok(histJson.success && histJson.totalMatched === 1 && histJson.items[0].text === 'Message 349');
+} finally {
+  stopWebServer();
+}
+console.log('✅ Test 41 réussi : Recherche historique 15j SuperAdmin et génération QR PNG validés.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

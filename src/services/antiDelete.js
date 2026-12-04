@@ -3,7 +3,6 @@ import { getConfig } from '../config.js';
 import { findMessageById } from './messageStore.js';
 import { recordDeletedIntercepted, recordEditedIntercepted } from './statsTracker.js';
 import { markChatUnread } from '../utils/stealth.js';
-import { sendNtfyNotification } from './ntfy.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { recordInterceptedMessage } from './antiDeleteStore.js';
 import { recordAuditLog } from './auditLogStore.js';
@@ -117,14 +116,6 @@ export async function handleRevokedMessage({ sock, revokedKey, revokerKey, times
     details: `Message supprimé (${detectedMediaType}) : ${(stored?.text || '').slice(0, 50)}`,
     status: 'warning'
   });
-
-  // Notification push instantanée sur le smartphone
-  sendNtfyNotification({
-    title: '🗑️ Message supprimé intercepté',
-    message: `De : +${senderNumber}${senderPushName} dans ${chatOrigin}\nContenu : ${stored?.text || '(Média ou message supprimé)'}`,
-    priority: 'high',
-    tags: ['wastebasket', 'warning']
-  }).catch(() => {});
 
   const mentionList = selfJid ? [selfJid] : [];
   const mentionTag = myNumber ? `\n🔔 @${myNumber}` : '';
@@ -333,14 +324,6 @@ export async function handleEditedMessage({ sock, targetKey, newText, newRawMess
     details: `Message modifié : "${(oldText || '').slice(0, 30)}" -> "${(newText || '').slice(0, 30)}"`,
     status: 'warning'
   });
-
-  // Notification push instantanée sur le smartphone
-  sendNtfyNotification({
-    title: '✏️ Message modifié intercepté',
-    message: `De : +${senderNumber}${senderPushName} dans ${chatOrigin}\nAvant : ${oldText}\nAprès : ${newText}`,
-    priority: 'default',
-    tags: ['pencil2']
-  }).catch(() => {});
 
   const mentionList = selfJid ? [selfJid] : [];
   const mentionTag = myNumber ? `\n🔔 @${myNumber}` : '';

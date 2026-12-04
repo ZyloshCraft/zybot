@@ -692,9 +692,12 @@
               <div>2. Allez dans <b>Appareils connectés</b> &gt; <b>Connecter un appareil</b>.</div>
               <div>3. Pointez votre caméra vers ce QR code pour reconnecter ZyBot.</div>
             </div>
-            <div class="pt-2 flex items-center justify-center sm:justify-start gap-2">
-              <button id="btnReauth" class="px-3.5 py-1.5 rounded-lg bg-[#e87b35] hover:bg-[#d46a27] text-[#eef0f5] font-medium text-xs transition-colors">
-                Générer un nouveau QR </button>
+            <div class="pt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <button type="button" id="btnRefreshQr" class="px-3.5 py-1.5 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs transition-colors">
+                Régénérer QR
+              </button>
+              <button id="btnReauth" class="px-3.5 py-1.5 border border-white/[0.1] bg-[#1a1d24] hover:border-[#e87b35]/50 text-[#eef0f5] font-medium text-xs transition-colors">
+                Réinitialiser session </button>
             </div>
           </div>
         </div>
@@ -2020,9 +2023,19 @@
 
           // Gestion QR code si déconnecté
           const qrCard = document.getElementById('qrCodeCard');
-          if (data.bot.status === 'disconnected' && data.bot.qr) {
+          const qrImg = document.getElementById('qrCodeImg');
+          const qrLoading = document.getElementById('qrLoadingText');
+          if (data.bot.status === 'disconnected') {
             qrCard.classList.remove('hidden');
-            document.getElementById('qrCodeImg').src = data.bot.qr;
+            if (data.bot.qr) {
+              qrImg.src = data.bot.qr;
+              qrImg.classList.remove('hidden');
+              qrLoading.classList.add('hidden');
+            } else {
+              qrImg.classList.add('hidden');
+              qrLoading.textContent = 'QR expiré — cliquez sur Régénérer QR';
+              qrLoading.classList.remove('hidden');
+            }
           } else {
             qrCard.classList.add('hidden');
           }
@@ -2795,6 +2808,25 @@
           showToast('Commande de redémarrage envoyée.');
         }
       });
+    });
+
+    document.getElementById('btnRefreshQr')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnRefreshQr');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Génération...';
+      }
+      try {
+        await apiFetch('/api/bot/refresh-qr', { method: 'POST' });
+        showToast('Nouveau QR code en cours de génération...');
+      } finally {
+        setTimeout(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Régénérer QR';
+          }
+        }, 2500);
+      }
     });
 
     document.getElementById('btnReauth')?.addEventListener('click', async () => {

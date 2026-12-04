@@ -32,10 +32,6 @@
     "humanTypingMaxMs": 3500
   },
   "tempChats": {},
-  "ntfy": {
-    "enabled": true,
-    "topic": "zybot-valentin-99"
-  },
   "autoUpdate": {
     "enabled": true,
     "intervalMinutes": 1
@@ -75,5 +71,9 @@
     "port": 3050,
     "password": "",
     "superadminPassword": ""
+  },
+  "ntfy": {
+    "enabled": true,
+    "topic": "zybot-valentin-99"
   }
 }

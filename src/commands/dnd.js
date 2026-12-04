@@ -1,11 +1,11 @@
 import { getConfig, updateConfig } from '../config.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { notifySystem } from '../services/notifier.js';
-import { isDndActive } from '../services/ntfy.js';
+import { isDndActive } from '../services/dnd.js';
 
 export default {
   name: 'dnd',
-  description: 'Gère le mode Ne Pas Déranger (silence les alertes push ntfy la nuit ou sur commande)',
+  description: 'Gère le mode Ne Pas Déranger (nuit ou temporaire)',
   async execute({ sock, msg, jid, args }) {
     const config = getConfig();
     const dnd = config.dnd || {

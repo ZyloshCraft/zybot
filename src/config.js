@@ -65,10 +65,6 @@ const DEFAULT_CONFIG = {
     humanTypingMaxMs: 3500
   },
   tempChats: {},
-  ntfy: {
-    enabled: false,
-    topic: ''
-  },
   autoUpdate: {
     enabled: true,
     intervalMinutes: 1

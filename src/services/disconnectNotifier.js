@@ -1,28 +1,14 @@
 import { getConfig } from '../config.js';
-import { sendNtfyNotification } from './ntfy.js';
 
 /**
- * Envoie une alerte de déconnexion prolongée via ntfy et/ou Discord Webhook
+ * Envoie une alerte de déconnexion prolongée via Discord Webhook
  */
 export async function sendDisconnectAlert({ reason = 'Connexion perdue', durationMin = 3 } = {}) {
   const config = getConfig();
   const title = 'ZyBot Hors Ligne';
   const body = `WhatsApp est déconnecté depuis ${durationMin} min.\nRaison : ${reason}`;
 
-  // 1. Notification push ntfy (contourne DND car critique)
-  try {
-    await sendNtfyNotification({
-      title: `⚠️ ${title}`,
-      message: body,
-      priority: 'urgent',
-      tags: ['warning', 'rotating_light'],
-      bypassDnd: true
-    });
-  } catch (err) {
-    console.warn('[DisconnectAlert] Erreur ntfy:', err.message);
-  }
-
-  // 2. Webhook Discord optionnel
+  // Webhook Discord optionnel
   const webhookUrl = config.notifications?.discordWebhookUrl?.trim();
   if (webhookUrl && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(webhookUrl)) {
     try {
@@ -52,16 +38,6 @@ export async function sendDisconnectAlert({ reason = 'Connexion perdue', duratio
 export async function sendReconnectAlert() {
   const config = getConfig();
   const body = 'La connexion WhatsApp de ZyBot est rétablie.';
-
-  try {
-    await sendNtfyNotification({
-      title: '✅ ZyBot Reconnecté',
-      message: body,
-      priority: 'default',
-      tags: ['white_check_mark'],
-      bypassDnd: true
-    });
-  } catch {}
 
   const webhookUrl = config.notifications?.discordWebhookUrl?.trim();
   if (webhookUrl && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(webhookUrl)) {
