@@ -247,10 +247,11 @@ const idCmd = getCommand('id');
 assert.strictEqual(idCmd.adminOnly, true, '/id doit être autorisé pour les administrateurs');
 
 // Test 12: Recherche de participant par pseudo et WarnResolver
-const { findSenderByPushName } = await import('../src/services/messageStore.js');
+const { findSenderByPushName, trackMessage: trackNolan } = await import('../src/services/messageStore.js');
 const { HISTORIC_TARGETS } = await import('../src/services/warnResolver.js');
 assert.ok(HISTORIC_TARGETS.length >= 60, 'La liste historique doit contenir au moins 60 cibles');
 
+trackNolan('120363421814868699@g.us', { remoteJid: '120363421814868699@g.us', id: 'nolan_test_msg', participant: '33699001122@s.whatsapp.net' }, { pushName: 'Nolan', sender: '33699001122@s.whatsapp.net', text: 'Salut' });
 const foundSender = findSenderByPushName('Nolan');
 assert.ok(foundSender, 'findSenderByPushName doit retrouver Nolan');
 assert.ok(foundSender.pushName.toLowerCase().includes('nolan'), 'findSenderByPushName doit correspondre à Nolan');
@@ -1446,5 +1447,22 @@ try {
   stopWebServer();
 }
 console.log('✅ Test 39 réussi : Onglet Stockage SuperAdmin et protection auth_info validés.');
+
+// Test 40 : Rétention complète 15 jours de l'historique des messages (>350 msgs conservés, >15j purgés)
+const { trackMessage: track40, getChatMessages: getHist40, findMessageById: getOne40, pruneExpiredMessages: prune40, MESSAGE_RETENTION_MS } = await import('../src/services/messageStore.js');
+const testGroup40 = 'test_retention_15d@g.us';
+const now40 = Date.now();
+// Ajouter 1 message expiré (>15j)
+track40(testGroup40, { remoteJid: testGroup40, id: 'old_16d', fromMe: false }, { timestamp: now40 - MESSAGE_RETENTION_MS - 60000, text: 'Ancien message 16j' });
+// Ajouter 350 messages récents (<15j) -> ne doivent PAS être coupés à 300
+for (let i = 0; i < 350; i++) {
+  track40(testGroup40, { remoteJid: testGroup40, id: `recent_${i}`, fromMe: false }, { timestamp: now40 - (350 - i) * 1000, text: `Message ${i}` });
+}
+prune40(now40);
+const hist40 = getHist40(testGroup40, 1000);
+assert.strictEqual(hist40.length, 350, 'Les 350 messages de moins de 15 jours doivent tous être conservés');
+assert.strictEqual(getOne40('old_16d'), null, 'Le message de plus de 15 jours doit être purgé');
+assert.ok(getOne40('recent_0') && getOne40('recent_349'), 'Le 1er et dernier message récent doivent être retrouvables');
+console.log('✅ Test 40 réussi : Rétention complète 15 jours (messageStore) validée.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

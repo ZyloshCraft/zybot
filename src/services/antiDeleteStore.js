@@ -6,9 +6,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const HISTORY_FILE = path.resolve(__dirname, '../../antidelete_history.json');
 
-const MAX_ENTRIES = 300;
+const ANTI_DELETE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
 let interceptedList = [];
 let saveTimeout = null;
+
+function pruneExpiredIntercepted(now = Date.now()) {
+  const cutoff = now - ANTI_DELETE_RETENTION_MS;
+  interceptedList = interceptedList.filter((item) => {
+    const ts = item?.interceptedAt || item?.sentAt;
+    return !ts || ts >= cutoff;
+  });
+}
 
 export function loadAntiDeleteHistory() {
   try {
@@ -16,6 +24,7 @@ export function loadAntiDeleteHistory() {
       const raw = fs.readFileSync(HISTORY_FILE, 'utf-8');
       interceptedList = JSON.parse(raw);
       if (!Array.isArray(interceptedList)) interceptedList = [];
+      pruneExpiredIntercepted();
     }
   } catch (err) {
     console.error('[AntiDeleteStore] Erreur chargement antidelete_history.json:', err.message);
@@ -25,9 +34,10 @@ export function loadAntiDeleteHistory() {
 
 export function saveAntiDeleteHistorySync() {
   try {
+    pruneExpiredIntercepted();
     fs.writeFileSync(
       HISTORY_FILE,
-      JSON.stringify(interceptedList.slice(-MAX_ENTRIES), null, 2),
+      JSON.stringify(interceptedList, null, 2),
       'utf-8'
     );
   } catch (err) {
@@ -95,9 +105,7 @@ export function recordInterceptedMessage(item) {
   };
 
   interceptedList.push(entry);
-  if (interceptedList.length > MAX_ENTRIES) {
-    interceptedList.shift();
-  }
+  pruneExpiredIntercepted();
 
   scheduleSave();
 }

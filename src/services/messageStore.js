@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORE_FILE = path.resolve(__dirname, '../../message_history.json');
 
-const MAX_HISTORY_PER_CHAT = 500;
+export const MESSAGE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
 
 // Maps in-memory
 const chatHistories = new Map(); // normalizedJid -> Array<{ key, timestamp, fromMe, text, sender, pushName }>
@@ -15,21 +15,45 @@ const messagesById = new Map();  // id -> { key, timestamp, fromMe, jid, text, s
 
 let saveTimeout = null;
 
+export function pruneExpiredMessages(now = Date.now()) {
+  const cutoff = now - MESSAGE_RETENTION_MS;
+  for (const [jid, list] of chatHistories.entries()) {
+    const kept = list.filter((item) => !item?.timestamp || item.timestamp >= cutoff);
+    if (kept.length !== list.length) {
+      for (const item of list) {
+        if (item?.timestamp && item.timestamp < cutoff && item?.key?.id) {
+          messagesById.delete(item.key.id);
+        }
+      }
+      if (kept.length === 0) {
+        chatHistories.delete(jid);
+      } else {
+        chatHistories.set(jid, kept);
+      }
+    }
+  }
+}
+
 export function loadMessageHistory() {
   try {
     if (fs.existsSync(STORE_FILE)) {
       const raw = fs.readFileSync(STORE_FILE, 'utf-8');
       const data = JSON.parse(raw);
+      const cutoff = Date.now() - MESSAGE_RETENTION_MS;
       for (const [rawJid, list] of Object.entries(data)) {
         const normJid = jidNormalizedUser(rawJid);
-        chatHistories.set(normJid, list);
-        for (const item of list) {
+        const validList = Array.isArray(list)
+          ? list.filter((item) => !item?.timestamp || item.timestamp >= cutoff)
+          : [];
+        if (validList.length === 0) continue;
+        chatHistories.set(normJid, validList);
+        for (const item of validList) {
           if (item?.key?.id) {
             messagesById.set(item.key.id, item);
           }
         }
       }
-      console.log(`📦 Historique chargé depuis le disque (${chatHistories.size} conversations).`);
+      console.log(`📦 Historique chargé depuis le disque (${chatHistories.size} conversations, rétention 15j).`);
     }
   } catch (err) {
     console.error('Erreur chargement message_history.json:', err);
@@ -38,10 +62,11 @@ export function loadMessageHistory() {
 
 export function saveMessageHistory() {
   try {
+    pruneExpiredMessages();
     const obj = {};
     for (const [jid, list] of chatHistories.entries()) {
-      // Sauvegarder jusqu'à 300 messages par discussion (sans les objets bruts lourds)
-      obj[jid] = list.slice(-300).map((item) => ({
+      // Sauvegarder tous les messages des 15 derniers jours (sans les objets bruts lourds)
+      obj[jid] = list.map((item) => ({
         key: item.key,
         fromMe: item.fromMe,
         timestamp: item.timestamp,
@@ -103,8 +128,11 @@ export function trackMessage(rawJid, key, metadata = {}) {
   const existingIndex = list.findIndex((m) => m.key.id === key.id);
   if (existingIndex === -1) {
     list.push(item);
-    if (list.length > MAX_HISTORY_PER_CHAT) {
-      list.shift();
+    // Purger uniquement les messages de plus de 15 jours
+    const cutoff = Date.now() - MESSAGE_RETENTION_MS;
+    while (list.length > 0 && list[0]?.timestamp && list[0].timestamp < cutoff) {
+      const removed = list.shift();
+      if (removed?.key?.id) messagesById.delete(removed.key.id);
     }
   } else {
     // Mettre à jour les métadonnées si nécessaire
