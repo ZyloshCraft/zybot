@@ -6,6 +6,12 @@ import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
 
 const TAVERNE_JID = '120363421814868699@g.us';
+const PROFIL_COOLDOWN_MS = 60 * 60 * 1000;
+const profilLastUsed = new Map();
+
+export function clearProfilCooldowns() {
+  profilLastUsed.clear();
+}
 
 function findRankInLeaderboard(leaderboard, cleanNum) {
   const idx = leaderboard.findIndex((u) => {
@@ -20,14 +26,28 @@ export default {
   name: 'profil',
   aliases: ['profile', 'stats'],
   description: 'Affiche votre classement d\'activité (Global, 30j, 7j) et vos avertissements',
-  async execute({ sock, msg, jid }) {
+  async execute({ sock, msg, jid, isOwner }) {
+    const senderJid = msg.key.participant || msg.key.remoteJid;
+    const senderNum = (senderJid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') || senderJid;
+
+    if (!isOwner && senderNum) {
+      const now = Date.now();
+      const lastUsed = profilLastUsed.get(senderNum) || 0;
+      if (now - lastUsed < PROFIL_COOLDOWN_MS) {
+        try {
+          await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        } catch {}
+        return;
+      }
+      profilLastUsed.set(senderNum, now);
+    }
+
     const rawContent = msg.message;
     const normalized = normalizeMessageContent(rawContent) || rawContent;
     const contextInfo =
       normalized?.extendedTextMessage?.contextInfo ||
       normalized?.[Object.keys(normalized || {})[0]]?.contextInfo;
 
-    const senderJid = msg.key.participant || msg.key.remoteJid;
     let targetJid = senderJid;
 
     if (contextInfo?.mentionedJid?.length) {

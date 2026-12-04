@@ -1387,4 +1387,32 @@ try {
 }
 console.log('✅ Test 37 réussi : /mute (5 messages avant auto-ban), Fiche membre Admin et /api/btop/pm2-logs validés.');
 
+// Test 38 : Cooldown 1h sur /profil avec réaction sablier ⏳ sans réponse texte
+const { clearProfilCooldowns } = await import('../src/commands/profil.js');
+clearProfilCooldowns();
+const profilCmd38 = getCommand('profil');
+const profilEvents = [];
+const mockProfilSock = {
+  async sendMessage(dest, content) {
+    profilEvents.push({ dest, content });
+    return { key: { id: 'p_msg' } };
+  },
+  async sendPresenceUpdate() {}
+};
+const profilMsg = {
+  key: { id: 'pm1', fromMe: false, participant: '33644332211@s.whatsapp.net', remoteJid: '120363421814868699@g.us' },
+  pushName: 'SpammerProfil',
+  message: { conversation: '/profil' }
+};
+await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
+assert.strictEqual(profilEvents.length, 1);
+assert.ok(profilEvents[0].content.text.includes('Profil —'), '1er /profil doit répondre avec le profil');
+
+await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
+assert.strictEqual(profilEvents.length, 2);
+assert.deepStrictEqual(profilEvents[1].content.react, { text: '⏳', key: profilMsg.key }, '2e /profil dans l\'heure doit réagir avec ⏳ sans texte');
+assert.strictEqual(profilEvents[1].content.text, undefined);
+clearProfilCooldowns();
+console.log('✅ Test 38 réussi : Cooldown 1h sur /profil avec réaction ⏳ validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
