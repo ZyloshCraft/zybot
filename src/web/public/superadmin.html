@@ -115,6 +115,7 @@
           <span>Permissions</span>
           <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
         </a>
+        <button class="playit-tab" data-tab="tab-storage" data-title="Stockage & Disque"><span>Stockage</span></button>
         <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot"><span>Réglages Bot</span></button>
       </nav>
       <div class="p-3 border-t border-white/[0.08] space-y-1.5">
@@ -176,6 +177,9 @@
           <span>Permissions</span>
           <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
         </a>
+        <button class="playit-tab" data-tab="tab-storage" data-title="Stockage & Disque">
+          <span>Stockage</span>
+        </button>
         <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot">
           <span>Réglages Bot</span>
         </button>
@@ -231,6 +235,7 @@
             <option value="tab-antidelete">Anti-Delete & Edit</option>
             <option value="tab-audit">Audit Logs</option>
             <option value="tab-notifs">Notifications & Alertes</option>
+            <option value="tab-storage">Stockage & Disque</option>
             <option value="tab-settings">Réglages Bot</option>
             <option value="__permissions__">Permissions (page dédiée)</option>
             <option value="__btop__">btop Raspberry Pi</option>
@@ -712,6 +717,51 @@
       </div>
     </section>
 
+    <!-- TAB 5.8 : STOCKAGE & DISQUE -->
+    <section id="tab-storage" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-medium text-[#eef0f5]">Utilisation du stockage</h3>
+          <p class="text-xs text-[#a0a7b8] mt-0.5">Poids détaillé des données du bot et nettoyage en un clic.</p>
+        </div>
+        <button type="button" onclick="loadStorageStats()" class="px-3.5 py-1.5 border border-white/[0.1] bg-[#1a1d24] hover:border-white/[0.2] text-[#eef0f5] text-xs font-medium self-start sm:self-auto">
+          Actualiser
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-2.5">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs text-[#a0a7b8]">Disque Raspberry Pi</span>
+            <span id="storageDiskPct" class="font-mono text-xs text-[#eef0f5]">0%</span>
+          </div>
+          <div id="storageDiskSummary" class="font-mono text-lg font-medium text-[#eef0f5]">—</div>
+          <div class="h-2 bg-[#0c0d10] border border-white/[0.06] overflow-hidden">
+            <div id="storageDiskBar" class="h-full bg-[#e87b35]" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-2.5">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs text-[#a0a7b8]">Total ZyBot</span>
+            <span class="font-mono text-xs text-[#6b7282]">Dossiers + Logs</span>
+          </div>
+          <div id="storageBotTotal" class="font-mono text-lg font-medium text-[#e87b35]">—</div>
+          <div class="text-[11px] text-[#6b7282]">Session WhatsApp et bases critiques protégées.</div>
+        </div>
+      </div>
+
+      <div class="bg-[#13151a] border border-white/[0.08] overflow-hidden">
+        <div class="px-5 py-3 border-b border-white/[0.08] bg-[#1a1d24]/40 flex items-center justify-between text-xs">
+          <span class="font-medium text-[#eef0f5]">Répartition par catégorie</span>
+          <span class="font-mono text-[#6b7282]">Trié par taille</span>
+        </div>
+        <div id="storageCategoriesList" class="divide-y divide-white/[0.06]">
+          <div class="p-6 text-center text-xs text-[#6b7282]">Chargement...</div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 6 : RÉGLAGES BOT -->
     <section id="tab-settings" class="tab-panel hidden space-y-5">
       <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
@@ -1067,7 +1117,82 @@
       if (targetId === 'tab-statuses') loadStatuses();
       if (targetId === 'tab-antidelete') loadAntiDeleteHistory();
       if (targetId === 'tab-audit') loadAuditLogs();
+      if (targetId === 'tab-storage') loadStorageStats();
     }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+      if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${bytes} B`;
+    }
+
+    async function loadStorageStats() {
+      const listEl = document.getElementById('storageCategoriesList');
+      try {
+        const res = await fetch(`${API_BASE}/superadmin/storage`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        renderStorageStats(data);
+      } catch (err) {
+        if (listEl) listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#e5484d]">Erreur : ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderStorageStats(data) {
+      const d = data.disk || {};
+      document.getElementById('storageDiskSummary').textContent = `${formatBytes(d.usedBytes)} / ${formatBytes(d.sizeBytes)} (${formatBytes(d.availBytes)} libre)`;
+      document.getElementById('storageDiskPct').textContent = `${(d.usedPercent || 0).toFixed(0)}%`;
+      const bar = document.getElementById('storageDiskBar');
+      bar.style.width = `${d.usedPercent || 0}%`;
+      bar.style.backgroundColor = (d.usedPercent || 0) >= 85 ? '#e5484d' : '#e87b35';
+
+      document.getElementById('storageBotTotal').textContent = formatBytes(data.totalBotBytes || 0);
+
+      const listEl = document.getElementById('storageCategoriesList');
+      listEl.innerHTML = (data.categories || []).map((c) => {
+        const actionBtn = c.purgeable
+          ? `<button type="button" onclick="purgeStorage('${escapeHtml(c.key)}', '${escapeHtml(c.label)}')" class="px-2.5 py-1 border border-[#e5484d]/30 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] text-xs font-medium shrink-0">Nettoyer</button>`
+          : `<span class="px-2 py-0.5 text-[11px] font-mono text-[#6b7282] border border-white/[0.06] shrink-0">Protégé</span>`;
+
+        return `
+          <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02]">
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="font-medium text-xs text-[#eef0f5] truncate">${escapeHtml(c.label)}</div>
+                <div class="font-mono text-xs text-[#eef0f5] shrink-0">${formatBytes(c.bytes)} <span class="text-[#6b7282]">(${c.percentOfBot}%)</span></div>
+              </div>
+              <div class="h-1.5 bg-[#0c0d10] overflow-hidden">
+                <div class="h-full bg-[#e87b35]" style="width: ${Math.max(c.bytes > 0 ? 1 : 0, c.percentOfBot)}%"></div>
+              </div>
+              <div class="text-[11px] font-mono text-[#6b7282] flex items-center justify-between">
+                <span>${escapeHtml(c.detail)}</span>
+                <span>${c.files} fichier(s)</span>
+              </div>
+            </div>
+            <div class="flex justify-end sm:pl-3">${actionBtn}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.purgeStorage = async (key, label) => {
+      if (!confirm(`Nettoyer "${label}" ? Cette action est irréversible.`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/superadmin/storage/purge`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        renderStorageStats(data);
+        showToast(`${label} nettoyé (${formatBytes(data.freedBytes)} libérés).`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
 
     document.querySelectorAll('.playit-tab').forEach(tabBtn => {
       tabBtn.addEventListener('click', () => {

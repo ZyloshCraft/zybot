@@ -30,6 +30,7 @@ import { getInterceptedMessages, clearInterceptedMessages } from '../services/an
 import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditLogStore.js';
 import { getCandidateModels } from '../services/geminiService.js';
 import { getSystemMetrics, getPm2Logs as getBtopPm2Logs, restartPm2Zybot } from '../services/systemMonitor.js';
+import { getStorageBreakdown, purgeStorageCategory } from '../services/storageMonitor.js';
 import { getActiveMutesForNumber, removeMute } from '../services/muteStore.js';
 import { getMemberNotes, addMemberNote, deleteMemberNote } from '../services/memberNotesStore.js';
 import {
@@ -980,6 +981,29 @@ function formatPhoneNumber(num) {
         });
         fs.createReadStream(item.media.path).pipe(res);
         return;
+      }
+
+      // 3.5 Stockage & Répartition Disque (SuperAdmin)
+      if (pathname === '/api/superadmin/storage' && method === 'GET') {
+        const breakdown = await getStorageBreakdown();
+        return sendJson(res, 200, { success: true, ...breakdown });
+      }
+
+      if (pathname === '/api/superadmin/storage/purge' && method === 'POST') {
+        const body = await parseJsonBody(req);
+        const result = await purgeStorageCategory(body.key);
+        if (!result.ok) {
+          return sendJson(res, 400, { error: result.error });
+        }
+        recordAuditLog({
+          type: 'security',
+          action: 'STORAGE_PURGE',
+          user: 'superadmin',
+          pushName: 'SuperAdmin',
+          details: `Purge stockage catégorie ${body.key} (${result.freedBytes} octets libérés)`,
+          status: 'success'
+        });
+        return sendJson(res, 200, { success: true, freedBytes: result.freedBytes, ...result.breakdown });
       }
 
       // 3.6 Export & Import Complet ZIP (Migration d'hébergeur - SuperAdmin)

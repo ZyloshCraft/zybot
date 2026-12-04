@@ -1415,4 +1415,36 @@ assert.strictEqual(profilEvents[1].content.text, undefined);
 clearProfilCooldowns();
 console.log('✅ Test 38 réussi : Cooldown 1h sur /profil avec réaction ⏳ validé.');
 
+// Test 39 : Onglet Stockage SuperAdmin (storageMonitor + /api/superadmin/storage)
+const { getStorageBreakdown } = await import('../src/services/storageMonitor.js');
+const breakdown39 = await getStorageBreakdown();
+assert.ok(breakdown39.disk && Array.isArray(breakdown39.categories) && breakdown39.categories.length >= 6);
+
+startWebServer(3064);
+await new Promise(r => setTimeout(r, 80));
+try {
+  const saPass = getConfig().web?.superadminPassword || 'Jevaisencore-2020';
+  const saLogin = await fetch('http://127.0.0.1:3064/api/superadmin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: saPass }),
+  });
+  const saCookie = (saLogin.headers.get('set-cookie') || '').split(';')[0];
+
+  const stRes = await fetch('http://127.0.0.1:3064/api/superadmin/storage', { headers: { Cookie: saCookie } });
+  assert.strictEqual(stRes.status, 200);
+  const stJson = await stRes.json();
+  assert.ok(stJson.success && stJson.categories.some(c => c.key === 'statuses') && stJson.categories.some(c => c.key === 'message_history'));
+
+  const protectedPurge = await fetch('http://127.0.0.1:3064/api/superadmin/storage/purge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: saCookie },
+    body: JSON.stringify({ key: 'auth_info' })
+  });
+  assert.strictEqual(protectedPurge.status, 400, 'auth_info ne doit jamais être purgeable');
+} finally {
+  stopWebServer();
+}
+console.log('✅ Test 39 réussi : Onglet Stockage SuperAdmin et protection auth_info validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
