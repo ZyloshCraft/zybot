@@ -6,10 +6,16 @@ import { extractTextFromMessage } from '../handlers/message.js';
 export default {
   name: 'dl',
   aliases: ['telecharger', 'down'],
-  description: 'Télécharge une vidéo depuis TikTok, Instagram, Twitter/X ou YouTube et l\'envoie directement',
+  description: 'Télécharge une vidéo depuis TikTok, Instagram, Twitter/X ou YouTube avec légende optionnelle',
   async execute({ sock, msg, jid, args }) {
-    // 1. Chercher l'URL (dans les arguments ou dans le message cité)
-    let url = args[0];
+    // 1. Chercher l'URL et la légende optionnelle (/dl <lien> <légende> ou en réponse avec /dl <légende>)
+    let url = null;
+    let customCaption = '';
+
+    if (args[0] && /^https?:\/\//i.test(args[0])) {
+      url = args[0];
+      customCaption = args.slice(1).join(' ').trim();
+    }
 
     const rawContent = msg.message;
     const normalized = normalizeMessageContent(rawContent) || rawContent;
@@ -22,7 +28,12 @@ export default {
       const urlMatch = quotedText.match(/https?:\/\/[^\s]+/i);
       if (urlMatch) {
         url = urlMatch[0];
+        customCaption = args.join(' ').trim();
       }
+    }
+
+    if (!url && args[0]) {
+      url = args[0];
     }
 
     if (!url) {
@@ -30,7 +41,7 @@ export default {
         sock,
         jid,
         msg,
-        'Usage : `/dl <lien>` (TikTok, Twitter/X, Instagram, YouTube) ou répondez à un message contenant un lien avec `/dl`.'
+        'Usage : `/dl <lien> [légende]` (TikTok, Twitter/X, Instagram, YouTube) ou répondez à un message contenant un lien avec `/dl [légende]`.'
       );
       return;
     }
@@ -82,7 +93,7 @@ export default {
     };
 
     try {
-      const { buffer, title, author } = await downloadSocialMedia(url, onProgress);
+      const { buffer, title } = await downloadSocialMedia(url, onProgress);
 
       if (!buffer || buffer.length === 0) {
         await replyOrEdit(sock, jid, msg, '❌ Le fichier vidéo téléchargé est vide ou indisponible.');
@@ -90,11 +101,12 @@ export default {
       }
 
       const captionLines = [
-        `🎬 *${title || 'Vidéo téléchargée'}*`
+        `🎬 *${title || 'Vidéo téléchargée'}*`,
+        '━━━━━━━━━━━━━━━━━━━━'
       ];
-      if (author) captionLines.push(`👤 Créateur : *${author}*`);
-      captionLines.push('━━━━━━━━━━━━━━━━━━━━');
-      captionLines.push('⚡ _Téléchargé via ZyBot_');
+      if (customCaption) {
+        captionLines.push(customCaption);
+      }
 
       await sock.sendMessage(
         jid,
