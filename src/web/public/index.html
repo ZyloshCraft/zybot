@@ -1973,7 +1973,7 @@
         if (data.success && data.welcome) {
           const chk = document.getElementById('welcomeEnabledCheckbox');
           const txt = document.getElementById('welcomeMessageInput');
-          if (chk) chk.checked = data.welcome.enabled== false;
+          if (chk) chk.checked = data.welcome.enabled !== false;
           if (txt) txt.value = data.welcome.message || '';
         }
       } catch (err) {

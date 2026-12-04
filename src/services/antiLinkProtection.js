@@ -287,7 +287,7 @@ export async function handleGroupAntiLink({ sock, msg, jid, text, senderJid }) {
 
     // Alerte discrète au hub admin
     const adminTaverne = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne;
-    if (adminTaverne && config.notifications?.antiRaid !== false) {
+    if (adminTaverne && config.notifications?.antiLink !== false) {
       try {
         await sock.sendMessage(adminTaverne, {
           text: `🛡️ [Anti-Raid] @${cleanNumber} expulsé de "${groupName}" (5 liens envoyés en période probatoire).`

@@ -2518,7 +2518,7 @@
         document.getElementById('antiRaidProbationInput').value = cfg.probationMinutes || 10;
         document.getElementById('antiRaidMaxWarningsInput').value = cfg.maxWarnings || 5;
         
-        const isEnabled = cfg.enabled== false;
+        const isEnabled = cfg.enabled !== false;
         setSwitchVisual(document.getElementById('antiRaidEnabledToggle'), isEnabled);
 
         // Membres sous surveillance
@@ -2601,13 +2601,13 @@
         renderWords(currentConfig.alerts?.words || []);
 
         // Furtivité
-        const isStealth = currentConfig.stealth?.enabled== false;
+        const isStealth = currentConfig.stealth?.enabled !== false;
         setSwitchVisual(document.getElementById('stealthToggle'), isStealth);
         document.getElementById('stealthMinInput').value = currentConfig.stealth?.humanTypingMinMs || 1500;
         document.getElementById('stealthMaxInput').value = currentConfig.stealth?.humanTypingMaxMs || 3500;
 
         // DND
-        const isDnd = currentConfig.dnd?.enabled== false;
+        const isDnd = currentConfig.dnd?.enabled !== false;
         setSwitchVisual(document.getElementById('dndToggle'), isDnd);
         document.getElementById('dndStartInput').value = currentConfig.dnd?.start || '23:00';
         document.getElementById('dndEndInput').value = currentConfig.dnd?.end || '06:00';

@@ -1496,4 +1496,58 @@ try {
 }
 console.log('✅ Test 41 réussi : Recherche historique 15j SuperAdmin et génération QR PNG validés.');
 
+// Test 42 : Persistance Stealth & DND (/api/superadmin/config/update) & non-régression == false dans l'UI
+{
+  const fsMod = (await import('node:fs')).default;
+  const pathMod = (await import('node:path')).default;
+  const superadminHtml = fsMod.readFileSync(pathMod.join(process.cwd(), 'src/web/public/superadmin.html'), 'utf8');
+  const indexHtml = fsMod.readFileSync(pathMod.join(process.cwd(), 'src/web/public/index.html'), 'utf8');
+  assert.ok(!/enabled\s*==\s*false/.test(superadminHtml), 'superadmin.html ne doit plus contenir enabled== false');
+  assert.ok(!/enabled\s*==\s*false/.test(indexHtml), 'index.html ne doit plus contenir enabled== false');
+
+  const prevStealth = getConfig().stealth?.enabled;
+  const prevDnd = getConfig().dnd?.enabled;
+  startWebServer(3066);
+  await new Promise(r => setTimeout(r, 80));
+  try {
+    const saPass = getConfig().web?.superadminPassword || 'Jevaisencore-2020';
+    const saLogin = await fetch('http://127.0.0.1:3066/api/superadmin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: saPass }),
+    });
+    const saCookie = (saLogin.headers.get('set-cookie') || '').split(';')[0];
+
+    // Activer Stealth et DND
+    const updRes = await fetch('http://127.0.0.1:3066/api/superadmin/config/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: saCookie },
+      body: JSON.stringify({
+        stealth: { enabled: true, humanTypingMinMs: 1500, humanTypingMaxMs: 3500 },
+        dnd: { enabled: true, start: '23:00', end: '06:00' }
+      }),
+    });
+    assert.strictEqual(updRes.status, 200);
+    const cfgRes = await fetch('http://127.0.0.1:3066/api/superadmin/config', {
+      headers: { Cookie: saCookie }
+    });
+    const cfgJson = await cfgRes.json();
+    assert.strictEqual(cfgJson.config.stealth.enabled, true, 'stealth.enabled doit rester true après rechargement');
+    assert.strictEqual(cfgJson.config.dnd.enabled, true, 'dnd.enabled doit rester true après rechargement');
+
+    // Restaurer état initial
+    await fetch('http://127.0.0.1:3066/api/superadmin/config/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: saCookie },
+      body: JSON.stringify({
+        stealth: { enabled: prevStealth ?? false },
+        dnd: { enabled: prevDnd ?? false }
+      }),
+    });
+  } finally {
+    stopWebServer();
+  }
+}
+console.log('✅ Test 42 réussi : Persistance Stealth/DND et non-régression UI validées.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
