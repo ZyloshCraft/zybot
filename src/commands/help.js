@@ -124,6 +124,39 @@ export function buildRoleHelpMenu({ role, prefix = '/' }) {
   return lines.join('\n');
 }
 
+async function sendRoleHelp({ sock, msg, jid, text }) {
+  if (!jid.endsWith('@g.us')) {
+    await sock.sendMessage(jid, { text });
+    return;
+  }
+
+  const rawParticipant = msg.key.participant || msg.key.remoteJid;
+  let dmJid = msg.key.participantPn || rawParticipant;
+
+  if (dmJid && dmJid.endsWith('@lid')) {
+    try {
+      const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(dmJid);
+      if (pn) dmJid = pn;
+    } catch {}
+  }
+
+  // Si on a un vrai JID téléphone (@s.whatsapp.net), on envoie en privé + réaction 📩
+  if (dmJid && dmJid.endsWith('@s.whatsapp.net')) {
+    try {
+      await sock.sendMessage(dmJid, { text });
+      if (msg.key?.id) {
+        try {
+          await sock.sendMessage(jid, { react: { text: '📩', key: msg.key } });
+        } catch {}
+      }
+      return;
+    } catch {}
+  }
+
+  // Sinon (LID non résolu ou échec DM), on répond directement dans le groupe (temporaire 30s)
+  await replyOrEditTemporary(sock, jid, msg, text, 30000);
+}
+
 export default {
   name: 'help',
   aliases: ['aide', 'menu'],
@@ -137,18 +170,10 @@ export default {
     // 1. Guide spécifique pour le /warn (/help warn ou /help av)
     if (sub === 'warn' || sub === 'av' || sub === 'avertir' || sub === 'moderation') {
       const guideText = getWarnHelpGuide(p);
-      const adminJid = msg.key.participant || msg.key.remoteJid;
-
       if (!isOwner && jid.endsWith('@g.us')) {
-        // Envoi en privé à l'admin pour ne pas polluer le groupe
-        try {
-          await sock.sendMessage(adminJid, { text: guideText });
-        } catch {
-          await replyOrEditTemporary(sock, jid, msg, guideText, 20000);
-        }
+        await sendRoleHelp({ sock, msg, jid, text: guideText });
         return;
       }
-
       await replyOrEditTemporary(sock, jid, msg, guideText, 30000);
       return;
     }
@@ -156,17 +181,10 @@ export default {
     // 1b. Guide spécifique pour le /mute (/help mute ou /help unmute)
     if (sub === 'mute' || sub === 'unmute') {
       const guideText = getMuteHelpGuide(p);
-      const adminJid = msg.key.participant || msg.key.remoteJid;
-
       if (!isOwner && jid.endsWith('@g.us')) {
-        try {
-          await sock.sendMessage(adminJid, { text: guideText });
-        } catch {
-          await replyOrEditTemporary(sock, jid, msg, guideText, 20000);
-        }
+        await sendRoleHelp({ sock, msg, jid, text: guideText });
         return;
       }
-
       await replyOrEditTemporary(sock, jid, msg, guideText, 30000);
       return;
     }
@@ -174,24 +192,14 @@ export default {
     // 2. Menu Admin Bot (selon permissions du rôle 'admin')
     if (!isOwner && trustLevel === 'admin') {
       const adminBotMenu = buildRoleHelpMenu({ role: 'admin', prefix: p });
-      const adminJid = msg.key.participant || msg.key.remoteJid;
-      try {
-        await sock.sendMessage(adminJid, { text: adminBotMenu });
-      } catch {
-        await replyOrEditTemporary(sock, jid, msg, adminBotMenu, 20000);
-      }
+      await sendRoleHelp({ sock, msg, jid, text: adminBotMenu });
       return;
     }
 
     // 3. Menu Modérateur (selon permissions du rôle 'modo')
     if (!isOwner && (trustLevel === 'modo' || isAdmin)) {
       const modoMenu = buildRoleHelpMenu({ role: 'modo', prefix: p });
-      const adminJid = msg.key.participant || msg.key.remoteJid;
-      try {
-        await sock.sendMessage(adminJid, { text: modoMenu });
-      } catch {
-        await replyOrEditTemporary(sock, jid, msg, modoMenu, 15000);
-      }
+      await sendRoleHelp({ sock, msg, jid, text: modoMenu });
       return;
     }
 
