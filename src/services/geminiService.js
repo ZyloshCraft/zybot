@@ -188,7 +188,7 @@ export async function generateWithGemini({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(requireAudio ? 15000 : 25000)
+          signal: AbortSignal.timeout(25000)
         });
 
         if (res.ok) {

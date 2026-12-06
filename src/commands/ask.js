@@ -1,6 +1,12 @@
 import { getConfig } from '../config.js';
 import { replyOrEdit } from '../utils/stealth.js';
-import { formatLong } from '../utils/ui.js';
+
+function toWhatsAppMarkdown(text) {
+  return String(text || '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '*$1*')
+    .replace(/^#{1,6}\s+(.+)$/gm, '*$1*')
+    .trim();
+}
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { generateWithGemini } from '../services/geminiService.js';
 import { extractTextFromMessage } from '../handlers/message.js';
@@ -60,7 +66,7 @@ export default {
       }
 
       const systemInstruction =
-        "Tu es ZyBot, un assistant WhatsApp rapide, précis, convivial et concis. Réponds en français avec un formatage WhatsApp soigné (*gras*, _italique_, puces). Sois direct et évite le bavardage inutile.";
+        "Tu es ZyBot, un assistant WhatsApp rapide, précis et concis. Réponds en français en utilisant EXCLUSIVEMENT le Markdown natif de WhatsApp : *gras* (un seul astérisque, jamais **), _italique_, ~barré~, `code`, > citation, et • ou - pour les listes. N'utilise jamais de titres ### ni de **double astérisque**. Sois direct.";
 
       const { text: answerText, model } = await generateWithGemini({
         prompt: finalPrompt,
@@ -70,10 +76,7 @@ export default {
         geminiKey
       });
 
-      const responseMessage = formatLong({
-        title: `Réponse IA · ${model}`,
-        sections: [{ items: [answerText] }]
-      });
+      const responseMessage = `*Réponse IA · ${model}*\n\n${toWhatsAppMarkdown(answerText)}`;
 
       await replyOrEdit(sock, jid, msg, responseMessage);
 
