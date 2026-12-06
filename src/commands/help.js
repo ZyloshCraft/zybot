@@ -1,66 +1,70 @@
 import { getConfig } from '../config.js';
 import { replyOrEdit, replyOrEditTemporary } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 import { getRoleCommandsConfig } from '../services/permissionStore.js';
 import { getAllCommands } from './index.js';
 
 export function getWarnHelpGuide(p = '/') {
-  return [
-    '🛡️ *GUIDE MODÉRATEUR : MAÎTRISER LE /WARN*',
-    '━━━━━━━━━━━━━━━━━━━━',
-    'Le système de modération est conçu pour être *100% discret* : aucun message n\'est posté dans le groupe public ni en DM à la personne avertie. Toutes les alertes sont transmises dans *admintaverne*.\n',
-    '📌 *1. METTRE UN AVERTISSEMENT (3 MÉTHODES) :*',
-    `• *Méthode 1 (La plus rapide) :* Répondez au message du membre fautif avec :`,
-    `  \`${p}warn [raison]\` (ou \`${p}av [raison]\`)`,
-    `  _Exemple : \`${p}warn Spam de stickers\`_\n`,
-    `• *Méthode 2 (Par mention) :*`,
-    `  \`${p}warn @membre [raison]\``,
-    `  _Exemple : \`${p}warn @Hugo Insultes répétées\`_\n`,
-    `• *Méthode 3 (Par ID / Code) :*`,
-    `  \`${p}warn <ID ou pseudo> [raison]\``,
-    `  _Exemple : \`${p}warn 218193348006100 Pub non autorisée\`_\n`,
-    '🔍 *2. OBTENIR L\'ID D\'UN MEMBRE EN PRIVÉ :*',
-    `• Répondez à n'importe quel message d'un membre avec :`,
-    `  \`${p}id\``,
-    `  _➔ Le bot vous envoie immédiatement son identifiant par message privé sans rien afficher dans le groupe public._\n`,
-    '📋 *3. CONSULTER LES AVERTISSEMENTS :*',
-    `• \`${p}warn list\` : Liste dans admintaverne tous les membres ayant des avertissements actifs.`,
-    `• \`${p}warn list @membre\` (ou avec son ID) : Affiche l'historique précis (dates, raisons, admins émetteurs).\n`,
-    '🗑️ *4. EFFACER LES AVERTISSEMENTS :*',
-    `• Répondez au message d'un membre avec \`${p}warn del\``,
-    `• Ou tapez \`${p}warn del @membre\` (ou \`${p}warn del <ID>\`)`,
-    `  _➔ Tous ses avertissements sont remis à zéro avec confirmation dans admintaverne._\n`,
-    '🔄 *5. SYNCHRONISATION DES MEMBRES DU GROUPE :*',
-    `• \`${p}warn scan\` : Analyse la liste des participants de la Taverne en direct pour synchroniser leurs identifiants.`,
-    '━━━━━━━━━━━━━━━━━━━━',
-    '💡 *Rappel :* Dès qu\'un warn est émis, vous êtes automatiquement mentionné (@Admin) dans le rapport envoyé sur *admintaverne*.'
-  ].join('\n');
+  return formatLong({
+    title: 'Guide · /warn',
+    subtitle: 'Avertissements avec annonce dans le salon et rapport admintaverne',
+    sections: [
+      {
+        heading: 'Mettre un avertissement',
+        items: [
+          `En répondant au message : \`${p}warn [raison]\` (ou \`${p}av [raison]\`)`,
+          `Par mention : \`${p}warn @membre [raison]\``,
+          `Par ID / pseudo : \`${p}warn <ID|pseudo> [raison]\``
+        ]
+      },
+      {
+        heading: 'Consulter & gérer',
+        items: [
+          `\`${p}warn list\` — Liste des membres avertis`,
+          `\`${p}warn list @membre\` — Détail d'un membre`,
+          `\`${p}warn del @membre\` — Remettre à zéro`,
+          `\`${p}warn scan\` — Synchroniser les identifiants du groupe`,
+          `\`${p}id\` (en réponse) — Recevoir l'ID du membre en privé`
+        ]
+      }
+    ],
+    footer: 'Chaque warn est notifié dans admintaverne avec votre mention.'
+  });
 }
 
 export function getMuteHelpGuide(p = '/') {
-  return [
-    '🔇 *GUIDE MODÉRATEUR : MAÎTRISER LE /MUTE*',
-    '━━━━━━━━━━━━━━━━━━━━',
-    'Sur WhatsApp, il est impossible d\'empêcher techniquement un seul membre d\'écrire dans un groupe. Le `/mute` fonctionne donc par *tolérance limitée* :\n',
-    '⚙️ *1. COMMENT ÇA MARCHE ?*',
-    '• Dès qu\'un membre est mute, le bot annonce son mute dans le groupe.',
-    '• À chacun de ses messages (1 à 4), le bot lui rappelle : _« vous êtes mute (X/5 messages avant ban automatique) »_.',
-    '• Au *5ème message* envoyé pendant le mute, le bot le *bannit (expulse) automatiquement* du groupe et l\'enregistre dans le casier des bans.',
-    '• Une fois la durée écoulée (ou via `/unmute`), le mute expire tout seul.\n',
-    '📌 *2. MUTE UN MEMBRE (4 MÉTHODES) :*',
-    `• *En répondant à son message :* \`${p}mute [durée] [raison]\``,
-    `  _Ex : \`${p}mute 15m Hors-sujet répété\`_\n`,
-    `• *Par mention :* \`${p}mute @membre [durée] [raison]\``,
-    `  _Ex : \`${p}mute @Hugo 1h Spam\`_\n`,
-    `• *Par pseudo ou numéro/ID :* \`${p}mute <pseudo|numéro> [durée] [raison]\`\n`,
-    '⏱️ *3. DURÉES ACCEPTÉES :*',
-    '• `s` = secondes · `m` = minutes · `h` = heures · `j` ou `d` = jours',
-    '• *Durée par défaut :* `10m` (si aucune durée n\'est indiquée).\n',
-    '📋 *4. VOIR & LEVER UN MUTE :*',
-    `• \`${p}mute list\` : Affiche les membres mute du groupe, leur compteur (X/5) et le temps restant.`,
-    `• \`${p}unmute @membre\` (ou \`${p}mute off @membre\` / en répondant) : Enlève le mute immédiatement.`,
-    '━━━━━━━━━━━━━━━━━━━━',
-    '🔒 _Note : Le propriétaire du bot ne peut pas être mute._'
-  ].join('\n');
+  return formatLong({
+    title: 'Guide · /mute',
+    subtitle: 'Mute temporaire par tolérance (5 messages max avant ban automatique)',
+    sections: [
+      {
+        heading: 'Fonctionnement',
+        items: [
+          'WhatsApp ne permet pas de bloquer techniquement un seul membre dans un groupe.',
+          'Chaque message envoyé (1 à 4) déclenche un rappel : X/5 messages avant ban automatique.',
+          'Au 5ème message pendant le mute, le membre est banni automatiquement du groupe.',
+          'Le mute expire tout seul à la fin de la durée (ou via /unmute).'
+        ]
+      },
+      {
+        heading: 'Utilisation',
+        items: [
+          `En répondant : \`${p}mute [durée] [raison]\``,
+          `Par mention : \`${p}mute @membre [durée] [raison]\``,
+          `Par pseudo / numéro : \`${p}mute <pseudo|numéro> [durée] [raison]\``,
+          'Durées : `s`, `m`, `h`, `j` (défaut : `10m`)'
+        ]
+      },
+      {
+        heading: 'Gestion',
+        items: [
+          `\`${p}mute list\` — Voir les mutes actifs et le temps restant`,
+          `\`${p}unmute @membre\` (ou \`${p}mute off @membre\`) — Lever le mute`
+        ]
+      }
+    ],
+    footer: 'Le propriétaire du bot ne peut pas être mute.'
+  });
 }
 
 export function buildRoleHelpMenu({ role, prefix = '/' }) {
@@ -75,53 +79,49 @@ export function buildRoleHelpMenu({ role, prefix = '/' }) {
 
   const formatLine = (name) => {
     const cmd = cmdMap.get(name);
-    if (!cmd) return `• ${prefix}${name}`;
-    const aliasHint = cmd.aliases?.length ? ` (alias: ${cmd.aliases.map(a => `${prefix}${a}`).join(', ')})` : '';
-    return `• ${prefix}${cmd.name}${aliasHint} : ${cmd.description}`;
+    if (!cmd) return `\`${prefix}${name}\``;
+    const aliasHint = cmd.aliases?.length ? ` (${cmd.aliases.map(a => `\`${prefix}${a}\``).join(', ')})` : '';
+    return `\`${prefix}${cmd.name}\`${aliasHint} — ${cmd.description}`;
   };
 
   if (role === 'admin') {
-    const modNames = ['warn', 'ban', 'mute', 'lock', 'antinsfw', 'id', 'r', 'trust'];
-    const modLines = roleOnly.filter(n => modNames.includes(n)).map(formatLine);
-    const otherLines = roleOnly.filter(n => !modNames.includes(n)).map(formatLine);
-    const publicLines = [...defaultSet].map(formatLine);
+    const modNames = ['warn', 'ban', 'unban', 'mute', 'lock', 'antinsfw', 'id', 'r', 'trust'];
+    const sections = [];
+    const modItems = roleOnly.filter(n => modNames.includes(n)).map(formatLine);
+    const otherItems = roleOnly.filter(n => !modNames.includes(n)).map(formatLine);
+    const publicItems = [...defaultSet].map(formatLine);
+    const guideItems = [];
+    if (roleList.includes('warn')) guideItems.push(`\`${prefix}help warn\` — Guide du ${prefix}warn`);
+    if (roleList.includes('mute')) guideItems.push(`\`${prefix}help mute\` — Guide du ${prefix}mute`);
 
-    const lines = [
-      '🛡️ *ZyBot — Commandes Administrateur (Accès étendu)*',
-      '━━━━━━━━━━━━━━━━━━━━'
-    ];
-    if (modLines.length > 0) {
-      lines.push('⚖️ *MODÉRATION & GROUPE :*', ...modLines, '');
-    }
-    if (otherLines.length > 0) {
-      lines.push('✨ *OUTILS, MÉDIAS & IA :*', ...otherLines, '');
-    }
-    if (publicLines.length > 0) {
-      lines.push('👤 *COMMANDES MEMBRE :*', ...publicLines, '');
-    }
-    lines.push('📚 *GUIDES DÉTAILLÉS :*');
-    if (roleList.includes('warn')) lines.push(`• ${prefix}help warn : Guide complet du ${prefix}warn`);
-    if (roleList.includes('mute')) lines.push(`• ${prefix}help mute : Guide complet du ${prefix}mute`);
-    lines.push('━━━━━━━━━━━━━━━━━━━━');
-    lines.push('🔒 _Liste générée selon vos permissions Administrateur._');
-    return lines.join('\n');
+    if (modItems.length) sections.push({ heading: 'Modération & Groupe', items: modItems });
+    if (otherItems.length) sections.push({ heading: 'Outils, Médias & IA', items: otherItems });
+    if (publicItems.length) sections.push({ heading: 'Commandes Membre', items: publicItems });
+    if (guideItems.length) sections.push({ heading: 'Guides', items: guideItems });
+
+    return formatLong({
+      title: 'ZyBot · Commandes Administrateur (Accès étendu)',
+      sections,
+      footer: 'Liste générée selon vos permissions Administrateur.'
+    });
   }
 
-  // Rôle Modérateur ('modo')
-  const modoLines = roleOnly.map(formatLine);
-  const publicLines = [...defaultSet].map(formatLine);
-  const lines = [
-    '🛡️ *ZyBot — Commandes Modérateur*',
-    '━━━━━━━━━━━━━━━━━━━━',
-    ...(modoLines.length > 0 ? ['⚖️ *TES COMMANDES MODÉRATEUR :*', ...modoLines, ''] : ['_Aucune commande modérateur active._', '']),
-    ...(publicLines.length > 0 ? ['👤 *COMMANDES MEMBRE :*', ...publicLines, ''] : []),
-    '📚 *GUIDES DÉTAILLÉS :*'
-  ];
-  if (roleList.includes('warn')) lines.push(`• ${prefix}help warn : Guide complet du ${prefix}warn`);
-  if (roleList.includes('mute')) lines.push(`• ${prefix}help mute : Guide complet du ${prefix}mute`);
-  lines.push('━━━━━━━━━━━━━━━━━━━━');
-  lines.push('💡 _Tu vois uniquement les commandes autorisées pour le rôle Modérateur._');
-  return lines.join('\n');
+  const sections = [];
+  const modoItems = roleOnly.map(formatLine);
+  const publicItems = [...defaultSet].map(formatLine);
+  const guideItems = [];
+  if (roleList.includes('warn')) guideItems.push(`\`${prefix}help warn\` — Guide du ${prefix}warn`);
+  if (roleList.includes('mute')) guideItems.push(`\`${prefix}help mute\` — Guide du ${prefix}mute`);
+
+  if (modoItems.length) sections.push({ heading: 'Modération', items: modoItems });
+  if (publicItems.length) sections.push({ heading: 'Commandes Membre', items: publicItems });
+  if (guideItems.length) sections.push({ heading: 'Guides', items: guideItems });
+
+  return formatLong({
+    title: 'ZyBot · Commandes Modérateur',
+    sections,
+    footer: 'Commandes autorisées pour le rôle Modérateur.'
+  });
 }
 
 async function sendRoleHelp({ sock, msg, jid, text }) {
@@ -174,51 +174,43 @@ export default {
       return;
     }
 
-    // 3. Menu complet du propriétaire (32 commandes)
-    const text = [
-      '🤖 *ZyBot — Menu des Commandes*',
-      '━━━━━━━━━━━━━━━━━━━━',
-      '✨ *OUTILS & MÉDIAS DU QUOTIDIEN :*',
-      `• ${p}s : Convertit une image ou vidéo en sticker WhatsApp`,
-      `• ${p}toimg : Convertit un sticker cité en photo standard ou vidéo animée`,
-      `• ${p}music <titre> : Télécharge une musique en MP3 haute qualité (alias: ${p}mp3)`,
-      `• ${p}dl <lien> : Télécharge une vidéo TikTok, Insta, Twitter, YouTube (avec progressbar)`,
-      `• ${p}pfp [@membre|groupe] : Récupère la photo de profil en pleine résolution (alias: ${p}pp)`,
-      `• ${p}texte : Transcrit une note vocale en texte (alias: ${p}transcrire)`,
-      `• ${p}bref : Résumé express en 1 phrase d'un pavé ou d'un long vocal (alias: ${p}tldr)`,
-      `• ${p}resume [nb] : Résumé IA ultra-rapide des échanges (défaut 50, max 200)`,
-      `• ${p}top [nb] : Classement des membres les plus actifs par messages envoyés`,
-      `• ${p}gw [<lot> ; <durée>|end|reroll] : Tirage au sort, fin anticipée et reroll (alias: ${p}giveaway)`,
-      `• ${p}export [nb] : Archive la discussion en fichier texte (.txt) dans notifds`,
-      `• ${p}persoping : Sauvegarde message cité avec date/heure exacte (alias: ${p}save)`,
-      `• ${p}vv : Capture discrètement une vue unique en clair`,
-      `• ${p}statut [cible|id@lid] : Archive les stories d'un contact ou identifiant LID`,
-      `• ${p}whois [@contact|numéro] : Fiche profil complète (Photo HD, bio, groupes)`,
-      `• ${p}temp <temps|off> : Auto-destruction de vos messages (ex: 5m, 1h)`,
-      `• ${p}clear <nb> [all|me] : Supprime vos messages instantanément`,
-      `• ${p}edit <texte> : Modifie votre message récent directement`,
-      `• ${p}translate [lang] [texte] : Traduction instantanée`,
-      `• ${p}calc <calcul> : Calculatrice rapide (ex: 25*4+10)`,
-      `• ${p}meteo [ville] : Météo en direct`,
-      '',
-      '⚙️ *ADMINISTRATION & GESTION DU BOT :*',
-      `• ${p}warn [@membre|list|del] : Gestion des avertissements (alias: ${p}av)`,
-      `• ${p}mute [@membre|list|off] / ${p}unmute : Mute temporaire (5 msgs max avant ban)`,
-      `• ${p}help warn / ${p}help mute : Guides complets de modération`,
-      `• ${p}id : Affiche l'ID unique de la discussion ou envoie l'ID d'un membre en DM`,
-      `• ${p}trust [add|del|list] : Gère les autorisations accordées aux membres (/warn, /texte)`,
-      `• ${p}antinsfw [check|on|off] : Filtre et scan IA Anti-NSFW dans vos groupes`,
-      `• ${p}alias [list|add|del] : Affiche et gère vos alias de groupes`,
-      `• ${p}groupe : Liste vos groupes WhatsApp et leurs IDs`,
-      `• ${p}program : Assistant interactif de message programmé`,
-      `• ${p}alert [list|add|del|ignore] : Alertes mots-clés & blacklist trolls`,
-      `• ${p}dnd [on|off|2h|23h 06h] : Mode Ne Pas Déranger (silence la nuit)`,
-      `• ${p}recap : Statistiques d'activité du jour`,
-      `• ${p}update [force|on|off] : Mises à jour automatiques depuis GitHub`,
-      `• ${p}reboot : Redémarre le bot`,
-      `• ${p}bot : Statut, uptime, performances et version`,
-      '━━━━━━━━━━━━━━━━━━━━'
-    ].join('\n');
+    // 4. Menu complet du propriétaire
+    const text = formatLong({
+      title: 'ZyBot · Commandes Propriétaire',
+      sections: [
+        {
+          heading: 'Outils & Médias',
+          items: [
+            `\`${p}s\` / \`${p}toimg\` — Stickers & conversion`,
+            `\`${p}music <titre>\` / \`${p}dl <lien>\` — MP3 & vidéos`,
+            `\`${p}pfp [@membre|groupe]\` — Photo de profil HD`,
+            `\`${p}texte\` / \`${p}bref\` / \`${p}resume [nb]\` — Transcription & résumés IA`,
+            `\`${p}ask <question>\` — Question IA`,
+            `\`${p}top [nb|week|month]\` — Classement d'activité`,
+            `\`${p}gw [<lot> ; <durée>|end|reroll]\` — Giveaways`,
+            `\`${p}translate\` / \`${p}calc\` / \`${p}meteo\` — Utilitaires`
+          ]
+        },
+        {
+          heading: 'Privé & Données',
+          items: [
+            `\`${p}persoping\` / \`${p}vv\` / \`${p}statut\` — Sauvegarde & archives`,
+            `\`${p}whois [@membre]\` / \`${p}export [nb]\` — Fiche & export TXT`,
+            `\`${p}temp <durée|off>\` / \`${p}clear <nb>\` / \`${p}edit <texte>\` — Messages`
+          ]
+        },
+        {
+          heading: 'Administration & Système',
+          items: [
+            `\`${p}warn\` / \`${p}ban\` / \`${p}unban\` / \`${p}mute\` / \`${p}unmute\` — Modération`,
+            `\`${p}help warn\` / \`${p}help mute\` — Guides détaillés`,
+            `\`${p}lock [on|off]\` / \`${p}antinsfw\` / \`${p}trust\` — Sécurité & accès`,
+            `\`${p}id\` / \`${p}alias\` / \`${p}groupe\` / \`${p}program\` / \`${p}alert\` — Gestion`,
+            `\`${p}dnd\` / \`${p}recap\` / \`${p}update\` / \`${p}reboot\` / \`${p}bot\` — Système`
+          ]
+        }
+      ]
+    });
 
     await replyOrEditTemporary(sock, jid, msg, text, 10000);
   }

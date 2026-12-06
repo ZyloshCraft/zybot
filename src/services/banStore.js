@@ -77,3 +77,15 @@ export function deleteBanRecord(id) {
   saveBans(list);
   return true;
 }
+
+export function removeBanByNumber(target) {
+  const cleanNum = String(target || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (!cleanNum) return 0;
+  const list = loadBans();
+  const filtered = list.filter((b) => b.number !== cleanNum);
+  const removed = list.length - filtered.length;
+  if (removed > 0) {
+    saveBans(filtered);
+  }
+  return removed;
+}

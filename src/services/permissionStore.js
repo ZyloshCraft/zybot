@@ -59,7 +59,7 @@ export const PUBLIC_COMMANDS = [
 ];
 
 export const MODO_COMMANDS = [
-  'warn', 'av', 'ban', 'kick', 'mute', 'unmute', 'texte', 'vocal', 'transcrire', 'transcribe',
+  'warn', 'av', 'ban', 'kick', 'unban', 'deban', 'mute', 'unmute', 'texte', 'vocal', 'transcrire', 'transcribe',
   'id', 'r', 'macro', 'macros', 'faq', 'help', 'aide', 'menu'
 ];
 
@@ -109,7 +109,7 @@ export function canonicalizeCommand(name) {
 
 export const DEFAULT_ROLE_COMMANDS = {
   default: ['report', 'profil'],
-  modo: ['warn', 'ban', 'mute', 'texte', 'id', 'r', 'help']
+  modo: ['warn', 'ban', 'unban', 'mute', 'texte', 'id', 'r', 'help']
 };
 
 export function getRoleCommandsConfig(allCommandNames = []) {

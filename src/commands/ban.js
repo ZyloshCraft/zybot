@@ -1,6 +1,7 @@
 import { normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/baileys';
 import { getConfig } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
+import { formatShort, formatError } from '../utils/ui.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
 import { getContact } from '../services/contactStore.js';
 import { findSenderByPushName } from '../services/messageStore.js';
@@ -93,8 +94,8 @@ export default {
     // 1. Envoyer le message dans le groupe avant le ban
     try {
       await sock.sendMessage(jid, {
-        text: `🔨 @${targetNum} a été banni pour : ${reason}`,
-        mentions: [exactParticipantJid]
+        text: formatShort('Ban', `@${targetNum} a été banni par @${issuerNum}`, [`Raison : ${reason}`]),
+        mentions: [exactParticipantJid, jidNormalizedUser(issuerJid)].filter(Boolean)
       });
     } catch (err) {
       console.warn('[Ban] Erreur envoi annonce ban dans groupe:', err.message);
@@ -153,16 +154,10 @@ export default {
       minute: '2-digit'
     });
 
-    const reportText = [
-      '🔨 *BANNISSEMENT EFFECTUÉ*',
-      '━━━━━━━━━━━━━━━━━━━━',
-      `👤 *Banni :* @${targetNum} (${targetName})`,
-      `🛡️ *Banni par :* @${issuerNum} (${issuerName})`,
-      `📝 *Raison :* ${reason}`,
-      `👥 *Groupe :* ${groupName}`,
-      `📅 *Date :* ${dateStr}`,
-      '━━━━━━━━━━━━━━━━━━━━'
-    ].join('\n');
+    const reportText = formatShort('Ban', `@${targetNum} (${targetName}) banni par @${issuerNum}`, [
+      `Raison : ${reason}`,
+      `Groupe : ${groupName} · ${dateStr}`
+    ]);
 
     try {
       await sock.sendMessage(adminTaverne, {

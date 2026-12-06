@@ -1,6 +1,7 @@
 import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
 import fs from 'node:fs';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatLong, formatProgress, formatError, formatUsage } from '../utils/ui.js';
 import { convertOggToWav, transcribeAudioFile } from '../services/transcriber.js';
 
 const TEXTE_COOLDOWN_MS = 5 * 60 * 1000;
@@ -11,10 +12,7 @@ export function clearTexteCooldowns() {
 }
 
 function formatProgressText(percent, label) {
-  const clamped = Math.min(100, Math.max(0, Math.round(percent)));
-  const filled = Math.min(10, Math.max(0, Math.round((clamped / 100) * 10)));
-  const bar = '█'.repeat(filled) + '░'.repeat(10 - filled);
-  return `${label}\n[${bar}] *${clamped}%*`;
+  return formatProgress('Transcription', percent, label);
 }
 
 export default {
@@ -87,7 +85,7 @@ export default {
       }
     };
 
-    await updateProgress(formatProgressText(15, '🎧 *Téléchargement du vocal...*'));
+    await updateProgress(formatProgressText(15, 'Téléchargement du vocal...'));
 
     let wavFile = null;
     let progressTimer = null;
@@ -106,20 +104,20 @@ export default {
       }
 
       // 2. Conversion & normalisation audio
-      await updateProgress(formatProgressText(35, '🎚️ *Normalisation audio (FFmpeg)...*'));
+      await updateProgress(formatProgressText(35, 'Normalisation audio...'));
       wavFile = await convertOggToWav(audioBuffer);
 
       // 3. Transcription IA avec barre de progression dynamique
       let currentPercent = 60;
-      await updateProgress(formatProgressText(currentPercent, '🧠 *Transcription IA en cours...*'));
+      await updateProgress(formatProgressText(currentPercent, 'Transcription IA...'));
 
       progressTimer = setInterval(() => {
         if (currentPercent < 90) {
           currentPercent = Math.min(90, currentPercent + 10);
           const stageLabel =
             currentPercent >= 85
-              ? '🧠 *Finalisation de la transcription...*'
-              : '🧠 *Analyse du vocal en cours...*';
+              ? 'Finalisation...'
+              : 'Analyse du vocal...';
           updateProgress(formatProgressText(currentPercent, stageLabel)).catch(() => {});
         }
       }, 2500);
@@ -129,12 +127,10 @@ export default {
       progressTimer = null;
 
       const senderNum = (contextInfo?.participant || jid).split('@')[0];
-      const resultText = [
-        `📝 *Transcription vocale (+${senderNum}) :*`,
-        '━━━━━━━━━━━━━━━━━━━━',
-        `"${transcribedText}"`,
-        '━━━━━━━━━━━━━━━━━━━━'
-      ].join('\n');
+      const resultText = formatLong({
+        title: `Transcription · +${senderNum}`,
+        sections: [{ items: [`"${transcribedText}"`] }]
+      });
 
       if (editKey) {
         try {

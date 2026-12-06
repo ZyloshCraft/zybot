@@ -1,4 +1,5 @@
 import { normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/baileys';
+import { formatShort, formatLong, formatError, formatUsage } from '../utils/ui.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
 import { getContact } from '../services/contactStore.js';
 import { findSenderByPushName } from '../services/messageStore.js';
@@ -44,7 +45,16 @@ export default {
       const lines = active.map(
         (m) => `• *${m.name}* (+${m.number}) — ${m.count}/${MUTE_MAX_MESSAGES} msgs · reste ${formatRemaining(m.expiresAt - Date.now())}`
       );
-      await replyOrEditTemporary(sock, jid, msg, `🔇 *Membres mute (${active.length})*\n${lines.join('\n')}`, 12000);
+      await replyOrEditTemporary(
+        sock,
+        jid,
+        msg,
+        formatLong({
+          title: `Mutes actifs (${active.length})`,
+          sections: [{ items: lines }]
+        }),
+        12000
+      );
       return;
     }
 
@@ -105,7 +115,7 @@ export default {
     if (isUnmuteAlias) {
       const removed = removeMute(jid, targetNum);
       await sock.sendMessage(jid, {
-        text: removed ? `🔊 @${targetNum} n'est plus mute.` : `ℹ️ @${targetNum} n'était pas mute.`,
+        text: formatShort('Unmute', removed ? `@${targetNum} n'est plus mute` : `@${targetNum} n'était pas mute`),
         mentions: [normalizedTarget]
       });
       return;
@@ -147,7 +157,9 @@ export default {
     });
 
     await sock.sendMessage(jid, {
-      text: `🔇 @${targetNum} a été mute pour *${durationLabel}* (${MUTE_MAX_MESSAGES} messages max avant ban automatique).\n📝 Raison : ${reason}`,
+      text: formatShort('Mute', `@${targetNum} mute pour ${durationLabel} (${MUTE_MAX_MESSAGES} msgs max avant ban)`, [
+        `Raison : ${reason}`
+      ]),
       mentions: [normalizedTarget]
     });
   }

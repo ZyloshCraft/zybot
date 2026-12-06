@@ -1,5 +1,6 @@
 import { getConfig } from '../config.js';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 import { getChatMessages } from '../services/messageStore.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { generateWithGemini } from '../services/geminiService.js';
@@ -123,15 +124,13 @@ export default {
 
       const summaryText = cleanLines.slice(0, 5).join('\n') || rawSummary;
 
-      const resultLines = [
-        `🧠 *RÉSUMÉ IA DE LA CONVERSATION*`,
-        `📊 *${compactDialog.length} messages analysés* (_${model}_)`,
-        `━━━━━━━━━━━━━━━━━━━━`,
-        summaryText,
-        `━━━━━━━━━━━━━━━━━━━━`
-      ];
+      const resultText = formatLong({
+        title: 'Résumé IA',
+        subtitle: `${compactDialog.length} messages analysés · ${model}`,
+        sections: [{ items: cleanLines.slice(0, 5) }]
+      });
 
-      await replyOrEdit(sock, jid, msg, resultLines.join('\n'));
+      await replyOrEdit(sock, jid, msg, resultText);
 
       recordAuditLog({
         type: 'command',

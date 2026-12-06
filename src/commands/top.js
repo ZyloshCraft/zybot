@@ -1,6 +1,7 @@
 import { getGroupLeaderboard, getAllGroupsActivity } from '../services/groupActivityStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 
 export default {
   name: 'top',
@@ -69,19 +70,17 @@ export default {
         return;
       }
 
-      const lines = [
-        '🏆 *Groupes suivis par ZyBot (Activité)*',
-        '━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-      ];
-
-      for (let i = 0; i < Math.min(all.length, 10); i++) {
-        const g = all[i];
-        lines.push(`*${i + 1}.* ${g.groupName} : *${g.totalMessages}* msgs (${g.userCount} membres actifs)`);
-      }
-
-      lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      lines.push('💡 Pour voir les détails : `/top <nom du groupe>`');
-      await replyOrEdit(sock, jid, msg, lines.join('\n'));
+      const groupItems = all.slice(0, 10).map((g, i) => `${i + 1}. *${g.groupName}* — ${g.totalMessages} msgs (${g.userCount} membres)`);
+      await replyOrEdit(
+        sock,
+        jid,
+        msg,
+        formatLong({
+          title: 'Activité · Groupes suivis',
+          sections: [{ items: groupItems }],
+          footer: 'Détails : /top <nom du groupe>'
+        })
+      );
       return;
       }
     }
@@ -106,23 +105,21 @@ export default {
       return;
     }
 
-    const medals = ['🥇', '🥈', '🥉'];
-    const lines = [
-      `🏆 *Classement d'activité — ${groupName}* (${periodLabel})`,
-      `📊 Messages enregistrés : *${totalMessages.toLocaleString('fr-FR')}*`,
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-    ];
-
-    leaderboard.forEach((user, index) => {
-      const badge = medals[index] || `${index + 1}.`;
+    const items = leaderboard.map((user, index) => {
       const percent = totalMessages > 0 ? ((user.count / totalMessages) * 100).toFixed(1) : 0;
       const cleanName = user.name || `+${(user.id || '').split('@')[0]}`;
-      lines.push(`${badge} *${cleanName}* : *${user.count}* msg _(${percent}%)_`);
+      return `${index + 1}. *${cleanName}* — ${user.count} msg (${percent}%)`;
     });
 
-    lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    lines.push('⚡ _ZyBot Activity Tracker_');
-
-    await replyOrEdit(sock, jid, msg, lines.join('\n'));
+    await replyOrEdit(
+      sock,
+      jid,
+      msg,
+      formatLong({
+        title: `Classement · ${groupName}`,
+        subtitle: `${periodLabel} · ${totalMessages.toLocaleString('fr-FR')} messages`,
+        sections: [{ items }]
+      })
+    );
   }
 };

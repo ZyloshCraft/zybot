@@ -19,6 +19,7 @@ import { recordAuditLog } from '../services/auditLogStore.js';
 import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector.js';
 import { recordMuteMessage, removeMute, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
 import { addBanRecord } from '../services/banStore.js';
+import { formatShort } from '../utils/ui.js';
 
 export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = '' }) {
   if (!jid || !jid.endsWith('@g.us') || !senderJid) return false;
@@ -32,7 +33,7 @@ export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = 
     const reason = `Non-respect du mute (${MUTE_MAX_MESSAGES}/${MUTE_MAX_MESSAGES} messages)`;
     try {
       await sock.sendMessage(jid, {
-        text: `🔨 @${num} a été banni pour : ${reason}`,
+        text: formatShort('Ban', `@${num} banni automatiquement`, [`Raison : ${reason}`]),
         mentions: [targetJid]
       });
     } catch {}
@@ -57,7 +58,7 @@ export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = 
 
   try {
     await sock.sendMessage(jid, {
-      text: `🔇 @${num} vous êtes mute (${muteState.count}/${MUTE_MAX_MESSAGES} messages avant ban automatique).`,
+      text: formatShort('Mute', `@${num} vous êtes mute (${muteState.count}/${MUTE_MAX_MESSAGES} msgs avant ban)`),
       mentions: [targetJid]
     });
   } catch {}

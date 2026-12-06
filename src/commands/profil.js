@@ -4,6 +4,7 @@ import { getWarns } from '../services/warnStore.js';
 import { getContact } from '../services/contactStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 
 const TAVERNE_JID = '120363421814868699@g.us';
 const PROFIL_COOLDOWN_MS = 60 * 60 * 1000;
@@ -79,18 +80,18 @@ export default {
 
     const formatStat = (s) => (s.rank ? `#${s.rank} (${s.count} msgs)` : 'Non classé (0 msg)');
 
-    const lines = [
-      `📊 *Profil — ${displayName}*`,
-      `📍 *Groupe :* ${groupName}`,
-      '━━━━━━━━━━━━━━━━━━━━',
-      `🏆 *Global :* ${formatStat(allStats)}`,
-      `📅 *30 jours :* ${formatStat(monthStats)}`,
-      `⚡ *7 jours :* ${formatStat(weekStats)}`,
-      `⚖️ *Avertissements :* ${warns.length}/3`,
-      '━━━━━━━━━━━━━━━━━━━━'
-    ];
-
-    const profileText = lines.join('\n');
+    const profileText = formatLong({
+      title: `Profil · ${displayName}`,
+      subtitle: `Groupe : ${groupName}`,
+      sections: [{
+        items: [
+          `Global : ${formatStat(allStats)}`,
+          `30 jours : ${formatStat(monthStats)}`,
+          `7 jours : ${formatStat(weekStats)}`,
+          `Avertissements : ${warns.length}/3`
+        ]
+      }]
+    });
     await replyOrEdit(sock, jid, msg, profileText);
   }
 };

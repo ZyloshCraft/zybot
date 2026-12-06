@@ -261,7 +261,7 @@ console.log('✅ Test 11 & 12 réussis : Modules médias et WarnResolver avec re
 // Test 13: Guide de modération /help warn
 const { getWarnHelpGuide } = await import('../src/commands/help.js');
 const guide = getWarnHelpGuide('/');
-assert.ok(guide.includes('GUIDE MODÉRATEUR : MAÎTRISER LE /WARN'), 'Le guide doit contenir le titre');
+assert.ok(guide.includes('Guide · /warn'), 'Le guide doit contenir le titre');
 assert.ok(guide.includes('/warn'), 'Le guide doit expliquer /warn');
 assert.ok(guide.includes('/id'), 'Le guide doit expliquer /id');
 assert.ok(guide.includes('/warn list'), 'Le guide doit expliquer /warn list');
@@ -1102,7 +1102,7 @@ await reportCmd.execute({
     }
   }
 });
-assert.ok(sentReports.some(r => r.content?.text?.includes('SIGNALEMENT MEMBRE') && r.content.text.includes('Insulte gratuite')), '/report doit transmettre le signalement');
+assert.ok(sentReports.some(r => r.content?.text?.includes('*Signalement*') && r.content.text.includes('Insulte gratuite')), '/report doit transmettre le signalement');
 assert.ok(sentReports.some(r => r.dest === '120363421814868699@g.us' && r.content?.text?.includes('Signalement effectué') && r.content.mentions?.includes('33766337937@s.whatsapp.net') && r.options?.quoted?.key?.id === 'bad_msg_1'), '/report doit répondre au message signalé en mentionnant le propriétaire');
 
 // Simuler /profil
@@ -1166,7 +1166,7 @@ await banCmd.execute({
 });
 
 // Vérifier l'ordre : message d'annonce d'abord, puis expulsion
-const groupMsgIdx = banEvents.findIndex(e => e.type === 'msg' && e.dest === '120363421814868699@g.us' && e.content.text.includes('a été banni pour : Troll répété'));
+const groupMsgIdx = banEvents.findIndex(e => e.type === 'msg' && e.dest === '120363421814868699@g.us' && e.content.text.includes('a été banni') && e.content.text.includes('Troll répété'));
 const kickIdx = banEvents.findIndex(e => e.type === 'kick' && e.action === 'remove');
 assert.ok(groupMsgIdx !== -1 && kickIdx !== -1 && groupMsgIdx < kickIdx, 'Le message @membre a été banni doit précéder l\'expulsion');
 
@@ -1407,7 +1407,7 @@ const profilMsg = {
 };
 await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
 assert.strictEqual(profilEvents.length, 1);
-assert.ok(profilEvents[0].content.text.includes('Profil —'), '1er /profil doit répondre avec le profil');
+assert.ok(profilEvents[0].content.text.includes('Profil ·'), '1er /profil doit répondre avec le profil');
 
 await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
 assert.strictEqual(profilEvents.length, 2);
@@ -1662,5 +1662,51 @@ console.log('✅ Test 46 réussi : Contrôle qualité transcription vocale (anti
   texteMod.clearTexteCooldowns();
 }
 console.log('✅ Test 47 réussi : Exclusion gemma audio & cooldown 5 min sur /texte validés.');
+
+// Test 48 : Commande /unban, removeBanByNumber et DA Option 1 (ui.js)
+{
+  const { formatShort, formatLong, formatProgress } = await import('../src/utils/ui.js');
+  const shortMsg = formatShort('Warn', '@membre averti par @modo', ['Raison : Spam']);
+  assert.ok(shortMsg.includes('*Warn* — @membre averti par @modo') && !shortMsg.includes('━━━━'));
+  const longMsg = formatLong({ title: 'ZyBot · Test', sections: [{ heading: 'Section', items: ['item 1'] }], footer: 'Note' });
+  assert.ok(longMsg.includes('*ZyBot · Test*') && longMsg.includes('• item 1') && !longMsg.includes('━━━━'));
+  const progMsg = formatProgress('Transcription', 60, 'Analyse...');
+  assert.ok(progMsg.includes('*Transcription* · `60%`') && progMsg.includes('[██████░░░░]'));
+
+  const { addBanRecord, getAllBans, removeBanByNumber } = await import('../src/services/banStore.js');
+  const unbanCmd = (await import('../src/commands/unban.js')).default;
+  assert.ok(getCommand('unban') && getCommand('deban'), '/unban et son alias /deban doivent être enregistrés');
+
+  addBanRecord({ targetNumber: '33677889900', targetName: 'UnbanTest', reason: 'Test unban', groupJid: '120363421814868699@g.us' });
+  const unbanSent = [];
+  let addedCalled = false;
+  const mockSock48 = {
+    groupParticipantsUpdate: async (_g, _u, action) => {
+      if (action === 'add') addedCalled = true;
+      return [{ status: '200' }];
+    },
+    sendMessage: async (_jid, content) => {
+      unbanSent.push(content);
+      return { key: { id: 'u48' } };
+    }
+  };
+
+  await unbanCmd.execute({
+    sock: mockSock48,
+    msg: {
+      key: { remoteJid: '120363421814868699@g.us', participant: '33611112222@s.whatsapp.net', fromMe: false, id: 'm48' },
+      pushName: 'Modo48',
+      message: { extendedTextMessage: { text: '/unban @33677889900', contextInfo: { mentionedJid: ['33677889900@s.whatsapp.net'] } } }
+    },
+    jid: '120363421814868699@g.us',
+    args: ['@33677889900']
+  });
+
+  assert.strictEqual(addedCalled, true, '/unban doit tenter de réintégrer le membre');
+  assert.ok(!getAllBans().some(b => b.number === '33677889900'), 'Le ban doit être retiré de banStore');
+  assert.ok(unbanSent.some(m => m.text?.includes('*Unban*') && m.text?.includes('@33677889900')));
+  removeBanByNumber('33677889900');
+}
+console.log('✅ Test 48 réussi : Commande /unban, removeBanByNumber et DA Option 1 validés.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

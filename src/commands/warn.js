@@ -1,4 +1,5 @@
 import { getConfig } from '../config.js';
+import { formatShort, formatLong, formatError } from '../utils/ui.js';
 import { replyOrEdit, sendStealthMessage } from '../utils/stealth.js';
 import { addWarn, getWarns, getAllWarnedUsers, clearWarns } from '../services/warnStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
@@ -40,34 +41,24 @@ export default {
       const { resolved, unresolved, totalTargets } = await resolveHistoricMembers(sock, jid);
       const appliedCount = applyHistoricWarns(resolved);
 
-      const reportLines = [
-        `📊 *RAPPORT DE RÉSOLUTION DES IDENTIFIANTS TAVERNE*`,
-        `━━━━━━━━━━━━━━━━━━━━`,
-        `🎯 Total cibles : *${totalTargets} membres*`,
-        `✅ *Identifiés & enregistrés :* ${resolved.length} membres (${appliedCount} avertissements appliqués)`,
-        `⏳ *Restants à identifier :* ${unresolved.length} membres\n`,
-        `📋 *APERÇU DES MEMBRES IDENTIFIÉS :*`
-      ];
-
-      resolved.slice(0, 20).forEach((r, idx) => {
-        reportLines.push(`${idx + 1}. *${r.pseudo}* ➔ \`${r.resolvedId}\` (*${r.count} av*)`);
+      const reportText = formatLong({
+        title: 'Résolution Taverne',
+        subtitle: `${resolved.length}/${totalTargets} identifiés · ${appliedCount} avertissements appliqués`,
+        sections: [
+          {
+            heading: 'Identifiés',
+            items: [
+              ...resolved.slice(0, 20).map((r, idx) => `${idx + 1}. *${r.pseudo}* → \`${r.resolvedId}\` (${r.count} av)`),
+              ...(resolved.length > 20 ? [`_... et ${resolved.length - 20} autres_`] : [])
+            ]
+          },
+          ...(unresolved.length > 0 ? [{
+            heading: `Restants (${unresolved.length})`,
+            items: unresolved.slice(0, 10).map((u) => `${u.pseudo} (${u.count} av)`)
+          }] : [])
+        ],
+        footer: `Exécuté par @${adminNum}`
       });
-
-      if (resolved.length > 20) {
-        reportLines.push(`_... et ${resolved.length - 20} autres membres enregistrés dans warns.json._`);
-      }
-
-      if (unresolved.length > 0) {
-        reportLines.push('\n⏳ *Exemples de membres restants :*');
-        unresolved.slice(0, 10).forEach((u) => {
-          reportLines.push(`• ${u.pseudo} (${u.count} av)`);
-        });
-      }
-
-      reportLines.push('━━━━━━━━━━━━━━━━━━━━');
-      reportLines.push(`👮 Action exécutée par : @${adminNum}`);
-
-      const reportText = reportLines.join('\n');
       await replyOrEdit(sock, jid, msg, reportText);
       return;
     }
@@ -102,26 +93,22 @@ export default {
           return;
         }
 
-        const lines = [
-          `⚠️ *HISTORIQUE DES WARNS DE +${targetNum}*`,
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `Total : *${userWarns.length} avertissement(s)*\n`
-        ];
-
-        userWarns.forEach((w, i) => {
-          const dateStr = new Date(w.timestamp).toLocaleString('fr-FR', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-          });
-          lines.push(`*${i + 1}. [${dateStr}]* dans "${w.groupName}" par ${w.admin} :`);
-          lines.push(`   💬 Raison : "${w.reason}"`);
+        const resultText = formatLong({
+          title: `Warns · +${targetNum}`,
+          subtitle: `Total : ${userWarns.length} avertissement(s)`,
+          sections: [{
+            items: userWarns.map((w, i) => {
+              const dateStr = new Date(w.timestamp).toLocaleString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+              return `${i + 1}. [${dateStr}] ${w.groupName} — "${w.reason}" (par ${w.admin})`;
+            })
+          }],
+          footer: `Demandé par @${adminNum}`
         });
-        lines.push('━━━━━━━━━━━━━━━━━━━━');
-        lines.push(`👮 Consultation par : @${adminNum}`);
-
-        const resultText = lines.join('\n');
         await replyOrEdit(sock, jid, msg, resultText);
         return;
       }
@@ -134,23 +121,18 @@ export default {
         return;
       }
 
-      const listLines = [
-        '📋 *MEMBRES ACTUELLEMENT AVERTIS*',
-        `Total : *${allWarned.length} personnes*`,
-        '━━━━━━━━━━━━━━━━━━━━'
-      ];
-
-      allWarned.forEach((item, index) => {
-        const namePart = item.pushName ? ` (${item.pushName})` : '';
-        const isBan = item.count >= 3 ? ' 🚫 *BAN*' : '';
-        listLines.push(`${index + 1}. +${item.number}${namePart} : *${item.count} avertissement(s)*${isBan}`);
+      const fullListText = formatLong({
+        title: 'Membres avertis',
+        subtitle: `Total : ${allWarned.length} personne(s)`,
+        sections: [{
+          items: allWarned.map((item, index) => {
+            const namePart = item.pushName ? ` (${item.pushName})` : '';
+            const isBan = item.count >= 3 ? ' [BAN]' : '';
+            return `${index + 1}. +${item.number}${namePart} — ${item.count} av${isBan}`;
+          })
+        }],
+        footer: 'Détails : /warn list @membre · Reset : /warn del @membre'
       });
-
-      listLines.push('━━━━━━━━━━━━━━━━━━━━');
-      listLines.push('💡 Voir les détails : `/warn list <@membre>`\n💡 Supprimer : `/warn del <@membre>`');
-      listLines.push(`👮 Liste demandée par : @${adminNum}`);
-
-      const fullListText = listLines.join('\n');
       await replyOrEdit(sock, jid, msg, fullListText);
       return;
     }
@@ -185,14 +167,9 @@ export default {
       }
 
       const deletedCount = clearWarns(targetNum);
-      const logText = [
-        `🕊️ *AVERTISSEMENTS RÉINITIALISÉS*`,
-        `━━━━━━━━━━━━━━━━━━━━`,
-        `👤 *Membre concerné :* +${targetNum}`,
-        `🗑️ *Avertissements effacés :* ${deletedCount}`,
-        `👮 *Action exécutée par :* @${adminNum}`,
-        `━━━━━━━━━━━━━━━━━━━━`
-      ].join('\n');
+      const logText = formatShort('Warn · Reset', `+${targetNum} remis à zéro par @${adminNum}`, [
+        `Avertissements effacés : ${deletedCount}`
+      ]);
 
       await replyOrEdit(sock, jid, msg, logText);
 
@@ -255,8 +232,7 @@ export default {
     }
 
     if (!targetNum) {
-      const errMsg = `⚠️ *Échec de la commande /warn :*\nImpossible d'identifier la cible "${args[0] || 'inconnue'}".\n💡 Veuillez mentionner le membre (@membre), répondre à son message, ou taper son numéro/pseudo exact.`;
-      await replyOrEdit(sock, jid, msg, errMsg);
+      await replyOrEdit(sock, jid, msg, formatError('Warn', `Cible "${args[0] || 'inconnue'}" introuvable. Mentionnez @membre, répondez ou indiquez un numéro/pseudo.`));
       return;
     }
 
@@ -286,27 +262,23 @@ export default {
     const totalWarns = updatedWarns.length;
 
     // Construire le récapitulatif détaillé pour admintaverne
-    const warnHistoryLines = updatedWarns.map((w, idx) => {
-      const dateStr = new Date(w.timestamp).toLocaleString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      return `${idx + 1}. [${dateStr}] (${w.groupName}) : "${w.reason}" (par ${w.admin})`;
-    }).join('\n');
-
-    const adminLogText = [
-      `🛡️ *ALERTE MODÉRATION : AVERTISSEMENT (WARN)*`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `👤 *Membre averti :* +${targetNum}${targetPushName ? ` (${targetPushName})` : ''}`,
-      `🏢 *Groupe d'origine :* ${groupName}`,
-      `👮 *Averti par :* @${adminNum}`,
-      `📌 *Raison du warn :* "${reason}"`,
-      `📊 *Total :* Il a actuellement *${totalWarns} avertissement(s)* qui sont les suivants :`,
-      warnHistoryLines,
-      `━━━━━━━━━━━━━━━━━━━━`
-    ].join('\n');
+    const adminLogText = formatLong({
+      title: `Warn · +${targetNum}${targetPushName ? ` (${targetPushName})` : ''}`,
+      subtitle: `${groupName} · par @${adminNum}`,
+      sections: [{
+        heading: `Historique (${totalWarns} avertissement${totalWarns > 1 ? 's' : ''})`,
+        items: updatedWarns.map((w, idx) => {
+          const dateStr = new Date(w.timestamp).toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          return `${idx + 1}. [${dateStr}] "${w.reason}" (${w.admin})`;
+        })
+      }],
+      footer: `Raison actuelle : ${reason}`
+    });
 
     // Supprimer la commande uniquement si émise dans un groupe public tiers (pour garder le chat propre)
     if (!isPrivate && !isModerationHub) {

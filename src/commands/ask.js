@@ -1,5 +1,6 @@
 import { getConfig } from '../config.js';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { generateWithGemini } from '../services/geminiService.js';
 import { extractTextFromMessage } from '../handlers/message.js';
@@ -69,13 +70,10 @@ export default {
         geminiKey
       });
 
-      const responseMessage = [
-        '✨ *RÉPONSE GEMINI IA*',
-        `🤖 _Modèle : ${model}_`,
-        '━━━━━━━━━━━━━━━━━━━━',
-        answerText,
-        '━━━━━━━━━━━━━━━━━━━━'
-      ].join('\n');
+      const responseMessage = formatLong({
+        title: `Réponse IA · ${model}`,
+        sections: [{ items: [answerText] }]
+      });
 
       await replyOrEdit(sock, jid, msg, responseMessage);
 

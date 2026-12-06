@@ -2,6 +2,7 @@ import { downloadMediaMessage, normalizeMessageContent, jidNormalizedUser } from
 import { getConfig } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
+import { formatLong } from '../utils/ui.js';
 import { getContact } from '../services/contactStore.js';
 
 export default {
@@ -67,17 +68,18 @@ export default {
       config.groupAliases?.admintaverne ||
       '120363424594930135@g.us';
 
-    const reportLines = [
-      '🚨 *SIGNALEMENT MEMBRE*',
-      '━━━━━━━━━━━━━━━━━━━━',
-      `👥 *Groupe :* ${groupName}`,
-      `🙋 *Signalé par :* @${reporterNum}`,
-      `👤 *Auteur visé :* @${authorNum} (${authorName})`,
-      `📝 *Raison :* ${reason}`,
-      `📅 *Date :* ${dateStr}`,
-      quotedText ? `\n💬 *Message :*\n> ${quotedText}` : '\n📎 *Contenu :* Média joint',
-      '━━━━━━━━━━━━━━━━━━━━'
-    ].join('\n');
+    const reportLines = formatLong({
+      title: 'Signalement',
+      subtitle: `${groupName} · ${dateStr}`,
+      sections: [{
+        items: [
+          `Signalé par : @${reporterNum}`,
+          `Auteur : @${authorNum} (${authorName})`,
+          `Raison : ${reason}`,
+          quotedText ? `Message : "${quotedText}"` : 'Contenu : Média joint'
+        ]
+      }]
+    });
 
     const mentions = [reporterJid, authorJid].filter(Boolean);
 
