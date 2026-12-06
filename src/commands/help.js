@@ -34,6 +34,33 @@ export function getWarnHelpGuide(p = '/') {
   ].join('\n');
 }
 
+export function getMuteHelpGuide(p = '/') {
+  return [
+    '🔇 *GUIDE MODÉRATEUR : MAÎTRISER LE /MUTE*',
+    '━━━━━━━━━━━━━━━━━━━━',
+    'Sur WhatsApp, il est impossible d\'empêcher techniquement un seul membre d\'écrire dans un groupe. Le `/mute` fonctionne donc par *tolérance limitée* :\n',
+    '⚙️ *1. COMMENT ÇA MARCHE ?*',
+    '• Dès qu\'un membre est mute, le bot annonce son mute dans le groupe.',
+    '• À chacun de ses messages (1 à 4), le bot lui rappelle : _« vous êtes mute (X/5 messages avant ban automatique) »_.',
+    '• Au *5ème message* envoyé pendant le mute, le bot le *bannit (expulse) automatiquement* du groupe et l\'enregistre dans le casier des bans.',
+    '• Une fois la durée écoulée (ou via `/unmute`), le mute expire tout seul.\n',
+    '📌 *2. MUTE UN MEMBRE (4 MÉTHODES) :*',
+    `• *En répondant à son message :* \`${p}mute [durée] [raison]\``,
+    `  _Ex : \`${p}mute 15m Hors-sujet répété\`_\n`,
+    `• *Par mention :* \`${p}mute @membre [durée] [raison]\``,
+    `  _Ex : \`${p}mute @Hugo 1h Spam\`_\n`,
+    `• *Par pseudo ou numéro/ID :* \`${p}mute <pseudo|numéro> [durée] [raison]\`\n`,
+    '⏱️ *3. DURÉES ACCEPTÉES :*',
+    '• `s` = secondes · `m` = minutes · `h` = heures · `j` ou `d` = jours',
+    '• *Durée par défaut :* `10m` (si aucune durée n\'est indiquée).\n',
+    '📋 *4. VOIR & LEVER UN MUTE :*',
+    `• \`${p}mute list\` : Affiche les membres mute du groupe, leur compteur (X/5) et le temps restant.`,
+    `• \`${p}unmute @membre\` (ou \`${p}mute off @membre\` / en répondant) : Enlève le mute immédiatement.`,
+    '━━━━━━━━━━━━━━━━━━━━',
+    '🔒 _Note : Le propriétaire du bot ne peut pas être mute._'
+  ].join('\n');
+}
+
 export default {
   name: 'help',
   aliases: ['aide', 'menu'],
@@ -63,6 +90,24 @@ export default {
       return;
     }
 
+    // 1b. Guide spécifique pour le /mute (/help mute ou /help unmute)
+    if (sub === 'mute' || sub === 'unmute') {
+      const guideText = getMuteHelpGuide(p);
+      const adminJid = msg.key.participant || msg.key.remoteJid;
+
+      if (!isOwner && jid.endsWith('@g.us')) {
+        try {
+          await sock.sendMessage(adminJid, { text: guideText });
+        } catch {
+          await replyOrEditTemporary(sock, jid, msg, guideText, 20000);
+        }
+        return;
+      }
+
+      await replyOrEditTemporary(sock, jid, msg, guideText, 30000);
+      return;
+    }
+
     // 2. Menu Admin Bot (toutes les commandes sauf infos personnelles/système)
     if (!isOwner && trustLevel === 'admin') {
       const adminBotMenu = [
@@ -70,7 +115,8 @@ export default {
         '━━━━━━━━━━━━━━━━━━━━',
         '⚖️ *MODÉRATION & GROUPE :*',
         `• ${p}warn [@membre|list|del] : Gestion des avertissements (alias: ${p}av)`,
-        `• ${p}help warn : Guide complet d'utilisation du ${p}warn`,
+        `• ${p}mute [@membre|list|off] / ${p}unmute : Mute temporaire (5 msgs max avant ban)`,
+        `• ${p}help warn / ${p}help mute : Guides d'utilisation détaillés`,
         `• ${p}id : Identifiant du groupe ou d'un membre en privé`,
         `• ${p}lock [on|off] : Verrouille/déverrouille le groupe`,
         `• ${p}antinsfw [check|on|off] : Filtre NSFW par IA`,
@@ -109,7 +155,7 @@ export default {
         `• ${p}id : Répondez à un message pour recevoir l'identifiant du membre en privé`,
         `• ${p}texte : Transcrit une note vocale en texte`,
         `• ${p}r <nom|list> : Envoie une réponse rapide pré-enregistrée`,
-        `• ${p}help warn : Guide complet d'utilisation du ${p}warn`,
+        `• ${p}help warn / ${p}help mute : Guides d'utilisation (${p}warn et ${p}mute)`,
         '━━━━━━━━━━━━━━━━━━━━',
         '💡 _Ces commandes s\'exécutent sans aucun bruit dans les groupes publics._'
       ].join('\n');
@@ -152,7 +198,8 @@ export default {
       '',
       '⚙️ *ADMINISTRATION & GESTION DU BOT :*',
       `• ${p}warn [@membre|list|del] : Gestion des avertissements (alias: ${p}av)`,
-      `• ${p}help warn : Guide complet de modération pour les admins`,
+      `• ${p}mute [@membre|list|off] / ${p}unmute : Mute temporaire (5 msgs max avant ban)`,
+      `• ${p}help warn / ${p}help mute : Guides complets de modération`,
       `• ${p}id : Affiche l'ID unique de la discussion ou envoie l'ID d'un membre en DM`,
       `• ${p}trust [add|del|list] : Gère les autorisations accordées aux membres (/warn, /texte)`,
       `• ${p}antinsfw [check|on|off] : Filtre et scan IA Anti-NSFW dans vos groupes`,

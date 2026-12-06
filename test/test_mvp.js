@@ -1591,4 +1591,13 @@ console.log('✅ Test 42 réussi : Persistance Stealth/DND et non-régression UI
 }
 console.log('✅ Test 43 réussi : Message public /warn avec mentions @membre et @modo validé.');
 
+// Test 44 : Guide /help mute
+{
+  const { getMuteHelpGuide } = await import('../src/commands/help.js');
+  const muteGuide = getMuteHelpGuide('/');
+  assert.ok(muteGuide.includes('/mute') && muteGuide.includes('/unmute') && muteGuide.includes('/mute list'), 'Le guide /help mute doit documenter /mute, /unmute et /mute list');
+  assert.ok(muteGuide.includes('5ème message') && muteGuide.includes('10m'), 'Le guide /help mute doit expliquer la règle des 5 messages et la durée par défaut');
+}
+console.log('✅ Test 44 réussi : Guide détaillé /help mute validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
