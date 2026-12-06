@@ -170,7 +170,8 @@ export async function generateWithGemini({
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody)
+          body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(25000)
         });
 
         if (res.ok) {
@@ -256,7 +257,8 @@ export async function generateMultimodalWithGemini({
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody)
+          body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(25000)
         });
 
         if (res.ok) {

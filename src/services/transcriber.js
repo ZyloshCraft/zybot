@@ -125,7 +125,8 @@ async function callGroqWhisper({ audioData, groqKey, model, language = 'fr' }) {
   const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${groqKey}` },
-    body: formData
+    body: formData,
+    signal: AbortSignal.timeout(25000)
   });
 
   if (!res.ok) {

@@ -116,7 +116,11 @@ export default {
       ].join('\n');
 
       if (editKey) {
-        await sock.sendMessage(jid, { text: resultText, edit: editKey });
+        try {
+          await sock.sendMessage(jid, { text: resultText, edit: editKey });
+        } catch {
+          await sock.sendMessage(jid, { text: resultText }, { quoted: msg });
+        }
       } else {
         await replyOrEdit(sock, jid, msg, resultText);
       }
