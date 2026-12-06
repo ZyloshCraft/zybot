@@ -1709,4 +1709,40 @@ console.log('✅ Test 47 réussi : Exclusion gemma audio & cooldown 5 min sur /t
 }
 console.log('✅ Test 48 réussi : Commande /unban, removeBanByNumber et DA Option 1 validés.');
 
+// Test 49 : Onglet Bans WebGUI (/api/bans & /api/bans/unban)
+{
+  const { addBanRecord, getAllBans } = await import('../src/services/banStore.js');
+  addBanRecord({ targetNumber: '33644556677', targetName: 'WebBanTest', reason: 'Spam panel', bannedByName: 'AdminWeb' });
+
+  startWebServer(3067);
+  await new Promise(r => setTimeout(r, 80));
+  try {
+    const saPass = getConfig().web?.superadminPassword || 'Jevaisencore-2020';
+    const saLogin = await fetch('http://127.0.0.1:3067/api/superadmin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: saPass }),
+    });
+    const saCookie = (saLogin.headers.get('set-cookie') || '').split(';')[0];
+
+    const listRes = await fetch('http://127.0.0.1:3067/api/bans', { headers: { Cookie: saCookie } });
+    assert.strictEqual(listRes.status, 200);
+    const listJson = await listRes.json();
+    const found = listJson.bans.find(b => b.number === '33644556677');
+    assert.ok(found && found.reason === 'Spam panel', '/api/bans doit lister le membre banni et sa raison');
+
+    const unbanRes = await fetch('http://127.0.0.1:3067/api/bans/unban', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: saCookie },
+      body: JSON.stringify({ id: found.id, number: '33644556677' })
+    });
+    assert.strictEqual(unbanRes.status, 200);
+    const unbanJson = await unbanRes.json();
+    assert.ok(unbanJson.success && !getAllBans().some(b => b.number === '33644556677'), '/api/bans/unban doit retirer le ban');
+  } finally {
+    stopWebServer();
+  }
+}
+console.log('✅ Test 49 réussi : Onglet Bans WebGUI (/api/bans & /api/bans/unban) validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

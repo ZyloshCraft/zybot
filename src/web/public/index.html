@@ -572,6 +572,7 @@
         <nav class="flex-1 overflow-y-auto py-3">
           <div class="px-4 pt-1 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Modération</div>
           <button class="playit-tab active" data-tab="tab-warns" data-title="Warns & Casier"><span>Warns & Casier</span></button>
+          <button class="playit-tab" data-tab="tab-bans" data-title="Bans & Casier"><span>Bans</span></button>
           <button class="playit-tab" data-tab="tab-groups" data-title="Activité Groupes"><span>Activité Groupes</span></button>
           <button class="playit-tab" data-tab="tab-welcome" data-title="Bienvenue Taverne"><span>Bienvenue Taverne</span></button>
 
@@ -603,6 +604,10 @@
         <button class="playit-tab active" data-tab="tab-warns" data-title="Warns & Casier">
           <span>Warns & Casier</span>
           <span id="tabWarnCount" class="text-[11px] font-mono tabular-nums text-[#e87b35]">0</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-bans" data-title="Bans & Casier">
+          <span>Bans</span>
+          <span id="tabBanCount" class="text-[11px] font-mono tabular-nums text-[#e5484d]">0</span>
         </button>
         <button class="playit-tab" data-tab="tab-groups" data-title="Activité Groupes">
           <span>Activité Groupes</span>
@@ -655,6 +660,7 @@
           <span class="text-[11px] font-mono text-[#6b7282] shrink-0">Section</span>
           <select id="adminMobileTabSelect" aria-label="Changer de section" class="flex-1 bg-[#13151a] border border-white/[0.1] px-2.5 py-1.5 text-xs text-[#eef0f5] outline-none focus:border-[#e87b35]">
             <option value="tab-warns">Warns & Casier</option>
+            <option value="tab-bans">Bans</option>
             <option value="tab-groups">Activité Groupes</option>
             <option value="tab-welcome">Bienvenue Taverne</option>
             <option value="tab-logs">Logs PM2</option>
@@ -774,6 +780,47 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- ====================================================== -->
+      <!-- SECTION 1B : BANS & UNBAN                              -->
+      <!-- ====================================================== -->
+      <section id="tab-bans" class="tab-content hidden space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 flex flex-col justify-between">
+            <span class="text-xs text-[#a0a7b8]">Membres Bannis</span>
+            <span class="text-3xl font-semibold text-[#eef0f5] font-mono tabular-nums mt-2" id="totalBansCount">0</span>
+            <span class="text-xs text-[#6b7282] mt-1">Entrées enregistrées dans bans.json</span>
+          </div>
+          <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 flex flex-col justify-between">
+            <span class="text-xs text-[#a0a7b8]">Dernier Ban</span>
+            <span class="text-lg font-medium text-[#e5484d] truncate mt-2" id="lastBanSummary">Aucun ban</span>
+            <span class="text-xs text-[#6b7282] mt-1" id="lastBanMeta">—</span>
+          </div>
+        </div>
+
+        <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <input type="text" id="banSearchInput" placeholder="Filtrer par nom, numéro, raison ou modérateur..." class="flex-1 px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-sm text-[#eef0f5] placeholder-[#6b7282] outline-none">
+          <button type="button" id="refreshBansBtn" class="px-3.5 py-2 bg-[#1a1d24] hover:bg-[#222630] border border-white/[0.1] text-[#eef0f5] text-xs font-medium transition-colors">Actualiser</button>
+        </div>
+
+        <div class="bg-[#13151a] border border-white/[0.08] rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/[0.08] bg-[#1a1d24] text-xs text-[#a0a7b8]">
+                  <th class="px-5 py-3 font-medium">Membre & Numéro</th>
+                  <th class="px-5 py-3 font-medium">Raison</th>
+                  <th class="px-5 py-3 font-medium">Banni par</th>
+                  <th class="px-5 py-3 font-medium">Groupe & Date</th>
+                  <th class="px-5 py-3 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bansTableBody" class="divide-y divide-white/[0.06] text-sm"></tbody>
+            </table>
+          </div>
+          <div id="emptyBansState" class="hidden py-12 text-center text-sm text-[#6b7282]">Aucun membre banni enregistré.</div>
+        </div>
       </section>
 
       <!-- ====================================================== -->
@@ -1302,7 +1349,9 @@
       if (sel && sel.value !== tabId) sel.value = tabId;
       document.getElementById('adminDrawerBackdrop')?.classList.add('hidden');
 
-      if (activeTab === 'tab-groups') {
+      if (activeTab === 'tab-bans') {
+        loadBans();
+      } else if (activeTab === 'tab-groups') {
         loadGroupsActivity();
       } else if (activeTab === 'tab-welcome') {
         loadWelcomeConfig();
@@ -1958,13 +2007,113 @@
       try {
         await Promise.all([
           loadBotStatus(),
-          loadWarns()
+          loadWarns(),
+          loadBans()
         ]);
         if (activeTab === 'tab-groups') loadGroupsActivity();
         if (activeTab === 'tab-welcome') loadWelcomeConfig();
         if (activeTab === 'tab-logs') loadLogs();
       } catch (err) {}
     }
+
+    let rawBansList = [];
+    async function loadBans() {
+      try {
+        const res = await apiFetch('/api/bans');
+        const data = await res.json();
+        if (!data.success) return;
+        rawBansList = data.bans || [];
+        const badge = document.getElementById('tabBanCount');
+        if (badge) badge.textContent = String(rawBansList.length);
+        const totalEl = document.getElementById('totalBansCount');
+        if (totalEl) totalEl.textContent = String(rawBansList.length);
+
+        const lastSummary = document.getElementById('lastBanSummary');
+        const lastMeta = document.getElementById('lastBanMeta');
+        if (rawBansList.length > 0) {
+          const b0 = rawBansList[0];
+          if (lastSummary) lastSummary.textContent = `${b0.name || '+' + b0.number} — ${b0.reason}`;
+          if (lastMeta) lastMeta.textContent = `Par ${b0.bannedByName || 'Modération'} · ${new Date(b0.timestamp).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+        } else {
+          if (lastSummary) lastSummary.textContent = 'Aucun ban';
+          if (lastMeta) lastMeta.textContent = '—';
+        }
+        renderBans();
+      } catch (err) {
+        console.error('Erreur chargement bans:', err);
+      }
+    }
+
+    function renderBans() {
+      const tbody = document.getElementById('bansTableBody');
+      const emptyEl = document.getElementById('emptyBansState');
+      if (!tbody) return;
+      const q = (document.getElementById('banSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = rawBansList.filter((b) => {
+        if (!q) return true;
+        return (
+          (b.name || '').toLowerCase().includes(q) ||
+          (b.number || '').toLowerCase().includes(q) ||
+          (b.reason || '').toLowerCase().includes(q) ||
+          (b.bannedByName || '').toLowerCase().includes(q) ||
+          (b.groupName || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl?.classList.remove('hidden');
+        return;
+      }
+      emptyEl?.classList.add('hidden');
+      tbody.innerHTML = filtered.map((b) => {
+        const dt = b.timestamp
+          ? new Date(b.timestamp).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+          : '—';
+        return `
+          <tr class="hover:bg-white/[0.02] transition-colors">
+            <td class="px-5 py-3">
+              <div class="font-medium text-[#eef0f5]">${escapeHtml(b.name || 'Membre')}</div>
+              <div class="text-xs font-mono text-[#6b7282]">${escapeHtml(b.formattedNumber || ('+' + b.number))}</div>
+            </td>
+            <td class="px-5 py-3 text-[#eef0f5]">${escapeHtml(b.reason || 'Aucune raison précisée')}</td>
+            <td class="px-5 py-3 text-[#a0a7b8]">${escapeHtml(b.bannedByName || 'Modération')}</td>
+            <td class="px-5 py-3">
+              <div class="text-xs text-[#a0a7b8]">${escapeHtml(b.groupName || "Taverne d'Ionia")}</div>
+              <div class="text-[11px] font-mono text-[#6b7282]">${dt}</div>
+            </td>
+            <td class="px-5 py-3 text-right whitespace-nowrap">
+              <button type="button" onclick="unbanMember('${escapeHtml(b.id)}', '${escapeHtml(b.number)}', '${escapeHtml(b.targetJid || '')}', '${escapeHtml(b.groupJid || '')}', '${escapeHtml(b.name || b.number)}')" class="px-3 py-1.5 border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium transition-colors">
+                Unban
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function unbanMember(id, number, targetJid, groupJid, label) {
+      if (!confirm(`Débannir ${label} (+${number}) et tenter de le réintégrer au groupe ?`)) return;
+      try {
+        const res = await apiFetch('/api/bans/unban', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, number, targetJid, groupJid })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message || 'Membre débanni');
+          await loadBans();
+        } else {
+          showToast(data.error || 'Erreur lors du unban', 'error');
+        }
+      } catch {
+        showToast('Erreur réseau lors du unban', 'error');
+      }
+    }
+
+    document.getElementById('banSearchInput')?.addEventListener('input', renderBans);
+    document.getElementById('refreshBansBtn')?.addEventListener('click', loadBans);
 
     async function loadWelcomeConfig() {
       try {
@@ -2741,7 +2890,7 @@
 
     // 5. Flux de logs PM2
     async function loadLogs() {
-      if (activeTab== 'tab-logs') return;
+      if (activeTab !== 'tab-logs') return;
       try {
         const res = await apiFetch('/api/logs?limit=80');
         const data = await res.json();

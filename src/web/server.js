@@ -57,7 +57,7 @@ import {
   getStatusById,
   cacheStatusMedia
 } from '../services/statusStore.js';
-import { getAllBans, deleteBanRecord } from '../services/banStore.js';
+import { getAllBans, deleteBanRecord, removeBanByNumber } from '../services/banStore.js';
 
 // Cache des groupes WhatsApp pour éviter le spam de requêtes Baileys
 let groupsParticipatingCache = { data: null, timestamp: 0 };
@@ -651,6 +651,72 @@ function formatPhoneNumber(num) {
           details: `Bienvenue Taverne ${nextWelcome.enabled ? 'activé' : 'désactivé'}`
         });
         return sendJson(res, 200, { success: true, welcome: nextWelcome });
+      }
+
+      // GET /api/bans : Liste des membres bannis (Admin/SuperAdmin)
+      if (pathname === '/api/bans' && method === 'GET') {
+        const list = getAllBans().map((b) => ({
+          id: b.id,
+          targetJid: b.targetJid || (b.number ? `${b.number}@s.whatsapp.net` : ''),
+          number: b.number || '',
+          formattedNumber: b.number ? formatPhoneNumber(b.number) : '',
+          name: b.name || 'Membre',
+          reason: b.reason || 'Aucune raison précisée',
+          bannedByName: b.bannedByName || 'Modération',
+          bannedByNumber: b.bannedByNumber || '',
+          groupJid: b.groupJid || '',
+          groupName: b.groupName || "Taverne d'Ionia",
+          timestamp: b.timestamp
+        }));
+        return sendJson(res, 200, { success: true, count: list.length, bans: list });
+      }
+
+      // POST /api/bans/unban : Débannit un membre (retire du casier + tente réintégration WhatsApp)
+      if (pathname === '/api/bans/unban' && method === 'POST') {
+        const body = await parseJsonBody(req);
+        const { id, number, targetJid, groupJid } = body;
+        if (!id && !number) return sendJson(res, 400, { error: 'ID ou numéro requis.' });
+
+        let removed = false;
+        if (id) removed = deleteBanRecord(id);
+        if (number) {
+          const count = removeBanByNumber(number);
+          if (count > 0) removed = true;
+        }
+
+        let readded = false;
+        let whatsappMessage = 'Retiré du casier des bans.';
+        const cfg = getConfig();
+        const targetGroup = groupJid || cfg.hub?.taverne || '120363421814868699@g.us';
+        const cleanNum = String(number || targetJid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+        const cleanJid = targetJid || (cleanNum ? `${cleanNum}@s.whatsapp.net` : '');
+
+        const sock = getActiveSocket();
+        if (sock && cleanJid && targetGroup.endsWith('@g.us')) {
+          try {
+            const resAdd = await sock.groupParticipantsUpdate(targetGroup, [cleanJid], 'add');
+            const status = Array.isArray(resAdd) ? String(resAdd[0]?.status || '') : '';
+            if (!status || status === '200') {
+              readded = true;
+              whatsappMessage = 'Membre débanni et réintégré au groupe.';
+            } else if (status === '403' || status === '408') {
+              whatsappMessage = 'Débanni du casier (réglages privés : invitation manuelle requise).';
+            }
+          } catch {
+            whatsappMessage = 'Débanni du casier (ajout WhatsApp impossible ou déjà hors groupe).';
+          }
+        }
+
+        recordAuditLog({
+          type: 'moderation',
+          action: 'UNBAN_WEB',
+          user: req.adminRole || 'admin',
+          chatJid: targetGroup,
+          details: `Unban WebGUI +${cleanNum || id} (réintégré: ${readded})`,
+          status: 'success'
+        });
+
+        return sendJson(res, 200, { success: true, removed, readded, message: whatsappMessage });
       }
 
       // POST /api/bans/delete : Supprimer une entrée de l'historique des bannis (Admin/SuperAdmin)
