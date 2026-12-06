@@ -1616,4 +1616,15 @@ console.log('✅ Test 44 réussi : Guide détaillé /help mute validé.');
 }
 console.log('✅ Test 45 réussi : Menus /help propres aux rôles modo et admin validés.');
 
+// Test 46 : Détection de transcription tronquée & nettoyage d'artefacts Whisper (transcriber.js)
+{
+  const { isSuspiciouslyShort, cleanWhisperArtifacts } = await import('../src/services/transcriber.js');
+  assert.strictEqual(cleanWhisperArtifacts('Sous-titrage ST\' 501'), '');
+  assert.strictEqual(cleanWhisperArtifacts('Salut les gars ça va'), 'Salut les gars ça va');
+  assert.strictEqual(isSuspiciouslyShort('Euh oui voilà', 30), true, '3 mots pour un vocal de 30s doit déclencher le fallback');
+  assert.strictEqual(isSuspiciouslyShort('Salut tout le monde je vous préviens que je serai là ce soir vers vingt heures avec les potes', 30), false);
+  assert.strictEqual(isSuspiciouslyShort('Ok parfait', 3), false, 'Un vocal court de 3s avec 2 mots est normal');
+}
+console.log('✅ Test 46 réussi : Contrôle qualité transcription vocale (anti-troncature 30s) validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

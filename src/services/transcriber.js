@@ -20,6 +20,7 @@ export async function convertOggToWav(audioBuffer) {
   return new Promise((resolve, reject) => {
     const args = [
       '-i', inputPath,
+      '-af', 'highpass=f=80,dynaudnorm=f=150:g=15',
       '-ar', '16000',
       '-ac', '1',
       '-c:a', 'pcm_s16le',
@@ -84,6 +85,61 @@ export function getSpeechKeys() {
   };
 }
 
+const WHISPER_HALLUCINATION_PATTERNS = [
+  /^sous-?titr(e|age)/i,
+  /^merci d['’]avoir regard[ée]/i,
+  /^amara\.org/i
+];
+
+export function cleanWhisperArtifacts(text) {
+  const cleaned = String(text || '').trim();
+  if (!cleaned) return '';
+  if (WHISPER_HALLUCINATION_PATTERNS.some((re) => re.test(cleaned)) && cleaned.split(/\s+/).length <= 8) {
+    return '';
+  }
+  return cleaned;
+}
+
+export function isSuspiciouslyShort(text, durationSec) {
+  const cleaned = cleanWhisperArtifacts(text);
+  if (!cleaned) return true;
+  if (!durationSec || durationSec < 8) return false;
+  const words = cleaned.split(/\s+/).filter(Boolean).length;
+  const minExpectedWords = Math.min(12, Math.max(4, Math.floor(durationSec / 4)));
+  return words < minExpectedWords;
+}
+
+async function callGroqWhisper({ audioData, groqKey, model, language = 'fr' }) {
+  const formData = new FormData();
+  const blob = new Blob([audioData], { type: 'audio/wav' });
+  formData.append('file', blob, 'audio.wav');
+  formData.append('model', model);
+  if (language) formData.append('language', language);
+  formData.append('temperature', '0');
+  formData.append('response_format', 'verbose_json');
+  formData.append(
+    'prompt',
+    'Transcription fidèle et complète d’une note vocale WhatsApp en français, langage familier, abréviations et ponctuation naturelle compris.'
+  );
+
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${groqKey}` },
+    body: formData
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    throw new Error(`Groq HTTP ${res.status}: ${errBody.slice(0, 120)}`);
+  }
+
+  const data = await res.json();
+  return {
+    text: cleanWhisperArtifacts(data.text),
+    duration: typeof data.duration === 'number' ? data.duration : 0
+  };
+}
+
 /**
  * Transcrit un fichier audio WAV en texte
  * @param {string} wavPath - Chemin vers le fichier WAV
@@ -91,38 +147,48 @@ export function getSpeechKeys() {
  */
 export async function transcribeAudioFile(wavPath) {
   const { groqKey, geminiKey } = getSpeechKeys();
+  const audioData = fs.readFileSync(wavPath);
+  // WAV 16kHz 16-bit mono = 32 000 octets/seconde (en-tête 44 octets)
+  const wavDurationSec = Math.max(0, (audioData.length - 44) / 32000);
+  let bestCandidate = '';
 
-  // 1. Transcription ultra-rapide via Groq Whisper (gratuit, ~0.3 seconde)
+  // 1. Transcription rapide via Groq Whisper (temperature=0 + verbose_json + contrôle de complétude)
   if (groqKey) {
-    const audioData = fs.readFileSync(wavPath);
-    const formData = new FormData();
-    const blob = new Blob([audioData], { type: 'audio/wav' });
-    formData.append('file', blob, 'audio.wav');
-    formData.append('model', 'whisper-large-v3');
-    formData.append('language', 'fr');
+    try {
+      const primary = await callGroqWhisper({ audioData, groqKey, model: 'whisper-large-v3', language: 'fr' });
+      const durationSec = primary.duration || wavDurationSec;
+      bestCandidate = primary.text;
 
-    const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${groqKey}`
-      },
-      body: formData
-    });
+      if (bestCandidate && !isSuspiciouslyShort(bestCandidate, durationSec)) {
+        return bestCandidate;
+      }
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.text) return data.text.trim();
+      // Si résultat trop court pour la durée (ex: 3 mots pour 30s), retenter sans forcer la langue avec turbo
+      console.warn(`[Transcriber] Résultat Whisper suspect (${bestCandidate.split(/\s+/).filter(Boolean).length} mots pour ${durationSec.toFixed(1)}s), tentative de secours...`);
+      try {
+        const retry = await callGroqWhisper({ audioData, groqKey, model: 'whisper-large-v3-turbo', language: null });
+        if (retry.text.length > bestCandidate.length) {
+          bestCandidate = retry.text;
+        }
+        if (bestCandidate && !isSuspiciouslyShort(bestCandidate, durationSec)) {
+          return bestCandidate;
+        }
+      } catch (retryErr) {
+        console.warn('[Transcriber] Échec retry Groq turbo:', retryErr.message);
+      }
+    } catch (err) {
+      console.warn('[Transcriber] Échec Groq Whisper:', err.message);
     }
   }
 
-  // 2. Transcription via Gemini API si clé configurée
+  // 2. Transcription via Gemini API (écoute intégrale de bout en bout, immunisée contre l'arrêt précoce)
   if (geminiKey) {
     try {
-      const audioBase64 = fs.readFileSync(wavPath).toString('base64');
+      const audioBase64 = audioData.toString('base64');
       const { text } = await generateMultimodalWithGemini({
         parts: [
           {
-            text: 'Transcris fidèlement cet enregistrement audio en français. Ne rajoute aucun commentaire ni préambule, uniquement le texte exact prononcé.'
+            text: 'Transcris fidèlement et intégralement tout cet enregistrement audio du début à la fin (en français ou dans la langue parlée). Ne résume pas, ne coupe rien, et ne rajoute aucun commentaire ni préambule.'
           },
           {
             inlineData: {
@@ -131,16 +197,24 @@ export async function transcribeAudioFile(wavPath) {
             }
           }
         ],
+        maxTokens: 2048,
+        temperature: 0,
         geminiKey
       });
-      if (text) return text.trim();
+      const geminiClean = (text || '').trim();
+      if (geminiClean && geminiClean.length >= bestCandidate.length) {
+        return geminiClean;
+      }
     } catch (err) {
       console.warn('[Transcriber] Échec transcription Gemini:', err.message);
     }
   }
 
-  // 3. Fallback sans clé : API publique Speech
-  // Si aucune clé n'est renseignée, on renvoie une aide claire
+  if (bestCandidate) {
+    return bestCandidate;
+  }
+
+  // 3. Fallback sans clé
   throw new Error(
     'Pour activer la transcription vocale instantanée, ajoutez votre clé gratuite Groq (Whisper) ou Gemini dans config.json ("speech": { "groqApiKey": "..." }).'
   );
