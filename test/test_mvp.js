@@ -1600,4 +1600,20 @@ console.log('✅ Test 43 réussi : Message public /warn avec mentions @membre et
 }
 console.log('✅ Test 44 réussi : Guide détaillé /help mute validé.');
 
+// Test 45 : Menus /help dynamiques par rôle (modo vs admin)
+{
+  const { buildRoleHelpMenu } = await import('../src/commands/help.js');
+  const modoMenu = buildRoleHelpMenu({ role: 'modo', prefix: '/' });
+  const adminMenu = buildRoleHelpMenu({ role: 'admin', prefix: '/' });
+
+  assert.ok(modoMenu.includes('Commandes Modérateur'), 'Le menu modo doit avoir le titre Modérateur');
+  assert.ok(modoMenu.includes('/warn') && modoMenu.includes('/mute') && modoMenu.includes('/ban'), 'Le menu modo doit contenir warn, mute, ban');
+  assert.ok(!modoMenu.includes('/lock') && !modoMenu.includes('/vv'), 'Le menu modo ne doit pas contenir lock ou vv');
+
+  assert.ok(adminMenu.includes('Commandes Administrateur'), 'Le menu admin doit avoir le titre Administrateur');
+  assert.ok(adminMenu.includes('/lock') && adminMenu.includes('/warn'), 'Le menu admin doit contenir lock et warn');
+  assert.ok(!adminMenu.includes('/vv') && !adminMenu.includes('/persoping'), 'Le menu admin ne doit pas contenir les commandes owner-only');
+}
+console.log('✅ Test 45 réussi : Menus /help propres aux rôles modo et admin validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

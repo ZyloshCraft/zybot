@@ -1,5 +1,7 @@
 import { getConfig } from '../config.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
+import { getRoleCommandsConfig } from '../services/permissionStore.js';
+import { getAllCommands } from './index.js';
 
 export function getWarnHelpGuide(p = '/') {
   return [
@@ -61,6 +63,67 @@ export function getMuteHelpGuide(p = '/') {
   ].join('\n');
 }
 
+export function buildRoleHelpMenu({ role, prefix = '/' }) {
+  const allCmds = getAllCommands();
+  const cmdMap = new Map(allCmds.map(c => [c.name.toLowerCase(), c]));
+  const allNames = allCmds.map(c => c.name);
+  const roleConfig = getRoleCommandsConfig(allNames);
+
+  const defaultSet = new Set(roleConfig.default || []);
+  const roleList = role === 'admin' ? (roleConfig.admin || []) : (roleConfig.modo || []);
+  const roleOnly = roleList.filter(name => !defaultSet.has(name) && name !== 'help');
+
+  const formatLine = (name) => {
+    const cmd = cmdMap.get(name);
+    if (!cmd) return `• ${prefix}${name}`;
+    const aliasHint = cmd.aliases?.length ? ` (alias: ${cmd.aliases.map(a => `${prefix}${a}`).join(', ')})` : '';
+    return `• ${prefix}${cmd.name}${aliasHint} : ${cmd.description}`;
+  };
+
+  if (role === 'admin') {
+    const modNames = ['warn', 'ban', 'mute', 'lock', 'antinsfw', 'id', 'r', 'trust'];
+    const modLines = roleOnly.filter(n => modNames.includes(n)).map(formatLine);
+    const otherLines = roleOnly.filter(n => !modNames.includes(n)).map(formatLine);
+    const publicLines = [...defaultSet].map(formatLine);
+
+    const lines = [
+      '🛡️ *ZyBot — Commandes Administrateur (Accès étendu)*',
+      '━━━━━━━━━━━━━━━━━━━━'
+    ];
+    if (modLines.length > 0) {
+      lines.push('⚖️ *MODÉRATION & GROUPE :*', ...modLines, '');
+    }
+    if (otherLines.length > 0) {
+      lines.push('✨ *OUTILS, MÉDIAS & IA :*', ...otherLines, '');
+    }
+    if (publicLines.length > 0) {
+      lines.push('👤 *COMMANDES MEMBRE :*', ...publicLines, '');
+    }
+    lines.push('📚 *GUIDES DÉTAILLÉS :*');
+    if (roleList.includes('warn')) lines.push(`• ${prefix}help warn : Guide complet du ${prefix}warn`);
+    if (roleList.includes('mute')) lines.push(`• ${prefix}help mute : Guide complet du ${prefix}mute`);
+    lines.push('━━━━━━━━━━━━━━━━━━━━');
+    lines.push('🔒 _Liste générée selon vos permissions Administrateur._');
+    return lines.join('\n');
+  }
+
+  // Rôle Modérateur ('modo')
+  const modoLines = roleOnly.map(formatLine);
+  const publicLines = [...defaultSet].map(formatLine);
+  const lines = [
+    '🛡️ *ZyBot — Commandes Modérateur*',
+    '━━━━━━━━━━━━━━━━━━━━',
+    ...(modoLines.length > 0 ? ['⚖️ *TES COMMANDES MODÉRATEUR :*', ...modoLines, ''] : ['_Aucune commande modérateur active._', '']),
+    ...(publicLines.length > 0 ? ['👤 *COMMANDES MEMBRE :*', ...publicLines, ''] : []),
+    '📚 *GUIDES DÉTAILLÉS :*'
+  ];
+  if (roleList.includes('warn')) lines.push(`• ${prefix}help warn : Guide complet du ${prefix}warn`);
+  if (roleList.includes('mute')) lines.push(`• ${prefix}help mute : Guide complet du ${prefix}mute`);
+  lines.push('━━━━━━━━━━━━━━━━━━━━');
+  lines.push('💡 _Tu vois uniquement les commandes autorisées pour le rôle Modérateur._');
+  return lines.join('\n');
+}
+
 export default {
   name: 'help',
   aliases: ['aide', 'menu'],
@@ -108,33 +171,9 @@ export default {
       return;
     }
 
-    // 2. Menu Admin Bot (toutes les commandes sauf infos personnelles/système)
+    // 2. Menu Admin Bot (selon permissions du rôle 'admin')
     if (!isOwner && trustLevel === 'admin') {
-      const adminBotMenu = [
-        '🛡️ *ZyBot — Commandes Administrateur (Accès étendu)*',
-        '━━━━━━━━━━━━━━━━━━━━',
-        '⚖️ *MODÉRATION & GROUPE :*',
-        `• ${p}warn [@membre|list|del] : Gestion des avertissements (alias: ${p}av)`,
-        `• ${p}mute [@membre|list|off] / ${p}unmute : Mute temporaire (5 msgs max avant ban)`,
-        `• ${p}help warn / ${p}help mute : Guides d'utilisation détaillés`,
-        `• ${p}id : Identifiant du groupe ou d'un membre en privé`,
-        `• ${p}lock [on|off] : Verrouille/déverrouille le groupe`,
-        `• ${p}antinsfw [check|on|off] : Filtre NSFW par IA`,
-        `• ${p}r <nom|list> : Réponses rapides pré-enregistrées`,
-        '',
-        '✨ *OUTILS, MÉDIAS & IA :*',
-        `• ${p}s / ${p}toimg : Créer ou convertir un sticker`,
-        `• ${p}music <titre> / ${p}dl <lien> : Audio MP3 & vidéos`,
-        `• ${p}pfp [@membre] : Photo de profil HD`,
-        `• ${p}texte : Transcrit un message vocal en texte`,
-        `• ${p}ask <question> / ${p}bref / ${p}resume : Assistant & résumés IA`,
-        `• ${p}top [nb|week|month] : Classement d'activité`,
-        `• ${p}gw [<lot> | <durée>] : Gestion des giveaways`,
-        `• ${p}translate [lang] [texte] / ${p}calc / ${p}meteo`,
-        '━━━━━━━━━━━━━━━━━━━━',
-        '🔒 _Les commandes privées du propriétaire (persoping, vv, statut, groupe, whois, export, clear, trust) restent restreintes._'
-      ].join('\n');
-
+      const adminBotMenu = buildRoleHelpMenu({ role: 'admin', prefix: p });
       const adminJid = msg.key.participant || msg.key.remoteJid;
       try {
         await sock.sendMessage(adminJid, { text: adminBotMenu });
@@ -144,22 +183,9 @@ export default {
       return;
     }
 
-    // 3. Menu Modérateur (modo / admins de groupe)
-    if (!isOwner && isAdmin) {
-      const modoMenu = [
-        '🛡️ *ZyBot — Commandes Modérateur*',
-        '━━━━━━━━━━━━━━━━━━━━',
-        `• ${p}warn [raison] : Avertit discrètement un membre (alias: ${p}av)`,
-        `• ${p}warn list [@membre] : Consulte les avertissements`,
-        `• ${p}warn del [@membre] : Réinitialise les avertissements`,
-        `• ${p}id : Répondez à un message pour recevoir l'identifiant du membre en privé`,
-        `• ${p}texte : Transcrit une note vocale en texte`,
-        `• ${p}r <nom|list> : Envoie une réponse rapide pré-enregistrée`,
-        `• ${p}help warn / ${p}help mute : Guides d'utilisation (${p}warn et ${p}mute)`,
-        '━━━━━━━━━━━━━━━━━━━━',
-        '💡 _Ces commandes s\'exécutent sans aucun bruit dans les groupes publics._'
-      ].join('\n');
-
+    // 3. Menu Modérateur (selon permissions du rôle 'modo')
+    if (!isOwner && (trustLevel === 'modo' || isAdmin)) {
+      const modoMenu = buildRoleHelpMenu({ role: 'modo', prefix: p });
       const adminJid = msg.key.participant || msg.key.remoteJid;
       try {
         await sock.sendMessage(adminJid, { text: modoMenu });
