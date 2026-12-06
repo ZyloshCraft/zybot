@@ -1,5 +1,5 @@
 import { getConfig } from '../config.js';
-import { replyOrEditTemporary } from '../utils/stealth.js';
+import { replyOrEdit, replyOrEditTemporary } from '../utils/stealth.js';
 import { getRoleCommandsConfig } from '../services/permissionStore.js';
 import { getAllCommands } from './index.js';
 
@@ -125,36 +125,7 @@ export function buildRoleHelpMenu({ role, prefix = '/' }) {
 }
 
 async function sendRoleHelp({ sock, msg, jid, text }) {
-  if (!jid.endsWith('@g.us')) {
-    await sock.sendMessage(jid, { text });
-    return;
-  }
-
-  const rawParticipant = msg.key.participant || msg.key.remoteJid;
-  let dmJid = msg.key.participantPn || rawParticipant;
-
-  if (dmJid && dmJid.endsWith('@lid')) {
-    try {
-      const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(dmJid);
-      if (pn) dmJid = pn;
-    } catch {}
-  }
-
-  // Si on a un vrai JID téléphone (@s.whatsapp.net), on envoie en privé + réaction 📩
-  if (dmJid && dmJid.endsWith('@s.whatsapp.net')) {
-    try {
-      await sock.sendMessage(dmJid, { text });
-      if (msg.key?.id) {
-        try {
-          await sock.sendMessage(jid, { react: { text: '📩', key: msg.key } });
-        } catch {}
-      }
-      return;
-    } catch {}
-  }
-
-  // Sinon (LID non résolu ou échec DM), on répond directement dans le groupe (temporaire 30s)
-  await replyOrEditTemporary(sock, jid, msg, text, 30000);
+  await replyOrEdit(sock, jid, msg, text);
 }
 
 export default {
