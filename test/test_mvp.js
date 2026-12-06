@@ -1627,4 +1627,40 @@ console.log('✅ Test 45 réussi : Menus /help propres aux rôles modo et admin 
 }
 console.log('✅ Test 46 réussi : Contrôle qualité transcription vocale (anti-troncature 30s) validé.');
 
+// Test 47 : Exclusion gemma en mode audio & Cooldown 5 min sur /texte
+{
+  const { getCandidateModels } = await import('../src/services/geminiService.js');
+  const audioModels = await getCandidateModels(null, { requireAudio: true });
+  assert.ok(audioModels.every(m => !m.toLowerCase().includes('gemma')), 'Aucun modèle gemma ne doit être sélectionné pour la transcription audio');
+
+  const texteMod = await import('../src/commands/texte.js');
+  const texteCmd = texteMod.default;
+  texteMod.clearTexteCooldowns();
+
+  const reactions47 = [];
+  const mockSock47 = {
+    sendMessage: async (_jid, content) => {
+      if (content?.react) reactions47.push(content.react.text);
+      return { key: { id: 'status_47' } };
+    }
+  };
+  const audioMsg47 = {
+    key: { remoteJid: '120363421814868699@g.us', participant: '33699001122@s.whatsapp.net', fromMe: false, id: 'm1' },
+    message: {
+      extendedTextMessage: {
+        text: '/texte',
+        contextInfo: { stanzaId: 'q1', participant: '33611111111@s.whatsapp.net', quotedMessage: { audioMessage: { seconds: 5 } } }
+      }
+    }
+  };
+
+  // 1er appel non-owner -> passe le cooldown (puis échoue downloadMediaMessage sur mock, c'est normal)
+  await texteCmd.execute({ sock: mockSock47, msg: audioMsg47, jid: '120363421814868699@g.us', args: [], isOwner: false });
+  // 2ème appel immédiat -> bloqué par cooldown 5 min avec réaction ⏳
+  await texteCmd.execute({ sock: mockSock47, msg: audioMsg47, jid: '120363421814868699@g.us', args: [], isOwner: false });
+  assert.ok(reactions47.includes('⏳'), 'Le 2ème /texte d\'un membre en moins de 5 min doit déclencher la réaction ⏳');
+  texteMod.clearTexteCooldowns();
+}
+console.log('✅ Test 47 réussi : Exclusion gemma audio & cooldown 5 min sur /texte validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

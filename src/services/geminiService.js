@@ -42,7 +42,7 @@ export async function getSupportedGeminiModels(apiKey) {
 /**
  * Filtre et sélectionne les meilleurs modèles dans l'ordre de priorité (respectant le choix SuperAdmin)
  */
-export async function getCandidateModels(apiKey) {
+export async function getCandidateModels(apiKey, { requireAudio = false } = {}) {
   const dynamic = await getSupportedGeminiModels(apiKey);
   const config = getConfig();
   const configuredModel = (config.speech?.aiModel || 'auto').trim();
@@ -50,11 +50,13 @@ export async function getCandidateModels(apiKey) {
   // Exclure les modèles TTS, Image, Lyria, Robotics, etc.
   const isEligible = (m) => {
     const lower = m.toLowerCase();
-    if (configuredModel && configuredModel !== 'auto' && lower === configuredModel.toLowerCase()) {
+    if (!requireAudio && configuredModel && configuredModel !== 'auto' && lower === configuredModel.toLowerCase()) {
       return true;
     }
-    if (lower.startsWith('gemma-4-31b') || lower.includes('gemma-4-31b')) return true;
-    if (lower.startsWith('gemma') || lower.includes('gemma')) return false;
+    if (lower.startsWith('gemma') || lower.includes('gemma')) {
+      if (requireAudio) return false;
+      return lower.startsWith('gemma-4-31b') || lower.includes('gemma-4-31b');
+    }
     if (
       lower.includes('tts') ||
       lower.includes('image') ||
@@ -73,25 +75,36 @@ export async function getCandidateModels(apiKey) {
 
   const filteredDynamic = dynamic.filter(isEligible);
 
-  // Ordre de priorité par défaut
-  const preferences = [
-    'gemma-4-31b-it',
-    'gemma-4-31b',
-    'gemini-3.5-flash',
-    'gemini-3.1-flash-lite',
-    'gemini-4-hydrogen',
-    'gemini-flash-latest',
-    'gemini-flash-lite-latest',
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-4-argon',
-    'gemini-pro-latest'
-  ];
+  // Ordre de priorité : modèles Flash rapides en tête pour l'audio, gemma uniquement pour le texte
+  const preferences = requireAudio
+    ? [
+        'gemini-2.5-flash',
+        'gemini-2.0-flash',
+        'gemini-flash-latest',
+        'gemini-3.5-flash',
+        'gemini-3.1-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite'
+      ]
+    : [
+        'gemma-4-31b-it',
+        'gemma-4-31b',
+        'gemini-3.5-flash',
+        'gemini-3.1-flash-lite',
+        'gemini-4-hydrogen',
+        'gemini-flash-latest',
+        'gemini-flash-lite-latest',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-4-argon',
+        'gemini-pro-latest'
+      ];
 
   let candidates = [];
 
-  // Si l'utilisateur a choisi un modèle spécifique dans le SuperAdmin, le placer en tête absolue
-  if (configuredModel && configuredModel !== 'auto') {
+  // Si l'utilisateur a choisi un modèle spécifique dans le SuperAdmin, le placer en tête absolue (sauf gemma en mode audio)
+  if (configuredModel && configuredModel !== 'auto' && !(requireAudio && configuredModel.toLowerCase().includes('gemma'))) {
     candidates.push(configuredModel);
   }
 
@@ -111,7 +124,10 @@ export async function getCandidateModels(apiKey) {
   }
 
   // 3. Fallback dur si peu ou pas de modèles détectés
-  for (const fb of ['gemma-4-31b-it', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen']) {
+  const fallbacks = requireAudio
+    ? ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-3.5-flash']
+    : ['gemma-4-31b-it', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+  for (const fb of fallbacks) {
     if (!candidates.includes(fb)) {
       candidates.push(fb);
     }
@@ -223,7 +239,8 @@ export async function generateMultimodalWithGemini({
   systemInstruction = null,
   maxTokens = 250,
   temperature = 0.2,
-  geminiKey = null
+  geminiKey = null,
+  requireAudio = false
 }) {
   const config = getConfig();
   const key = geminiKey || config.speech?.geminiApiKey || process.env.GEMINI_API_KEY;
@@ -232,11 +249,13 @@ export async function generateMultimodalWithGemini({
     throw new Error('Clé API Gemini introuvable.');
   }
 
-  const candidateModels = await getCandidateModels(key);
+  const allCandidates = await getCandidateModels(key, { requireAudio });
+  const candidateModels = requireAudio ? allCandidates.slice(0, 4) : allCandidates;
+  const apiVersions = requireAudio ? ['v1beta'] : ['v1beta', 'v1'];
   let lastError = null;
 
   for (const model of candidateModels) {
-    for (const ver of ['v1beta', 'v1']) {
+    for (const ver of apiVersions) {
       try {
         const url = `https://generativelanguage.googleapis.com/${ver}/models/${model}:generateContent?key=${key}`;
         

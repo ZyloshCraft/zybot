@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import { replyOrEdit } from '../utils/stealth.js';
 import { convertOggToWav, transcribeAudioFile } from '../services/transcriber.js';
 
+const TEXTE_COOLDOWN_MS = 5 * 60 * 1000;
+const texteLastUsed = new Map();
+
+export function clearTexteCooldowns() {
+  texteLastUsed.clear();
+}
+
 function formatProgressText(percent, label) {
   const clamped = Math.min(100, Math.max(0, Math.round(percent)));
   const filled = Math.min(10, Math.max(0, Math.round((clamped / 100) * 10)));
@@ -14,7 +21,7 @@ export default {
   name: 'texte',
   aliases: ['transcrire', 'transcribe', 'transcription', 'vocal'],
   description: 'Transcrit une note vocale WhatsApp en texte écrit sans l\'écouter',
-  async execute({ sock, msg, jid, args }) {
+  async execute({ sock, msg, jid, args, isOwner }) {
     const rawContent = msg.message;
     const normalized = normalizeMessageContent(rawContent) || rawContent;
     const contextInfo =
@@ -44,6 +51,20 @@ export default {
         'Usage : Répondez à une note vocale avec `/texte` (ou `/transcribe`) pour la convertir en texte.'
       );
       return;
+    }
+
+    const senderJid = msg.key.participant || msg.key.remoteJid;
+    const senderNum = (senderJid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') || senderJid;
+    if (!isOwner && senderNum) {
+      const now = Date.now();
+      const lastUsed = texteLastUsed.get(senderNum) || 0;
+      if (now - lastUsed < TEXTE_COOLDOWN_MS) {
+        try {
+          await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        } catch {}
+        return;
+      }
+      texteLastUsed.set(senderNum, now);
     }
 
     let editKey = msg?.key?.fromMe ? msg.key : null;

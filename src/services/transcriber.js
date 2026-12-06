@@ -200,7 +200,8 @@ export async function transcribeAudioFile(wavPath) {
         ],
         maxTokens: 2048,
         temperature: 0,
-        geminiKey
+        geminiKey,
+        requireAudio: true
       });
       const geminiClean = (text || '').trim();
       if (geminiClean && geminiClean.length >= bestCandidate.length) {
