@@ -1,5 +1,5 @@
 import { getConfig } from '../config.js';
-import { replyOrEdit } from '../utils/stealth.js';
+import { replyOrEdit, sendStealthMessage } from '../utils/stealth.js';
 import { addWarn, getWarns, getAllWarnedUsers, clearWarns } from '../services/warnStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { findSenderByPushName } from '../services/messageStore.js';
@@ -17,8 +17,11 @@ export default {
     const adminTaverneJid = config.groupAliases?.admintaverne || config.hub?.admintaverne || '120363424594930135@g.us';
 
     // Déterminer l'administrateur émetteur et son JID
-    const adminJid = msg.key.participant || msg.key.remoteJid;
-    const adminNum = adminJid.split('@')[0].split(':')[0];
+    const rawAdminJid = msg.key.fromMe
+      ? (msg.key.participant || sock.user?.id || msg.key.remoteJid)
+      : (msg.key.participant || msg.key.remoteJid);
+    const adminJid = rawAdminJid.replace(/:[0-9]+(?=@)/, '');
+    const adminNum = adminJid.split('@')[0];
     const adminName = isOwner ? 'Le Propriétaire' : (msg.pushName ? `${msg.pushName} (+${adminNum})` : `+${adminNum}`);
 
     const isPrivate = !jid.endsWith('@g.us');
@@ -219,27 +222,32 @@ export default {
       msgContent?.[Object.keys(msgContent || {})[0]]?.contextInfo;
 
     let targetNum = null;
+    let targetJid = null;
     let targetPushName = null;
     let reasonIndex = 0;
 
     if (contextInfo?.participant) {
-      targetNum = contextInfo.participant.split('@')[0].split(':')[0];
+      targetJid = contextInfo.participant.replace(/:[0-9]+(?=@)/, '');
+      targetNum = targetJid.split('@')[0];
       reasonIndex = 0;
     } else if (contextInfo?.mentionedJid?.[0]) {
-      targetNum = contextInfo.mentionedJid[0].split('@')[0].split(':')[0];
+      targetJid = contextInfo.mentionedJid[0].replace(/:[0-9]+(?=@)/, '');
+      targetNum = targetJid.split('@')[0];
       reasonIndex = 1;
     } else if (args[0]) {
       const clean = args[0].replace(/[^0-9]/g, '');
       if (clean.length >= 6) {
         targetNum = clean;
+        targetJid = `${clean}@s.whatsapp.net`;
         reasonIndex = 1;
       } else {
         // Recherche par pseudo / nom d'utilisateur (ex: /warn Hugo spam)
         const searchWord = args[0].replace(/^@/, '').trim();
         const found = findSenderByPushName(searchWord, jid) || searchContactByPseudo(searchWord);
         if (found) {
-          const resolved = found.sender || found.id;
-          targetNum = resolved.split('@')[0].split(':')[0];
+          const resolved = (found.sender || found.id).replace(/:[0-9]+(?=@)/, '');
+          targetJid = resolved;
+          targetNum = resolved.split('@')[0];
           targetPushName = found.pushName || found.notify || found.name;
           reasonIndex = 1;
         }
@@ -277,9 +285,6 @@ export default {
 
     const totalWarns = updatedWarns.length;
 
-    // RÈGLE STRICTE DEMANDÉE PAR L'UTILISATEUR :
-    // DANS LE GROUPE OÙ LA COMMANDE EST EXÉCUTÉE : ON NE FAIT STRICTEMENT RIEN (0 message, 0 spam, discrétion absolue)
-
     // Construire le récapitulatif détaillé pour admintaverne
     const warnHistoryLines = updatedWarns.map((w, idx) => {
       const dateStr = new Date(w.timestamp).toLocaleString('fr-FR', {
@@ -303,19 +308,20 @@ export default {
       `━━━━━━━━━━━━━━━━━━━━`
     ].join('\n');
 
-    // Supprimer la commande uniquement si émise dans un groupe public tiers (pour discrétion)
+    // Supprimer la commande uniquement si émise dans un groupe public tiers (pour garder le chat propre)
     if (!isPrivate && !isModerationHub) {
       try {
         await sock.sendMessage(jid, { delete: msg.key });
       } catch {}
-    } else {
-      await replyOrEdit(
-        sock,
-        jid,
-        msg,
-        `✅ *Avertissement enregistré pour +${targetNum}* (Total : ${totalWarns} av)\n💬 Raison : "${reason}"`
-      );
     }
+
+    // Envoyer le message public d'avertissement avec mentions @membre et @modo
+    const publicWarnText = `@${targetNum} a été averti pour ${reason} par @${adminNum}`;
+    const mentions = [...new Set([targetJid, adminJid].filter(Boolean))];
+    await sendStealthMessage(sock, jid, {
+      text: publicWarnText,
+      mentions
+    });
 
     // 1. Envoyer dans admintaverne avec MENTION de l'admin émetteur (@adminNum)
     try {

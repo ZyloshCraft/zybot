@@ -1550,4 +1550,45 @@ console.log('✅ Test 41 réussi : Recherche historique 15j SuperAdmin et géné
 }
 console.log('✅ Test 42 réussi : Persistance Stealth/DND et non-régression UI validées.');
 
+// Test 43 : Message public /warn (@membre a été averti pour <raison> par @modo)
+{
+  const warnCmd = (await import('../src/commands/warn.js')).default;
+  const sentMessages = [];
+  const mockSock43 = {
+    user: { id: '33600000000:1@s.whatsapp.net' },
+    groupMetadata: async () => ({ subject: 'Groupe Test Warn', participants: [] }),
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (to, content) => {
+      sentMessages.push({ to, content });
+      return { key: { id: 'mock_id' } };
+    }
+  };
+  const testGroup43 = '120363999999999999@g.us';
+  const target43 = '33612345678@s.whatsapp.net';
+  const modo43 = '33687654321@s.whatsapp.net';
+
+  try {
+    await warnCmd.execute({
+      sock: mockSock43,
+      msg: {
+        key: { remoteJid: testGroup43, participant: modo43, fromMe: false, id: 'msg_warn_43' },
+        pushName: 'ModoTest',
+        message: { extendedTextMessage: { text: '/warn @33612345678 Spam répété', contextInfo: { mentionedJid: [target43] } } }
+      },
+      jid: testGroup43,
+      args: ['@33612345678', 'Spam', 'répété'],
+      isOwner: false,
+      isAdmin: true
+    });
+
+    const publicNotice = sentMessages.find(m => m.to === testGroup43 && m.content?.text);
+    assert.ok(publicNotice, 'Un message public doit être envoyé dans le groupe');
+    assert.strictEqual(publicNotice.content.text, '@33612345678 a été averti pour Spam répété par @33687654321');
+    assert.deepStrictEqual(publicNotice.content.mentions, [target43, modo43]);
+  } finally {
+    clearWarns('33612345678');
+  }
+}
+console.log('✅ Test 43 réussi : Message public /warn avec mentions @membre et @modo validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
