@@ -152,6 +152,7 @@ export async function transcribeAudioFile(wavPath) {
   // WAV 16kHz 16-bit mono = 32 000 octets/seconde (en-tête 44 octets)
   const wavDurationSec = Math.max(0, (audioData.length - 44) / 32000);
   let bestCandidate = '';
+  let lastErrorMsg = '';
 
   // 1. Transcription rapide via Groq Whisper (temperature=0 + verbose_json + contrôle de complétude)
   if (groqKey) {
@@ -178,6 +179,7 @@ export async function transcribeAudioFile(wavPath) {
         console.warn('[Transcriber] Échec retry Groq turbo:', retryErr.message);
       }
     } catch (err) {
+      lastErrorMsg = err.message;
       console.warn('[Transcriber] Échec Groq Whisper:', err.message);
     }
   }
@@ -208,12 +210,17 @@ export async function transcribeAudioFile(wavPath) {
         return geminiClean;
       }
     } catch (err) {
+      lastErrorMsg = err.message;
       console.warn('[Transcriber] Échec transcription Gemini:', err.message);
     }
   }
 
   if (bestCandidate) {
     return bestCandidate;
+  }
+
+  if (groqKey || geminiKey) {
+    throw new Error(`Impossible de transcrire ce vocal pour le moment (${lastErrorMsg || 'service IA temporairement indisponible'}). Réessayez dans un instant.`);
   }
 
   // 3. Fallback sans clé

@@ -66,7 +66,8 @@ export async function getCandidateModels(apiKey, { requireAudio = false } = {}) 
       lower.includes('transcribe') ||
       lower.includes('robotics') ||
       lower.includes('deep-research') ||
-      lower.includes('computer-use')
+      lower.includes('computer-use') ||
+      (requireAudio && (lower.includes('nano-banana') || lower.includes('omni')))
     ) {
       return false;
     }
@@ -187,7 +188,7 @@ export async function generateWithGemini({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(25000)
+          signal: AbortSignal.timeout(requireAudio ? 15000 : 25000)
         });
 
         if (res.ok) {
@@ -250,7 +251,7 @@ export async function generateMultimodalWithGemini({
   }
 
   const allCandidates = await getCandidateModels(key, { requireAudio });
-  const candidateModels = requireAudio ? allCandidates.slice(0, 4) : allCandidates;
+  const candidateModels = requireAudio ? allCandidates.slice(0, 8) : allCandidates;
   const apiVersions = requireAudio ? ['v1beta'] : ['v1beta', 'v1'];
   let lastError = null;
 
@@ -277,7 +278,7 @@ export async function generateMultimodalWithGemini({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(25000)
+          signal: AbortSignal.timeout(requireAudio ? 15000 : 25000)
         });
 
         if (res.ok) {
