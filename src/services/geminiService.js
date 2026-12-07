@@ -157,10 +157,11 @@ export async function generateWithGemini({
     throw new Error('Clé API Gemini introuvable. Veuillez renseigner votre clé dans config.json ou dans le panneau SuperAdmin.');
   }
 
-  const candidateModels = await getCandidateModels(key);
+  const allCandidates = await getCandidateModels(key);
+  const candidateModels = allCandidates.slice(0, 3);
   let lastError = null;
 
-  const versions = ['v1beta', 'v1'];
+  const versions = ['v1beta'];
 
   for (const model of candidateModels) {
     for (const ver of versions) {
