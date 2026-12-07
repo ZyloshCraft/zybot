@@ -102,7 +102,7 @@ const DEFAULT_CONFIG = {
   speech: {
     groqApiKey: '',
     geminiApiKey: '',
-    aiModel: 'gemini-3.1-flash-lite'
+    aiModel: 'gemini-2.5-flash'
   },
   web: {
     enabled: true,
@@ -233,7 +233,7 @@ export function updateWebPasswords({ adminPassword, superadminPassword, geminiAp
   }
 
   if (aiModel !== undefined) {
-    const cleanModel = (aiModel || 'gemini-3.1-flash-lite').trim();
+    const cleanModel = (aiModel || 'gemini-2.5-flash').trim();
     if (!inMemoryConfig.speech) inMemoryConfig.speech = {};
     inMemoryConfig.speech.aiModel = cleanModel;
     updateConfig((cur) => ({
@@ -255,7 +255,7 @@ export function updateWebPasswords({ adminPassword, superadminPassword, geminiAp
     adminPassword: process.env.WEB_ADMIN_PASSWORD || 'Nexoria2026',
     superadminPassword: process.env.WEB_SUPERADMIN_PASSWORD || 'Jevaisencore-2020',
     geminiApiKey: process.env.GEMINI_API_KEY || inMemoryConfig?.speech?.geminiApiKey || '',
-    aiModel: inMemoryConfig?.speech?.aiModel || 'gemini-3.1-flash-lite'
+    aiModel: inMemoryConfig?.speech?.aiModel || 'gemini-2.5-flash'
   };
 }
 

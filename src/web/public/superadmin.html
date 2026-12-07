@@ -851,7 +851,8 @@
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <select id="aiModelSelect" class="flex-1 px-3 py-2 bg-[#13151a] border border-white/[0.1] focus:border-[#e87b35] text-[#eef0f5] text-xs font-mono outline-none">
-              <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (défaut)</option>
+              <option value="gemini-2.5-flash">Gemini 2.5 Flash (recommandé : rapide &amp; intelligent)</option>
+              <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (ultra éco)</option>
               <option value="auto">Automatique (bascule intelligente)</option>
               <option value="gemma-4-31b-it">Gemma 4 31B (gemma-4-31b-it)</option>
               <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
@@ -862,7 +863,7 @@
             </select>
             <button type="button" onclick="saveAiModelOnly()" class="px-4 py-2 bg-[#e87b35] hover:bg-[#d46a27] text-[#0c0d10] font-semibold text-xs shrink-0">Enregistrer</button>
           </div>
-          <p class="text-[11px] text-[#a0a7b8]">Modèle actif : <span id="currentModelBadge" class="font-mono text-emerald-400">gemini-3.1-flash-lite</span></p>
+          <p class="text-[11px] text-[#a0a7b8]">Modèle actif : <span id="currentModelBadge" class="font-mono text-emerald-400">gemini-2.5-flash</span></p>
         </div>
 
         <div class="bg-[#0c0d10] border border-white/[0.08] overflow-hidden">
@@ -1381,9 +1382,9 @@
     }
 
     async function saveAiModelOnly() {
-      const aiModel = document.getElementById('aiModelSelect')?.value || 'gemini-3.1-flash-lite';
+      const aiModel = document.getElementById('aiModelSelect')?.value || 'gemini-2.5-flash';
       try {
-        const res = await fetch(`${API_BASE}/superadmin/passwords`, {
+        const res = await fetch(`${API_BASE}/superadmin/security/passwords`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ aiModel })
