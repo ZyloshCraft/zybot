@@ -158,7 +158,7 @@ export async function generateWithGemini({
   }
 
   const allCandidates = await getCandidateModels(key);
-  const candidateModels = allCandidates.slice(0, 3);
+  const candidateModels = allCandidates.slice(0, 5);
   let lastError = null;
 
   const versions = ['v1beta'];
@@ -231,6 +231,38 @@ export async function generateWithGemini({
         lastError = err;
       }
     }
+  }
+
+  // Fallback automatique vers Groq Llama si Gemini est surchargé (503/429)
+  const groqKey = config.speech?.groqApiKey || process.env.GROQ_API_KEY;
+  if (groqKey) {
+    try {
+      const messages = [];
+      if (systemInstruction) messages.push({ role: 'system', content: systemInstruction });
+      messages.push({ role: 'user', content: prompt });
+      const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqKey}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages,
+          max_tokens: maxTokens,
+          temperature
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const gText = gData.choices?.[0]?.message?.content?.trim();
+        if (gText) {
+          recordApiUsage({ provider: 'groq', model: 'llama-3.3-70b-versatile', ok: true });
+          return { text: gText, model: 'llama-3.3-70b-versatile', apiVersion: 'groq' };
+        }
+      }
+    } catch {}
   }
 
   throw lastError || new Error('Échec de la génération Gemini sur tous les modèles disponibles.');
