@@ -248,11 +248,25 @@ export function getGroupLeaderboard(groupJid, limit = 15, period = 'all') {
     .sort((a, b) => b.count - a.count)
     .slice(0, limit);
 
+  let weekDeltaPercent = null;
+  if (normalizedPeriod === 'week') {
+    const prevWeekKeys = Array.from(getRecentDayKeys(14)).slice(7);
+    let prevWeekTotal = 0;
+    if (group.daily && typeof group.daily === 'object') {
+      for (const k of prevWeekKeys) prevWeekTotal += group.daily[k] || 0;
+    }
+    const curTotal = Math.max(periodTotal, sumUsers);
+    if (prevWeekTotal > 0) {
+      weekDeltaPercent = Math.round(((curTotal - prevWeekTotal) / prevWeekTotal) * 100);
+    }
+  }
+
   return {
     groupJid,
     groupName: group.groupName || groupJid,
     period: normalizedPeriod,
     totalMessages: Math.max(periodTotal, sumUsers),
+    weekDeltaPercent,
     hourlyActivity: hourly,
     peakInfo: computePeakHour(hourly),
     leaderboard: sortedUsers

@@ -1777,4 +1777,24 @@ console.log('✅ Test 50 réussi : Commande /dossier @membre validée.');
 }
 console.log('✅ Test 51 réussi : Service de sauvegarde hebdomadaire validé.');
 
+// Test 52 : Commande /pi et comparatif hebdo dans /top
+{
+  const piCmd = (await import('../src/commands/pi.js')).default;
+  assert.ok(getCommand('pi') && getCommand('raspi'), '/pi et /raspi doivent être enregistrés');
+  let piText = '';
+  const mockSock52 = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_jid, content) => {
+      piText = content.text;
+      return { key: { id: 'pi52' } };
+    }
+  };
+  await piCmd.execute({ sock: mockSock52, msg: { key: { fromMe: false, id: 'm52' } }, jid: '120363421814868699@g.us' });
+  assert.ok(piText.includes('*Raspberry Pi*') && piText.includes('RAM :') && piText.includes('Disque :'), '/pi doit afficher CPU, RAM et disque');
+
+  const weekRes = getGroupLeaderboard('120363421814868699@g.us', 10, 'week');
+  assert.ok('weekDeltaPercent' in weekRes, 'getGroupLeaderboard(week) doit retourner weekDeltaPercent');
+}
+console.log('✅ Test 52 réussi : Commande /pi et comparatif hebdo /top validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

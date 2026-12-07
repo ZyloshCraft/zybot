@@ -42,6 +42,7 @@ import banCmd from './ban.js';
 import unbanCmd from './unban.js';
 import muteCmd from './mute.js';
 import dossierCmd from './dossier.js';
+import piCmd from './pi.js';
 
 const commands = new Map();
 
@@ -98,6 +99,7 @@ registerCommand(banCmd);
 registerCommand(unbanCmd);
 registerCommand(muteCmd);
 registerCommand(dossierCmd);
+registerCommand(piCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;

@@ -92,8 +92,12 @@ export default {
       if (meta?.subject) groupName = meta.subject;
     } catch {}
 
-    const { totalMessages, leaderboard } = getGroupLeaderboard(targetJid, limit, period);
+    const { totalMessages, leaderboard, weekDeltaPercent } = getGroupLeaderboard(targetJid, limit, period);
     const periodLabel = period === 'week' ? '7 derniers jours' : period === 'month' ? '30 derniers jours' : 'Global';
+    const deltaPart =
+      typeof weekDeltaPercent === 'number'
+        ? ` (${weekDeltaPercent >= 0 ? '+' : ''}${weekDeltaPercent}% vs sem. préc.)`
+        : '';
 
     if (!leaderboard || leaderboard.length === 0 || totalMessages === 0) {
       await replyOrEdit(
@@ -117,7 +121,7 @@ export default {
       msg,
       formatLong({
         title: `Classement · ${groupName}`,
-        subtitle: `${periodLabel} · ${totalMessages.toLocaleString('fr-FR')} messages`,
+        subtitle: `${periodLabel} · ${totalMessages.toLocaleString('fr-FR')} messages${deltaPart}`,
         sections: [{ items }]
       })
     );

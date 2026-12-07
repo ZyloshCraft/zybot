@@ -501,6 +501,21 @@ function formatPhoneNumber(num) {
         const top3Count = top50.slice(0, 3).reduce((acc, u) => acc + (u.count || 0), 0);
         const top3Share = totalMessages > 0 ? ((top3Count / totalMessages) * 100).toFixed(1) : '0';
 
+        // Courbe horaire dynamique sur les 15 derniers jours (pour qu'elle reflète l'activité récente)
+        let dynamicHourly = hourly;
+        let dynamicPeak = peakInfo;
+        try {
+          const hist = searchMessageHistory({ groupJid: TAVERNE_GROUP_JID, limit: 50000 });
+          if (hist?.items?.length > 0) {
+            const h15 = Array(24).fill(0);
+            for (const m of hist.items) {
+              if (m.timestamp) h15[new Date(m.timestamp).getHours()] += 1;
+            }
+            dynamicHourly = h15;
+            dynamicPeak = computePeakHour(h15);
+          }
+        } catch {}
+
         return sendJson(res, 200, {
           success: true,
           period,
@@ -510,8 +525,8 @@ function formatPhoneNumber(num) {
           userCount: totalUsersCount,
           topCount: top50.length,
           top3Share: `${top3Share}%`,
-          hourlyActivity: hourly,
-          peakInfo,
+          hourlyActivity: dynamicHourly,
+          peakInfo: dynamicPeak,
           top: top50
         });
       }
