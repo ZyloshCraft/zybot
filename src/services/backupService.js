@@ -329,3 +329,46 @@ export function restoreBackupFromZip(zipBuffer) {
 
   return { restoredFiles, skippedFiles };
 }
+
+const WEEKLY_BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+const LAST_BACKUP_STAMP_FILE = path.resolve(__dirname, '../../backups/.last_weekly_backup');
+
+export async function runWeeklyBackupCheck(getSocket) {
+  const sock = typeof getSocket === 'function' ? getSocket() : getSocket;
+  if (!sock?.user?.id) return false;
+
+  let lastTs = 0;
+  try {
+    if (fs.existsSync(LAST_BACKUP_STAMP_FILE)) {
+      lastTs = parseInt(fs.readFileSync(LAST_BACKUP_STAMP_FILE, 'utf-8').trim(), 10) || 0;
+    }
+  } catch {}
+
+  const now = Date.now();
+  if (now - lastTs < WEEKLY_BACKUP_INTERVAL_MS) return false;
+
+  const ownerJid = `${sock.user.id.split('@')[0].split(':')[0]}@s.whatsapp.net`;
+  const { buffer, filename } = createBackupBuffer();
+  await sock.sendMessage(ownerJid, {
+    document: buffer,
+    mimetype: 'application/zip',
+    fileName: filename,
+    caption: '*Backup hebdomadaire* — Sauvegarde automatique ZyBot'
+  });
+
+  try {
+    fs.mkdirSync(path.dirname(LAST_BACKUP_STAMP_FILE), { recursive: true });
+    fs.writeFileSync(LAST_BACKUP_STAMP_FILE, String(now), 'utf-8');
+  } catch {}
+  return true;
+}
+
+export function startWeeklyBackup(getSocket) {
+  const timer = setInterval(() => {
+    runWeeklyBackupCheck(getSocket).catch((err) => {
+      console.warn('[WeeklyBackup] Échec sauvegarde hebdomadaire:', err.message);
+    });
+  }, 6 * 60 * 60 * 1000);
+  if (typeof timer.unref === 'function') timer.unref();
+  return timer;
+}

@@ -1770,4 +1770,11 @@ console.log('✅ Test 49 réussi : Onglet Bans WebGUI (/api/bans & /api/bans/unb
 }
 console.log('✅ Test 50 réussi : Commande /dossier @membre validée.');
 
+// Test 51 : Sauvegarde automatique hebdomadaire (runWeeklyBackupCheck)
+{
+  const { runWeeklyBackupCheck } = await import('../src/services/backupService.js');
+  assert.strictEqual(typeof runWeeklyBackupCheck, 'function');
+}
+console.log('✅ Test 51 réussi : Service de sauvegarde hebdomadaire validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

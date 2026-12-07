@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 import { createWhatsAppClient, getActiveSocket } from './client.js';
 import { startScheduler } from './services/scheduler.js';
 import { startAutoUpdater } from './services/autoUpdater.js';
+import { startWeeklyBackup } from './services/backupService.js';
 import { startWebServer, stopWebServer } from './web/server.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -59,6 +60,7 @@ loadConfig();
 // 2. Démarrer le service de programmation, les mises à jour automatiques et la WebGUI
 startScheduler(getActiveSocket);
 startAutoUpdater(getActiveSocket);
+startWeeklyBackup(getActiveSocket);
 startWebServer();
 
 // 3. Lancer le client WhatsApp
