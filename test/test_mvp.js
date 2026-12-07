@@ -1745,4 +1745,29 @@ console.log('✅ Test 48 réussi : Commande /unban, removeBanByNumber et DA Opti
 }
 console.log('✅ Test 49 réussi : Onglet Bans WebGUI (/api/bans & /api/bans/unban) validé.');
 
+// Test 50 : Commande /dossier @membre
+{
+  const dossierCmd = (await import('../src/commands/dossier.js')).default;
+  assert.ok(getCommand('dossier') && getCommand('fiche'), '/dossier et /fiche doivent être enregistrés');
+  let dossierText = '';
+  const mockSock50 = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_jid, content) => {
+      dossierText = content.text;
+      return { key: { id: 'd50' } };
+    }
+  };
+  await dossierCmd.execute({
+    sock: mockSock50,
+    msg: {
+      key: { remoteJid: '120363421814868699@g.us', participant: '33611112222@s.whatsapp.net', fromMe: false, id: 'm50' },
+      message: { extendedTextMessage: { text: '/dossier @33612345678', contextInfo: { mentionedJid: ['33612345678@s.whatsapp.net'] } } }
+    },
+    jid: '120363421814868699@g.us',
+    args: ['@33612345678']
+  });
+  assert.ok(dossierText.includes('*Dossier ·') && dossierText.includes('Activité (15 derniers jours)') && dossierText.includes('Casier'), '/dossier doit afficher la fiche complète');
+}
+console.log('✅ Test 50 réussi : Commande /dossier @membre validée.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

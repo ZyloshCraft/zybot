@@ -41,6 +41,7 @@ import profilCmd from './profil.js';
 import banCmd from './ban.js';
 import unbanCmd from './unban.js';
 import muteCmd from './mute.js';
+import dossierCmd from './dossier.js';
 
 const commands = new Map();
 
@@ -96,6 +97,7 @@ registerCommand(profilCmd);
 registerCommand(banCmd);
 registerCommand(unbanCmd);
 registerCommand(muteCmd);
+registerCommand(dossierCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;
