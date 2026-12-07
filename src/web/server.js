@@ -58,6 +58,7 @@ import {
   cacheStatusMedia
 } from '../services/statusStore.js';
 import { getAllBans, deleteBanRecord, removeBanByNumber } from '../services/banStore.js';
+import { getApiUsageStats, resetApiUsageStats } from '../services/apiUsageStore.js';
 
 // Cache des groupes WhatsApp pour éviter le spam de requêtes Baileys
 let groupsParticipatingCache = { data: null, timestamp: 0 };
@@ -1063,6 +1064,17 @@ function formatPhoneNumber(num) {
         });
         fs.createReadStream(item.media.path).pipe(res);
         return;
+      }
+
+      // GET /api/superadmin/api-usage : Statistiques d'usage Groq & Gemini
+      if (pathname === '/api/superadmin/api-usage' && method === 'GET') {
+        return sendJson(res, 200, { success: true, usage: getApiUsageStats() });
+      }
+
+      // POST /api/superadmin/api-usage/reset : Réinitialiser les compteurs API
+      if (pathname === '/api/superadmin/api-usage/reset' && method === 'POST') {
+        resetApiUsageStats();
+        return sendJson(res, 200, { success: true, usage: getApiUsageStats() });
       }
 
       // 3.5 Stockage & Répartition Disque (SuperAdmin)

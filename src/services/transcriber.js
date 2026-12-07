@@ -4,6 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { getConfig } from '../config.js';
 import { generateWithGemini, generateMultimodalWithGemini } from './geminiService.js';
+import { recordApiUsage } from './apiUsageStore.js';
 
 /**
  * Convertit un buffer audio WhatsApp (OGG Opus) en WAV 16kHz mono
@@ -159,6 +160,7 @@ export async function transcribeAudioFile(wavPath) {
     try {
       const primary = await callGroqWhisper({ audioData, groqKey, model: 'whisper-large-v3', language: 'fr' });
       const durationSec = primary.duration || wavDurationSec;
+      recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: true, audioSeconds: durationSec });
       bestCandidate = primary.text;
 
       if (bestCandidate && !isSuspiciouslyShort(bestCandidate, durationSec)) {
@@ -180,6 +182,7 @@ export async function transcribeAudioFile(wavPath) {
       }
     } catch (err) {
       lastErrorMsg = err.message;
+      recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: false, audioSeconds: wavDurationSec, error: err.message });
       console.warn('[Transcriber] Échec Groq Whisper:', err.message);
     }
   }

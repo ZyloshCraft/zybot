@@ -1,4 +1,5 @@
 import { getConfig } from '../config.js';
+import { recordApiUsage } from './apiUsageStore.js';
 
 let cachedModels = null;
 let lastCacheTime = 0;
@@ -285,11 +286,13 @@ export async function generateMultimodalWithGemini({
           const data = await res.json();
           const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
           if (text) {
+            recordApiUsage({ provider: 'gemini', model, ok: true });
             return { text, model, apiVersion: ver };
           }
         } else {
           const errData = await res.json().catch(() => ({}));
           lastError = new Error(`HTTP ${res.status} [${model}]: ${errData.error?.message || res.statusText}`);
+          recordApiUsage({ provider: 'gemini', model, ok: false, quotaHit: res.status === 429, error: lastError.message });
           if (res.status === 404 || res.status === 503 || res.status === 429) continue;
         }
       } catch (err) {

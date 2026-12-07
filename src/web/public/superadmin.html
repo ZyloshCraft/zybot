@@ -117,6 +117,7 @@
           <span class="text-[11px] font-mono text-[#e87b35]">↗</span>
         </a>
         <button class="playit-tab" data-tab="tab-storage" data-title="Stockage & Disque"><span>Stockage</span></button>
+        <button class="playit-tab" data-tab="tab-api-usage" data-title="Usages API"><span>Usages API</span></button>
         <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot"><span>Réglages Bot</span></button>
       </nav>
       <div class="p-3 border-t border-white/[0.08] space-y-1.5">
@@ -184,6 +185,9 @@
         <button class="playit-tab" data-tab="tab-storage" data-title="Stockage & Disque">
           <span>Stockage</span>
         </button>
+        <button class="playit-tab" data-tab="tab-api-usage" data-title="Usages API">
+          <span>Usages API</span>
+        </button>
         <button class="playit-tab" data-tab="tab-settings" data-title="Réglages Bot">
           <span>Réglages Bot</span>
         </button>
@@ -241,6 +245,7 @@
             <option value="tab-audit">Audit Logs</option>
             <option value="tab-notifs">Notifications & Alertes</option>
             <option value="tab-storage">Stockage & Disque</option>
+            <option value="tab-api-usage">Usages API</option>
             <option value="tab-settings">Réglages Bot</option>
             <option value="__permissions__">Permissions (page dédiée)</option>
             <option value="__btop__">btop Raspberry Pi</option>
@@ -798,6 +803,66 @@
     </section>
 
     <!-- TAB 5.8 : STOCKAGE & DISQUE -->
+    <!-- ====================================================== -->
+    <!-- ONGLET USAGES API (GROQ & GEMINI)                      -->
+    <!-- ====================================================== -->
+    <section id="tab-api-usage" class="tab-panel hidden space-y-5">
+      <div class="bg-[#13151a] border border-white/[0.08] p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-[#eef0f5]">Consommation API (Groq &amp; Gemini)</h3>
+            <p class="text-xs text-[#a0a7b8] mt-0.5">Suivi en temps réel des appels locaux enregistrés par ZyBot.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="loadApiUsage()" class="px-3 py-1.5 bg-[#1a1d24] hover:bg-[#222630] border border-white/[0.1] text-[#eef0f5] text-xs font-medium">Actualiser</button>
+            <button type="button" onclick="resetApiUsage()" class="px-3 py-1.5 bg-[#e5484d]/15 hover:bg-[#e5484d]/25 border border-[#e5484d]/30 text-[#e5484d] text-xs font-medium">Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-[#0c0d10] border border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#eef0f5]">Groq · Whisper Audio</span>
+              <span id="groqStatusBadge" class="text-[11px] font-mono px-2 py-0.5 border border-white/[0.1] text-[#a0a7b8]">—</span>
+            </div>
+            <div class="text-2xl font-semibold text-[#eef0f5] font-mono tabular-nums" id="groqTodayAudio">0s audio</div>
+            <div class="w-full h-1.5 bg-[#1a1d24] overflow-hidden">
+              <div id="groqQuotaBar" class="h-full bg-[#e87b35]" style="width:0%"></div>
+            </div>
+            <div class="text-[11px] text-[#a0a7b8] font-mono" id="groqMetaToday">0 req aujourd'hui · Quota gratuit ~7200s/j</div>
+            <div class="text-[11px] text-[#6b7282] font-mono" id="groqMetaTotal">Total : 0 req · 0s audio</div>
+          </div>
+
+          <div class="p-4 bg-[#0c0d10] border border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#eef0f5]">Gemini · Texte &amp; Secours</span>
+              <span id="geminiStatusBadge" class="text-[11px] font-mono px-2 py-0.5 border border-white/[0.1] text-[#a0a7b8]">—</span>
+            </div>
+            <div class="text-2xl font-semibold text-[#eef0f5] font-mono tabular-nums" id="geminiTodayReqs">0 req</div>
+            <div class="text-[11px] text-[#a0a7b8] font-mono" id="geminiMetaToday">0 erreurs · 0 hits quota (429)</div>
+            <div class="text-[11px] text-[#6b7282] font-mono" id="geminiMetaTotal">Total : 0 req · Dernier modèle : —</div>
+          </div>
+        </div>
+
+        <div class="bg-[#0c0d10] border border-white/[0.08] overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-white/[0.06] text-xs font-medium text-[#a0a7b8]">Derniers appels API</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/[0.06] text-[#6b7282]">
+                  <th class="px-4 py-2 font-medium">Heure</th>
+                  <th class="px-4 py-2 font-medium">Fournisseur</th>
+                  <th class="px-4 py-2 font-medium">Modèle</th>
+                  <th class="px-4 py-2 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody id="apiUsageRecentBody" class="divide-y divide-white/[0.05]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-storage" class="tab-panel hidden space-y-5">
       <div class="bg-[#13151a] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -1199,6 +1264,7 @@
       if (targetId === 'tab-history') loadHistorySearch();
       if (targetId === 'tab-audit') loadAuditLogs();
       if (targetId === 'tab-storage') loadStorageStats();
+      if (targetId === 'tab-api-usage') loadApiUsage();
     }
 
     function populateHistoryGroupsDropdown() {
@@ -1263,6 +1329,59 @@
       if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
       if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
       return `${bytes} B`;
+    }
+
+    async function loadApiUsage() {
+      try {
+        const res = await fetch(`${API_BASE}/superadmin/api-usage`);
+        const data = await res.json();
+        if (!data.success || !data.usage) return;
+        const u = data.usage;
+
+        const gBadge = document.getElementById('groqStatusBadge');
+        if (gBadge) {
+          gBadge.textContent = u.groq.configured ? 'Clé active' : 'Non configurée';
+          gBadge.className = u.groq.configured
+            ? 'text-[11px] font-mono px-2 py-0.5 border border-emerald-500/40 text-emerald-300'
+            : 'text-[11px] font-mono px-2 py-0.5 border border-white/[0.1] text-[#6b7282]';
+        }
+        const gSec = Math.round(u.groq.today?.audioSeconds || 0);
+        const gPct = Math.min(100, Math.round((gSec / (u.groq.dailyQuotaSeconds || 7200)) * 100));
+        document.getElementById('groqTodayAudio').textContent = `${gSec}s audio`;
+        document.getElementById('groqQuotaBar').style.width = `${gPct}%`;
+        document.getElementById('groqMetaToday').textContent = `${u.groq.today?.requests || 0} req aujourd'hui · ${gPct}% du quota gratuit (~7200s/j)`;
+        document.getElementById('groqMetaTotal').textContent = `Total : ${u.groq.total?.requests || 0} req · ${Math.round(u.groq.total?.audioSeconds || 0)}s audio`;
+
+        const mBadge = document.getElementById('geminiStatusBadge');
+        if (mBadge) {
+          mBadge.textContent = u.gemini.configured ? 'Clé active' : 'Non configurée';
+          mBadge.className = u.gemini.configured
+            ? 'text-[11px] font-mono px-2 py-0.5 border border-emerald-500/40 text-emerald-300'
+            : 'text-[11px] font-mono px-2 py-0.5 border border-white/[0.1] text-[#6b7282]';
+        }
+        document.getElementById('geminiTodayReqs').textContent = `${u.gemini.today?.requests || 0} req`;
+        document.getElementById('geminiMetaToday').textContent = `${u.gemini.today?.errors || 0} erreurs · ${u.gemini.today?.quotaHits || 0} hits quota (429)`;
+        document.getElementById('geminiMetaTotal').textContent = `Total : ${u.gemini.total?.requests || 0} req · Dernier modèle : ${u.gemini.lastModel || '—'}`;
+
+        const tbody = document.getElementById('apiUsageRecentBody');
+        if (tbody) {
+          const rows = (u.recent || []).map((r) => {
+            const dt = new Date(r.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const badge = r.ok ? 'text-emerald-300' : 'text-[#e5484d]';
+            return `<tr><td class="px-4 py-2 font-mono text-[#6b7282]">${dt}</td><td class="px-4 py-2 text-[#eef0f5] uppercase">${escapeHtml(r.provider)}</td><td class="px-4 py-2 font-mono text-[#a0a7b8]">${escapeHtml(r.model)}</td><td class="px-4 py-2 ${badge}">${escapeHtml(r.detail || '')}</td></tr>`;
+          });
+          tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-[#6b7282]">Aucun appel enregistré pour le moment.</td></tr>';
+        }
+      } catch (err) {
+        console.error('Erreur chargement usages API:', err);
+      }
+    }
+
+    async function resetApiUsage() {
+      if (!confirm('Réinitialiser les compteurs d\'usage API ?')) return;
+      await fetch(`${API_BASE}/superadmin/api-usage/reset`, { method: 'POST' });
+      showToast('Compteurs API réinitialisés.');
+      await loadApiUsage();
     }
 
     async function loadStorageStats() {

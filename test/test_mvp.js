@@ -1797,4 +1797,18 @@ console.log('✅ Test 51 réussi : Service de sauvegarde hebdomadaire validé.')
 }
 console.log('✅ Test 52 réussi : Commande /pi et comparatif hebdo /top validés.');
 
+// Test 53 : Onglet Usages API SuperAdmin (/api/superadmin/api-usage)
+{
+  const { recordApiUsage, getApiUsageStats, resetApiUsageStats } = await import('../src/services/apiUsageStore.js');
+  resetApiUsageStats();
+  recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: true, audioSeconds: 25 });
+  recordApiUsage({ provider: 'gemini', model: 'gemini-2.5-flash', ok: false, quotaHit: true, error: 'HTTP 429' });
+  const stats = getApiUsageStats();
+  assert.strictEqual(stats.groq.today.requests, 1);
+  assert.strictEqual(stats.groq.today.audioSeconds, 25);
+  assert.strictEqual(stats.gemini.today.quotaHits, 1);
+  resetApiUsageStats();
+}
+console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
