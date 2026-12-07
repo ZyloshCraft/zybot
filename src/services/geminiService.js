@@ -90,14 +90,14 @@ export async function getCandidateModels(apiKey, { requireAudio = false } = {}) 
         'gemini-3.5-flash-lite'
       ]
     : [
-        'gemini-2.5-flash',
-        'gemini-flash-latest',
-        'gemini-3.5-flash',
         'gemini-2.5-flash-lite',
         'gemini-3.1-flash-lite',
+        'gemini-2.5-flash',
         'gemini-flash-lite-latest',
-        'gemini-3.8-flash',
+        'gemini-flash-latest',
         'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-3.8-flash',
         'gemini-4-hydrogen',
         'gemini-4-argon',
         'gemma-4-31b-it',
@@ -177,7 +177,8 @@ export async function generateWithGemini({
           ],
           generationConfig: {
             maxOutputTokens: maxTokens,
-            temperature
+            temperature,
+            ...(model.startsWith('gemini-2.5-') ? { thinkingConfig: { thinkingBudget: 0 } } : {})
           }
         };
 
@@ -300,7 +301,8 @@ export async function generateMultimodalWithGemini({
           contents: [{ parts }],
           generationConfig: {
             maxOutputTokens: maxTokens,
-            temperature
+            temperature,
+            ...(model.startsWith('gemini-2.5-') ? { thinkingConfig: { thinkingBudget: 0 } } : {})
           }
         };
 

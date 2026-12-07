@@ -53,10 +53,25 @@ export default {
       return;
     }
 
-    await replyOrEdit(sock, jid, msg, '🤖 _Gemini réfléchit..._');
+    let editKey = msg?.key?.fromMe ? msg.key : null;
+    const updateAskStatus = async (text) => {
+      try {
+        if (editKey) {
+          await sock.sendMessage(jid, { text, edit: editKey });
+        } else {
+          const sent = await sock.sendMessage(jid, { text }, { quoted: msg });
+          if (sent?.key) editKey = sent.key;
+        }
+      } catch {}
+    };
+
+    await updateAskStatus('*IA* · _Analyse de la question..._');
 
     const senderJid = msg.key.participant || msg.key.remoteJid;
     const pushName = msg.pushName || 'Utilisateur';
+    let thinkTimer = setTimeout(() => {
+      updateAskStatus('*IA* · _Réflexion et rédaction en cours..._').catch(() => {});
+    }, 2000);
 
     try {
       // Construire le prompt avec le contexte si un message était cité
@@ -75,10 +90,19 @@ export default {
         temperature: 0.6,
         geminiKey
       });
+      clearTimeout(thinkTimer);
 
       const responseMessage = `*Réponse IA · ${model}*\n\n${toWhatsAppMarkdown(answerText)}`;
 
-      await replyOrEdit(sock, jid, msg, responseMessage);
+      if (editKey) {
+        try {
+          await sock.sendMessage(jid, { text: responseMessage, edit: editKey });
+        } catch {
+          await replyOrEdit(sock, jid, msg, responseMessage);
+        }
+      } else {
+        await replyOrEdit(sock, jid, msg, responseMessage);
+      }
 
       recordAuditLog({
         type: 'command',
@@ -90,6 +114,7 @@ export default {
         status: 'success'
       });
     } catch (err) {
+      clearTimeout(thinkTimer);
       console.error('[Ask] Erreur requête Gemini:', err);
       recordAuditLog({
         type: 'command',
