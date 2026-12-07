@@ -92,7 +92,12 @@ const DEFAULT_CONFIG = {
     antiEdit: true,
     keywordAlerts: true,
     dailyRecap: true,
-    antiLink: true
+    antiLink: true,
+    warnAlerts: true,
+    banAlerts: true,
+    reportAlerts: true,
+    spamAlerts: true,
+    nsfwAlerts: true
   },
   speech: {
     groqApiKey: '',

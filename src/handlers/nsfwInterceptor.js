@@ -84,6 +84,7 @@ export async function handleGroupNsfwScan({ sock, msg, jid }) {
     } catch {}
 
     // 6. Envoi de l'image originale non censurée et du rapport dans admintaverne
+    if (config.notifications?.nsfwAlerts === false) return;
     const adminTaverneJid = config.hub?.admintaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
     const dateStr = new Date().toLocaleString('fr-FR', {
       day: '2-digit',

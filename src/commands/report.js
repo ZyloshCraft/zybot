@@ -83,19 +83,21 @@ export default {
 
     const mentions = [reporterJid, authorJid].filter(Boolean);
 
-    try {
-      if (qNorm.imageMessage) {
-        const buffer = await downloadMediaMessage({ message: quotedMessage, key: msg.key }, 'buffer', {});
-        await sock.sendMessage(targetAdminGroup, { image: buffer, caption: reportLines, mentions });
-      } else if (qNorm.videoMessage) {
-        const buffer = await downloadMediaMessage({ message: quotedMessage, key: msg.key }, 'buffer', {});
-        await sock.sendMessage(targetAdminGroup, { video: buffer, caption: reportLines, mentions });
+    if (config.notifications?.reportAlerts !== false) {
+      try {
+        if (qNorm.imageMessage) {
+          const buffer = await downloadMediaMessage({ message: quotedMessage, key: msg.key }, 'buffer', {});
+          await sock.sendMessage(targetAdminGroup, { image: buffer, caption: reportLines, mentions });
+        } else if (qNorm.videoMessage) {
+          const buffer = await downloadMediaMessage({ message: quotedMessage, key: msg.key }, 'buffer', {});
+          await sock.sendMessage(targetAdminGroup, { video: buffer, caption: reportLines, mentions });
       } else {
         await sock.sendMessage(targetAdminGroup, { text: reportLines, mentions });
       }
-    } catch (err) {
-      console.error('[Report] Erreur transfert signalement:', err.message);
-      await sock.sendMessage(targetAdminGroup, { text: reportLines, mentions }).catch(() => {});
+      } catch (err) {
+        console.error('[Report] Erreur transfert signalement:', err.message);
+        await sock.sendMessage(targetAdminGroup, { text: reportLines, mentions }).catch(() => {});
+      }
     }
 
     // Répondre directement au message signalé dans le groupe en mentionnant le propriétaire

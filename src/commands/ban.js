@@ -159,11 +159,13 @@ export default {
       `Groupe : ${groupName} · ${dateStr}`
     ]);
 
-    try {
-      await sock.sendMessage(adminTaverne, {
-        text: reportText,
-        mentions: [exactParticipantJid, jidNormalizedUser(issuerJid)].filter(Boolean)
-      });
-    } catch {}
+    if (config.notifications?.banAlerts !== false) {
+      try {
+        await sock.sendMessage(adminTaverne, {
+          text: reportText,
+          mentions: [exactParticipantJid, jidNormalizedUser(issuerJid)].filter(Boolean)
+        });
+      } catch {}
+    }
   }
 };

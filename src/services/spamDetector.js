@@ -139,6 +139,7 @@ export async function handleSpamAlert({ sock, groupJid, groupName, senderJid, pu
   const adminTaverneJid = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
 
   if (!sock || !adminTaverneJid) return;
+  if (config.notifications?.spamAlerts === false) return;
 
   const userKey = senderJid.split('@')[0].split(':')[0];
   const cooldownKey = `${groupJid}:${userKey}`;

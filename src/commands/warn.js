@@ -296,13 +296,15 @@ export default {
     });
 
     // 1. Envoyer dans admintaverne avec MENTION de l'admin émetteur (@adminNum)
-    try {
-      await sock.sendMessage(adminTaverneJid, {
-        text: adminLogText,
-        mentions: [adminJid]
-      });
-    } catch (err) {
-      console.error('[Warn] Erreur envoi dans admintaverne:', err.message);
+    if (config.notifications?.warnAlerts !== false) {
+      try {
+        await sock.sendMessage(adminTaverneJid, {
+          text: adminLogText,
+          mentions: [adminJid]
+        });
+      } catch (err) {
+        console.error('[Warn] Erreur envoi dans admintaverne:', err.message);
+      }
     }
 
     // 2. Envoyer dans notifds (si différent)
