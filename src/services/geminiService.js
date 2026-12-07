@@ -90,16 +90,18 @@ export async function getCandidateModels(apiKey, { requireAudio = false } = {}) 
         'gemini-3.5-flash-lite'
       ]
     : [
-        'gemma-4-31b-it',
-        'gemma-4-31b',
-        'gemini-3.5-flash',
-        'gemini-3.1-flash-lite',
-        'gemini-4-hydrogen',
+        'gemini-2.5-flash',
         'gemini-flash-latest',
+        'gemini-3.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-3.1-flash-lite',
         'gemini-flash-lite-latest',
         'gemini-3.8-flash',
         'gemini-3.5-flash-lite',
+        'gemini-4-hydrogen',
         'gemini-4-argon',
+        'gemma-4-31b-it',
+        'gemma-4-31b',
         'gemini-pro-latest'
       ];
 
@@ -128,7 +130,7 @@ export async function getCandidateModels(apiKey, { requireAudio = false } = {}) 
   // 3. Fallback dur si peu ou pas de modèles détectés
   const fallbacks = requireAudio
     ? ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-3.5-flash']
-    : ['gemma-4-31b-it', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+    : ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
   for (const fb of fallbacks) {
     if (!candidates.includes(fb)) {
       candidates.push(fb);
