@@ -96,7 +96,7 @@ const DEFAULT_CONFIG = {
     warnAlerts: true,
     banAlerts: true,
     reportAlerts: true,
-    spamAlerts: true,
+    spamAlerts: false,
     nsfwAlerts: true
   },
   speech: {
