@@ -51,6 +51,17 @@ export function setTacosCount(target, count, name = '') {
   return nextCount;
 }
 
+export function getAllTacos() {
+  const stats = loadTacosStats();
+  return Object.entries(stats)
+    .map(([number, u]) => ({
+      number,
+      name: u?.name || `+${number}`,
+      count: Number(u?.count) || 0
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
 const TACOS_LINES = [
   'Bonjour, asseyez-vous, on va vous servir votre tacos.',
   'Installez-vous confortablement, votre tacos arrive.',

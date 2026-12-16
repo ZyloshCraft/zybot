@@ -573,6 +573,7 @@
           <div class="px-4 pt-1 pb-1.5 text-[11px] font-mono uppercase tracking-wider text-[#6b7282]">Modération</div>
           <button class="playit-tab active" data-tab="tab-warns" data-title="Warns & Casier"><span>Warns & Casier</span></button>
           <button class="playit-tab" data-tab="tab-bans" data-title="Bans & Casier"><span>Bans</span></button>
+          <button class="playit-tab" data-tab="tab-tacos" data-title="Tacos"><span>Tacos</span></button>
           <button class="playit-tab" data-tab="tab-groups" data-title="Activité Groupes"><span>Activité Groupes</span></button>
           <button class="playit-tab" data-tab="tab-welcome" data-title="Bienvenue Taverne"><span>Bienvenue Taverne</span></button>
 
@@ -608,6 +609,9 @@
         <button class="playit-tab" data-tab="tab-bans" data-title="Bans & Casier">
           <span>Bans</span>
           <span id="tabBanCount" class="text-[11px] font-mono tabular-nums text-[#e5484d]">0</span>
+        </button>
+        <button class="playit-tab" data-tab="tab-tacos" data-title="Tacos">
+          <span>Tacos</span>
         </button>
         <button class="playit-tab" data-tab="tab-groups" data-title="Activité Groupes">
           <span>Activité Groupes</span>
@@ -661,6 +665,7 @@
           <select id="adminMobileTabSelect" aria-label="Changer de section" class="flex-1 bg-[#13151a] border border-white/[0.1] px-2.5 py-1.5 text-xs text-[#eef0f5] outline-none focus:border-[#e87b35]">
             <option value="tab-warns">Warns & Casier</option>
             <option value="tab-bans">Bans</option>
+            <option value="tab-tacos">Tacos</option>
             <option value="tab-groups">Activité Groupes</option>
             <option value="tab-welcome">Bienvenue Taverne</option>
             <option value="tab-logs">Logs PM2</option>
@@ -780,6 +785,42 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- ====================================================== -->
+      <!-- SECTION 1C : TACOS                                     -->
+      <!-- ====================================================== -->
+      <section id="tab-tacos" class="tab-content hidden space-y-5">
+        <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold text-[#eef0f5]">Gestion des Tacos</h2>
+              <p class="text-xs text-[#6b7282]">Modifie le compteur de tacos des membres (utilisé dans /profil et /wrapped)</p>
+            </div>
+            <input id="tacosSearchInput" type="text" placeholder="Filtrer par nom ou numéro..." oninput="renderAdminTacos()" class="px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] placeholder-[#6b7282] outline-none">
+          </div>
+
+          <form onsubmit="submitAdminTacosForm(event)" class="flex flex-wrap gap-2 items-center pt-2 border-t border-white/[0.08]">
+            <input id="tacosManualNumber" type="text" placeholder="Numéro / LID (ex: 33612345678)" required class="flex-1 min-w-[200px] px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] placeholder-[#6b7282] outline-none">
+            <input id="tacosManualCount" type="number" min="0" placeholder="Nombre de tacos" required class="w-36 px-3 py-1.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] placeholder-[#6b7282] outline-none">
+            <button type="submit" class="px-4 py-1.5 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs">Définir</button>
+          </form>
+
+          <div class="overflow-x-auto border border-white/[0.08]">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0c0d10] text-[#a0a7b8] border-b border-white/[0.08]">
+                <tr>
+                  <th class="py-2.5 px-4 font-medium">Membre &amp; Numéro</th>
+                  <th class="py-2.5 px-4 font-medium">Tacos</th>
+                  <th class="py-2.5 px-4 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminTacosTableBody" class="divide-y divide-white/[0.06]">
+                <tr><td colspan="3" class="py-6 text-center text-[#6b7282]">Chargement...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ====================================================== -->
@@ -1351,6 +1392,8 @@
 
       if (activeTab === 'tab-bans') {
         loadBans();
+      } else if (activeTab === 'tab-tacos') {
+        loadAdminTacos();
       } else if (activeTab === 'tab-groups') {
         loadGroupsActivity();
       } else if (activeTab === 'tab-welcome') {
@@ -2388,6 +2431,66 @@
           <div class="space-y-1.5">${bansHtml}</div>
         </div>
       `;
+    }
+
+    let adminTacosList = [];
+
+    async function loadAdminTacos() {
+      try {
+        const res = await apiFetch('/api/admin/tacos');
+        const data = await res.json();
+        adminTacosList = data.tacos || [];
+        renderAdminTacos();
+      } catch {}
+    }
+
+    function renderAdminTacos() {
+      const tbody = document.getElementById('adminTacosTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('tacosSearchInput')?.value || '').toLowerCase().trim();
+      const filtered = q
+        ? adminTacosList.filter(u => (u.name || '').toLowerCase().includes(q) || (u.number || '').includes(q))
+        : adminTacosList;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-[#6b7282]">Aucun tacos enregistré.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => `
+        <tr class="hover:bg-[#1a1d24]/40 transition-colors">
+          <td class="py-2.5 px-4">
+            <div class="font-medium text-[#eef0f5]">${escapeHtml(u.name || `+${u.number}`)}</div>
+            <div class="font-mono text-[11px] text-[#6b7282]">+${escapeHtml(u.number)}</div>
+          </td>
+          <td class="py-2.5 px-4 font-mono font-semibold text-[#e87b35]">${u.count}</td>
+          <td class="py-2.5 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="setAdminTacos('${escapeHtml(u.number)}', ${Math.max(0, u.count - 1)})" class="px-2 py-1 bg-[#1a1d24] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5] font-mono">-1</button>
+            <button type="button" onclick="setAdminTacos('${escapeHtml(u.number)}', ${u.count + 1})" class="px-2 py-1 bg-[#1a1d24] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5] font-mono">+1</button>
+            <button type="button" onclick="setAdminTacos('${escapeHtml(u.number)}', 0)" class="px-2 py-1 bg-rose-950/20 border border-rose-900/40 hover:bg-rose-900/40 text-rose-300">Reset</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function setAdminTacos(number, count) {
+      await apiFetch('/api/admin/tacos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number, count: Math.max(0, Number(count) || 0) })
+      });
+      showToast('Compteur de tacos mis à jour.');
+      loadAdminTacos();
+    }
+
+    async function submitAdminTacosForm(e) {
+      e.preventDefault();
+      const num = document.getElementById('tacosManualNumber')?.value.trim();
+      const count = document.getElementById('tacosManualCount')?.value;
+      if (!num) return;
+      await setAdminTacos(num, count);
+      document.getElementById('tacosManualNumber').value = '';
+      document.getElementById('tacosManualCount').value = '';
     }
 
     async function updateAdminMemberTacos(number, count) {

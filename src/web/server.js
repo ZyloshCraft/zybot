@@ -27,7 +27,7 @@ import { getAllGiveaways, finishGiveaway, rerollGiveaway, createGiveaway, delete
 import { getAllPersopings, deletePersoping, updatePersoping } from '../services/persopingStore.js';
 import { getAntiRaidData, clearMemberAntiRaid } from '../services/antiLinkProtection.js';
 import { getInterceptedMessages, clearInterceptedMessages } from '../services/antiDeleteStore.js';
-import { getTacosCount, setTacosCount } from '../commands/tacos.js';
+import { getTacosCount, setTacosCount, getAllTacos } from '../commands/tacos.js';
 import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditLogStore.js';
 import { getCandidateModels } from '../services/geminiService.js';
 import { getSystemMetrics, getPm2Logs as getBtopPm2Logs, restartPm2Zybot } from '../services/systemMonitor.js';
@@ -1694,6 +1694,30 @@ function formatPhoneNumber(num) {
           restartPm2Zybot().catch(() => {});
         }, 300);
         return;
+      }
+
+      // GET /api/admin/tacos & POST /api/admin/tacos : Gestion globale des tacos
+      if (pathname === '/api/admin/tacos' && method === 'GET') {
+        return sendJson(res, 200, { success: true, tacos: getAllTacos() });
+      }
+      if (pathname === '/api/admin/tacos' && method === 'POST') {
+        const body = await parseJsonBody(req);
+        const cleanTarget = String(body.number || '').replace(/[^0-9]/g, '');
+        if (!cleanTarget) return sendJson(res, 400, { error: 'Numéro invalide.' });
+        const current = getTacosCount(cleanTarget);
+        const nextVal = body.delta !== undefined
+          ? current + Number(body.delta || 0)
+          : Number(body.count ?? current);
+        const contact = getContact(cleanTarget);
+        const tacosCount = setTacosCount(cleanTarget, nextVal, body.name || contact?.notify || contact?.name || '');
+        recordAuditLog({
+          type: 'admin',
+          action: 'SET_TACOS_COUNT',
+          user: cleanTarget,
+          details: `Compteur tacos défini à ${tacosCount}`,
+          status: 'success'
+        });
+        return sendJson(res, 200, { success: true, tacosCount });
       }
 
       // GET /api/admin/member/:number : Fiche modération complète d'un membre
