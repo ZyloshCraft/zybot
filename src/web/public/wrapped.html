@@ -19,7 +19,6 @@
     .d3 { animation-delay: 1.35s; }
     .d4 { animation-delay: 1.75s; }
     .d5 { animation-delay: 2.15s; }
-    .d6 { animation-delay: 3.9s; }
     @keyframes revealUp {
       to { opacity: 1; transform: translateY(0); }
     }
@@ -40,7 +39,7 @@
     </div>
 
     <!-- Slide Content -->
-    <div id="slideBody" class="flex-1 flex flex-col justify-center items-center text-center px-2 z-10 slide-enter"></div>
+    <div id="slideBody" class="flex-1 flex flex-col justify-center items-center text-center px-2 z-20 slide-enter"></div>
 
     <!-- Navigation Hints -->
     <div class="flex items-center justify-between text-[11px] text-[#6b7282] z-20">
@@ -59,6 +58,12 @@
     let current = 0;
     let countTimeout = null;
     let animRaf = null;
+    let wrappedData = null;
+    let quizOptions = [];
+    let quizPicked = null;
+    let quizDone = false;
+    let lastQuizGood = false;
+    let lastQuizChosen = 0;
 
     function esc(str) {
       return String(str ?? '')
@@ -72,15 +77,38 @@
       return Number(n) > 1 ? ' caractères' : ' caractère';
     }
 
-    function animateNum(el, target, suffix = '', duration = 1600, suspense = false) {
+    function buildQuizOptions(real) {
+      const n = Math.max(0, Number(real) || 0);
+      const set = new Set([n]);
+      const multipliers = [0.62, 0.81, 1.24, 1.48, 0.45, 1.75];
+      for (const m of multipliers) {
+        if (set.size >= 4) break;
+        const cand = n > 20 ? Math.max(1, Math.round(n * m)) : n + Math.round(m * 10);
+        if (cand !== n) set.add(cand);
+      }
+      let extra = 1;
+      while (set.size < 4) {
+        set.add(n + extra * 7);
+        extra++;
+      }
+      const arr = Array.from(set);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function animateNum(el, target, suffix = '', duration = 1600, suspense = false, onDone = null) {
       if (animRaf) cancelAnimationFrame(animRaf);
       const start = performance.now();
       const to = Math.max(0, Number(target) || 0);
       function step(now) {
         const p = Math.min(1, (now - start) / duration);
-        // Courbe ultra-progressive pour le suspense : monte puis ralentit fortement à la fin
         const eased = suspense
-          ? (p < 0.72 ? 0.92 * (1 - Math.pow(1 - p / 0.72, 2.2)) : 0.92 + 0.08 * (1 - Math.pow(1 - (p - 0.72) / 0.28, 3.5)))
+          ? (p < 0.65
+              ? 0.88 * (1 - Math.pow(1 - p / 0.65, 2.1))
+              : 0.88 + 0.12 * (1 - Math.pow(1 - (p - 0.65) / 0.35, 4.2)))
           : (1 - Math.pow(1 - p, 4));
         const val = p >= 1 ? to : Math.floor(to * eased);
         el.textContent = val.toLocaleString('fr-FR') + suffix;
@@ -89,10 +117,207 @@
         } else {
           el.textContent = to.toLocaleString('fr-FR') + suffix;
           animRaf = null;
+          if (typeof onDone === 'function') onDone();
         }
       }
       animRaf = requestAnimationFrame(step);
     }
+
+    window.pickQuizOption = function(idx, ev) {
+      if (ev) ev.stopPropagation();
+      if (quizPicked !== null) return;
+      quizPicked = idx;
+      const chosenVal = quizOptions[idx];
+      const realVal = wrappedData.totalMessages;
+
+      const quizBox = document.getElementById('quizBox');
+      const revealBox = document.getElementById('msgRevealBox');
+      if (quizBox) quizBox.classList.add('hidden');
+      if (revealBox) revealBox.classList.remove('hidden');
+
+      const numEl = document.getElementById('animCount');
+      const verdictEl = document.getElementById('quizVerdict');
+      const rankEl = document.getElementById('msgRankBadge');
+
+      if (numEl) {
+        animateNum(numEl, realVal, '', 5000, true, () => {
+          quizDone = true;
+          const isGood = chosenVal === realVal;
+          lastQuizGood = isGood;
+          lastQuizChosen = chosenVal;
+          if (verdictEl) {
+            verdictEl.textContent = isGood
+              ? `Bonne réponse ! (${chosenVal.toLocaleString('fr-FR')})`
+              : `Mauvaise réponse ! Tu avais dit ${chosenVal.toLocaleString('fr-FR')}`;
+            verdictEl.className = `text-sm font-semibold mb-3 px-4 py-1.5 rounded-full border ${
+              isGood
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+            }`;
+            verdictEl.classList.remove('hidden');
+          }
+          if (rankEl) rankEl.classList.remove('hidden');
+        });
+      }
+    };
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function generateShareBlob() {
+      return new Promise((resolve) => {
+        const w = wrappedData;
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const ctx = canvas.getContext('2d');
+
+        // Fond dégradé sombre
+        const grad = ctx.createLinearGradient(0, 0, 0, 1350);
+        grad.addColorStop(0, '#181c26');
+        grad.addColorStop(0.5, '#101218');
+        grad.addColorStop(1, '#0c0d10');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Halo accent
+        const rad = ctx.createRadialGradient(540, 260, 40, 540, 260, 520);
+        rad.addColorStop(0, 'rgba(232, 123, 53, 0.16)');
+        rad.addColorStop(1, 'rgba(232, 123, 53, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Bordure extérieure
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, 36, 36, 1008, 1278, 36);
+        ctx.stroke();
+
+        // Header
+        ctx.fillStyle = '#e87b35';
+        ctx.font = 'bold 26px monospace';
+        ctx.fillText('ZYBOT WRAPPED · 2026', 84, 110);
+
+        ctx.fillStyle = '#6b7282';
+        ctx.textAlign = 'right';
+        ctx.font = '24px monospace';
+        ctx.fillText("TAVERNE D'IONIA", 996, 110);
+        ctx.textAlign = 'left';
+
+        // Pseudo & Archétype
+        ctx.fillStyle = '#eef0f5';
+        ctx.font = 'bold 54px system-ui, sans-serif';
+        ctx.fillText(String(w.name || 'Membre').slice(0, 24), 84, 210);
+
+        ctx.fillStyle = '#e87b35';
+        ctx.font = 'bold 34px system-ui, sans-serif';
+        ctx.fillText(w.archetype || 'Habitué de la Taverne', 84, 262);
+
+        // Grande carte Messages
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        drawRoundedRect(ctx, 84, 315, 912, 220, 24);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(232,123,53,0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#a0a7b8';
+        ctx.font = '24px monospace';
+        ctx.fillText('MESSAGES ENVOYÉS', 124, 372);
+
+        ctx.fillStyle = '#e87b35';
+        ctx.font = 'bold 88px monospace';
+        ctx.fillText((w.totalMessages || 0).toLocaleString('fr-FR'), 124, 466);
+
+        ctx.fillStyle = '#eef0f5';
+        ctx.font = '26px system-ui, sans-serif';
+        ctx.fillText(w.rank ? `Classé #${w.rank} sur ${w.totalMembers} membres` : 'Membre de la Taverne', 124, 510);
+
+        // Grille 6 stats drôles à comparer
+        const cards = [
+          { label: 'PLUS LONG STREAK', val: `${w.streak} j` },
+          { label: 'PLUS GROS PAVÉ', val: `${w.maxMsgChars} car.` },
+          { label: 'VOCAUX CUMULÉS', val: `${Math.round(w.vocalMinutes)} min` },
+          { label: 'TACOS MANGÉS', val: `${w.tacosCount}` },
+          { label: 'DUO PRÉFÉRÉ', val: w.topDuo ? String(w.topDuo.name).slice(0, 16) : '--' },
+          { label: 'MOT SIGNATURE', val: w.signatureWord ? String(w.signatureWord.word).slice(0, 16) : '--' },
+          { label: 'MESSAGES SUPPRIMÉS', val: `${w.deleted}` },
+          { label: 'WARNS AU CASIER', val: `${w.warnsCount}` }
+        ];
+
+        const colW = 440;
+        const rowH = 142;
+        cards.forEach((c, i) => {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          const x = 84 + col * (colW + 32);
+          const y = 572 + row * (rowH + 22);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          drawRoundedRect(ctx, x, y, colW, rowH, 20);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#6b7282';
+          ctx.font = '20px monospace';
+          ctx.fillText(c.label, x + 28, y + 48);
+
+          ctx.fillStyle = '#eef0f5';
+          ctx.font = 'bold 36px system-ui, sans-serif';
+          ctx.fillText(c.val, x + 28, y + 104);
+        });
+
+        // Footer
+        ctx.fillStyle = '#6b7282';
+        ctx.font = '22px monospace';
+        ctx.fillText('Compare tes stats dans la Taverne · /wrapped', 84, 1272);
+
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      });
+    }
+
+    window.downloadWrappedImage = async function(ev) {
+      if (ev) ev.stopPropagation();
+      const blob = await generateShareBlob();
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zybot-wrapped-2026-${wrappedData.number || 'taverne'}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+
+    window.shareWrappedImage = async function(ev) {
+      if (ev) ev.stopPropagation();
+      const blob = await generateShareBlob();
+      if (!blob) return;
+      const file = new File([blob], `zybot-wrapped-2026.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Mon ZyBot Wrapped 2026',
+            text: "Mon bilan 2026 sur la Taverne d'Ionia !"
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await window.downloadWrappedImage(ev);
+    };
 
     function renderBars() {
       const bar = document.getElementById('progressBars');
@@ -115,6 +340,28 @@
       body.classList.add('slide-enter');
       const s = slides[current];
       body.innerHTML = s.html;
+      if (current === 1 && quizDone) {
+        const quizBox = document.getElementById('quizBox');
+        const revealBox = document.getElementById('msgRevealBox');
+        const numEl = document.getElementById('animCount');
+        const verdictEl = document.getElementById('quizVerdict');
+        const rankEl = document.getElementById('msgRankBadge');
+        if (quizBox) quizBox.classList.add('hidden');
+        if (revealBox) revealBox.classList.remove('hidden');
+        if (numEl) numEl.textContent = (wrappedData.totalMessages || 0).toLocaleString('fr-FR');
+        if (verdictEl) {
+          verdictEl.textContent = lastQuizGood
+            ? `Bonne réponse ! (${lastQuizChosen.toLocaleString('fr-FR')})`
+            : `Mauvaise réponse ! Tu avais dit ${lastQuizChosen.toLocaleString('fr-FR')}`;
+          verdictEl.className = `text-sm font-semibold mb-3 px-4 py-1.5 rounded-full border ${
+            lastQuizGood
+              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+              : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+          }`;
+          verdictEl.classList.remove('hidden');
+        }
+        if (rankEl) rankEl.classList.remove('hidden');
+      }
       if (s.countTarget !== undefined) {
         const delay = s.countDelay ?? 600;
         countTimeout = setTimeout(() => {
@@ -125,6 +372,7 @@
     }
 
     function nextSlide() {
+      if (current === 1 && !quizDone) return;
       if (current < slides.length - 1) { current++; renderSlide(); }
     }
     function prevSlide() {
@@ -150,6 +398,8 @@
       }
 
       const w = data.wrapped;
+      wrappedData = w;
+      quizOptions = buildQuizOptions(w.totalMessages);
       document.getElementById('memberBadge').textContent = w.name;
 
       slides = [
@@ -162,18 +412,28 @@
             <div class="mt-7 text-[11px] font-mono text-[#6b7282] reveal-item d3">Appuie à droite pour commencer →</div>
           `
         },
-        // 2. Volume de messages (montée progressive + ralentissement final)
+        // 2. Quiz interactif + Révélation 5 secondes du nombre de messages
         {
-          countTarget: w.totalMessages,
-          countDelay: 650,
-          countDuration: 3400,
-          suspense: true,
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Tu n'as pas chômé cette année</div>
-            <div class="text-sm text-[#6b7282] mb-5 reveal-item">Messages envoyés dans la Taverne</div>
-            <div id="animCount" class="text-6xl font-bold font-mono text-[#e87b35] mb-5 reveal-item d1">0</div>
-            <div class="text-sm text-[#eef0f5] px-4 py-2 rounded-full bg-white/5 border border-white/10 reveal-blur d6">
-              ${w.rank ? `Classé <span class="text-[#e87b35] font-bold">#${w.rank}</span> sur ${w.totalMembers} membres` : 'Membre de la Taverne'}
+            <div id="quizBox" class="w-full max-w-xs">
+              <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3 reveal-item">Petit test avant de voir</div>
+              <div class="text-lg font-bold text-[#eef0f5] mb-5 reveal-item d1">À ton avis, combien de messages as-tu envoyés en 2026 ?</div>
+              <div class="grid grid-cols-2 gap-3 reveal-item d2">
+                ${quizOptions.map((opt, idx) => `
+                  <button type="button" onclick="pickQuizOption(${idx}, event)" class="py-3.5 px-3 rounded-xl bg-white/5 hover:bg-[#e87b35]/20 border border-white/10 hover:border-[#e87b35]/60 font-mono text-base font-bold text-[#eef0f5] transition-colors cursor-pointer">
+                    ${opt.toLocaleString('fr-FR')}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div id="msgRevealBox" class="hidden flex flex-col items-center">
+              <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Roulement de tambour...</div>
+              <div class="text-sm text-[#6b7282] mb-4">Messages envoyés dans la Taverne</div>
+              <div id="animCount" class="text-6xl font-bold font-mono text-[#e87b35] mb-5">0</div>
+              <div id="quizVerdict" class="hidden"></div>
+              <div id="msgRankBadge" class="hidden text-sm text-[#eef0f5] px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                ${w.rank ? `Classé <span class="text-[#e87b35] font-bold">#${w.rank}</span> sur ${w.totalMembers} membres` : 'Membre de la Taverne'}
+              </div>
             </div>
           `
         },
@@ -209,12 +469,12 @@
             </div>
           `
         },
-        // 5. Plus gros pavé (caractères en entier)
+        // 5. Plus gros pavé
         {
           countTarget: w.maxMsgChars,
           countSuffix: pluralChar(w.maxMsgChars),
           countDelay: 600,
-          countDuration: 1700,
+          countDuration: 1800,
           suspense: true,
           html: `
             <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">L'écrivain de la Taverne</div>
@@ -261,7 +521,7 @@
             </div>
           `
         },
-        // 8. Duo préféré (Suspense dédié)
+        // 8. Duo préféré
         {
           html: `
             <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3 reveal-item">Complicité</div>
@@ -287,14 +547,22 @@
             </div>
           `
         },
-        // 10. Climax final : Archétype
+        // 10. Climax final + Partage image
         {
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-3 reveal-item">Ton verdict 2026</div>
-            <div class="text-sm text-[#6b7282] mb-4 reveal-item d1">Ton profil Taverne officiel est...</div>
-            <div class="text-3xl font-bold text-[#e87b35] mb-5 reveal-blur d3">${esc(w.archetype)}</div>
-            <div class="text-xs font-mono text-[#a0a7b8] bg-white/5 px-4 py-3 rounded-xl border border-white/10 reveal-item d5">
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2 reveal-item">Ton verdict 2026</div>
+            <div class="text-sm text-[#6b7282] mb-3 reveal-item d1">Ton profil Taverne officiel est...</div>
+            <div class="text-3xl font-bold text-[#e87b35] mb-4 reveal-blur d2">${esc(w.archetype)}</div>
+            <div class="text-xs font-mono text-[#a0a7b8] bg-white/5 px-4 py-3 rounded-xl border border-white/10 mb-6 reveal-item d3">
               ${w.totalMessages.toLocaleString('fr-FR')} msgs · ${w.rank ? '#' + w.rank : 'Taverne'} · ${w.streak}j streak · ${w.tacosCount} tacos
+            </div>
+            <div class="flex flex-col gap-2.5 w-full max-w-xs reveal-item d4">
+              <button type="button" onclick="shareWrappedImage(event)" class="w-full py-3 px-4 rounded-xl bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold text-sm transition-opacity cursor-pointer">
+                Partager mon bilan (WhatsApp)
+              </button>
+              <button type="button" onclick="downloadWrappedImage(event)" class="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[#eef0f5] text-xs font-mono cursor-pointer">
+                Télécharger l'image PNG
+              </button>
             </div>
           `
         }
