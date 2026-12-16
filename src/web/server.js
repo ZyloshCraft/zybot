@@ -535,13 +535,15 @@ function formatPhoneNumber(num) {
 
       // GET /wrapped et /wrapped/:num : Page Stories Wrapped 2026
       if ((pathname === '/wrapped' || pathname.startsWith('/wrapped/')) && method === 'GET') {
-        return serveHtml(res, 'wrapped.html');
+        const html = fs.readFileSync(path.join(PUBLIC_DIR, 'wrapped.html'), 'utf-8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(html);
       }
 
       // GET /api/public/wrapped/:num : Données personnelles Wrapped
       if (pathname.startsWith('/api/public/wrapped/') && method === 'GET') {
         const target = decodeURIComponent(pathname.slice('/api/public/wrapped/'.length));
-        const preview = urlObj.searchParams.get('preview') === '1';
+        const preview = parsedUrl.searchParams.get('preview') === '1';
         if (!isWrappedUnlocked() && !preview) {
           return sendJson(res, 403, { success: false, error: 'Le Wrapped 2026 sera débloqué le 1er janvier 2027.' });
         }

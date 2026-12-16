@@ -1896,6 +1896,22 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
     isAdmin: true
   });
   assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('https://zylosh.playit.plus/bot/wrapped/33688776655?preview=1'));
+
+  startWebServer(3068);
+  await new Promise(r => setTimeout(r, 80));
+  try {
+    const htmlRes = await fetch('http://127.0.0.1:3068/wrapped/33688776655?preview=1');
+    assert.strictEqual(htmlRes.status, 200);
+    const htmlText = await htmlRes.text();
+    assert.ok(htmlText.includes('ZyBot Wrapped 2026'));
+
+    const apiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/33688776655?preview=1');
+    assert.strictEqual(apiRes.status, 200);
+    const apiJson = await apiRes.json();
+    assert.ok(apiJson.success && apiJson.wrapped.number === '33688776655');
+  } finally {
+    stopWebServer();
+  }
 }
 console.log('✅ Test 55 réussi : Collecteur Wrapped 2026 et /wrapped @membre validés.');
 
