@@ -84,9 +84,8 @@ export default {
     const previewQuery = !unlocked ? '?preview=1' : '';
     const storyUrl = `${baseUrl}/wrapped/${w.number}${previewQuery}`;
 
-    const text = formatShort(`Wrapped 2026 · ${w.name}`, `${w.archetype} (${w.totalMessages} msgs)`, [
-      `Streak : ${w.streak}j · Vocaux : ${w.vocalMinutes} min · Tacos : ${w.tacosCount}`,
-      `Stories animées : ${storyUrl}`
+    const text = formatShort(`Wrapped 2026 · ${w.name}`, 'Ton récapitulatif de l\'année est prêt', [
+      `Découvre tes stats et ton profil : ${storyUrl}`
     ]);
 
     await replyOrEdit(sock, jid, msg, text);

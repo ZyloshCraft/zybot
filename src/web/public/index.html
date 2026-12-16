@@ -1621,16 +1621,16 @@
       const topList = data.top || [];
       const peak = data.peakInfo || { peakHour: null, peakCount: 0, formatted: 'Calme' };
 
-      // KPIs
-      document.getElementById('kpiTotalMessages').textContent = totalMsgs.toLocaleString('fr-FR');
+      // KPIs (compteurs exacts masqués jusqu'au Wrapped 2026)
+      document.getElementById('kpiTotalMessages').textContent = '🔒 Wrapped';
       document.getElementById('kpiTotalUsers').textContent = userCount.toLocaleString('fr-FR');
       document.getElementById('kpiPodiumShare').textContent = data.top3Share || '0%';
 
-      if (peak.peakHour== null && peak.peakCount > 0) {
+      if (peak.peakHour != null && peak.peakCount > 0) {
         const nextHour = (peak.peakHour + 1) % 24;
         const pad = (n) => String(n).padStart(2, '0');
-        document.getElementById('kpiPeakHour').textContent = `${pad(peak.peakHour)}h - ${pad(nextHour)}h (${peak.peakCount.toLocaleString('fr-FR')} msgs)`;
-        document.getElementById('publicTopPeakBadge').textContent = `Pic : ${pad(peak.peakHour)}h00 - ${pad(nextHour)}h00 (${peak.peakCount.toLocaleString('fr-FR')} msgs)`;
+        document.getElementById('kpiPeakHour').textContent = `${pad(peak.peakHour)}h - ${pad(nextHour)}h`;
+        document.getElementById('publicTopPeakBadge').textContent = `Pic : ${pad(peak.peakHour)}h00 - ${pad(nextHour)}h00`;
       } else {
         document.getElementById('kpiPeakHour').textContent = 'Calme';
         document.getElementById('publicTopPeakBadge').textContent = 'Pic : Calme';
@@ -1755,7 +1755,7 @@
             const padHour = String(pt.hour).padStart(2, '0');
             const nextHour = String((pt.hour + 1) % 24).padStart(2, '0');
             const share = totalMessages > 0 ? ((pt.count / totalMessages) * 100).toFixed(1) : '0';
-            tooltip.textContent = `${padHour}h - ${nextHour}h : ${pt.count.toLocaleString('fr-FR')} msgs (${share}%)`;
+            tooltip.textContent = `${padHour}h - ${nextHour}h : ${share}% de l'activité`;
             tooltip.style.left = `${Math.max(10, Math.min(rect.width - 170, pxX - 60))}px`;
             tooltip.style.top = `${Math.max(5, pxY - 32)}px`;
             tooltip.style.opacity = '1';
@@ -1816,8 +1816,8 @@
                 ${escapeHtml(displayNum)}
               </div>
             </td>
-            <td class="py-2.5 px-4 font-mono tabular-nums font-semibold text-right text-[#eef0f5] whitespace-nowrap">
-              ${u.count.toLocaleString('fr-FR')}
+            <td class="py-2.5 px-4 font-mono tabular-nums font-semibold text-right text-[#6b7282] whitespace-nowrap">
+              🔒
             </td>
             <td class="py-2.5 px-4 text-right">
               <div class="flex items-center justify-end gap-2.5">
@@ -1843,7 +1843,7 @@
       document.getElementById('ptmName').textContent = user.name || 'Membre';
       document.getElementById('ptmNumber').textContent = user.formattedNumber || user.number || '';
       document.getElementById('ptmRank').textContent = `#${user.rank} sur ${publicTopData.userCount || 50}`;
-      document.getElementById('ptmCount').textContent = `${user.count.toLocaleString('fr-FR')} msgs`;
+      document.getElementById('ptmCount').textContent = '🔒 Wrapped 2026';
       document.getElementById('ptmShare').textContent = `${user.percentage} de la Taverne`;
 
       let badgeLabel = 'Membre Actif';
@@ -2291,7 +2291,7 @@
       document.getElementById('memberSheetName').textContent = m.name || `+${m.number}`;
       document.getElementById('memberSheetNumber').textContent = `+${m.number}`;
 
-      const rankStr = m.activity ? `#${m.activity.rank} (${m.activity.count || 0} msgs)` : 'Non classé';
+      const rankStr = m.activity ? `#${m.activity.rank}` : 'Non classé';
       const mutesHtml = (m.mutes || []).length
         ? m.mutes.map(mu => `
             <div class="flex items-center justify-between gap-2 px-3 py-2 bg-[#0c0d10] border border-white/[0.08]">
@@ -2576,7 +2576,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="px-2.5 py-1 rounded bg-[#e87b35]/10 border border-[#e87b35]/30 text-[#e87b35] font-medium text-xs font-mono tabular-nums">
-                  ${msgCount} msgs </span>
+                  🔒 Wrapped </span>
                 <span class="w-6 h-6 rounded flex items-center justify-center bg-[#0c0d10] border border-white/[0.08] text-[#a0a7b8] group-hover:text-[#eef0f5] group-hover:border-[#e87b35]/50 text-xs transition-colors">
                   ↗ </span>
               </div>
@@ -2595,7 +2595,7 @@
                     <span class="text-slate-200 font-medium truncate">
                       <span class="font-mono tabular-nums text-[#e87b35] mr-1.5">#${idx + 1}</span>
                       ${escapeHtml(s.name || 'Membre')} </span>
-                    <span class="font-mono tabular-nums text-[#a0a7b8] font-semibold shrink-0 ml-2">${s.count} msgs</span>
+                    <span class="font-mono tabular-nums text-[#a0a7b8] font-semibold shrink-0 ml-2">🔒</span>
                   </div>
                 `).join('') : '<div class="text-[#a0a7b8] text-xs p-2 rounded bg-[#0c0d10] border border-white/[0.08]">Aucun message comptabilisé.</div>'}
               </div>
@@ -2636,11 +2636,11 @@
       const speakers = group.topSpeakers || group.topUsers || [];
 
       document.getElementById('gtModalGroupName').textContent = groupName;
-      document.getElementById('gtModalBadge').textContent = `${totalMsgs} msgs`;
+      document.getElementById('gtModalBadge').textContent = '🔒 Wrapped';
       document.getElementById('gtModalJid').textContent = groupJid;
       document.getElementById('gtModalMembers').textContent = `${partCount} membre${partCount > 1 ? 's' : ''}`;
       
-      document.getElementById('gtMetricMessages').textContent = totalMsgs.toLocaleString('fr-FR');
+      document.getElementById('gtMetricMessages').textContent = '🔒';
       document.getElementById('gtMetricMembers').textContent = partCount.toLocaleString('fr-FR');
 
       // Dernière activité
@@ -2724,7 +2724,7 @@
               <div class="flex items-center gap-2.5 shrink-0">
                 <span class="text-[11px] font-mono tabular-nums text-[#a0a7b8]">${groupSharePct}% du total</span>
                 <span class="px-2.5 py-0.5 rounded bg-[#13151a] border border-white/[0.08] font-mono tabular-nums font-medium text-xs text-[#e87b35]">
-                  ${sCount} msgs </span>
+                  🔒 </span>
               </div>
             </div>
 

@@ -112,7 +112,7 @@ export default {
     const items = leaderboard.map((user, index) => {
       const percent = totalMessages > 0 ? ((user.count / totalMessages) * 100).toFixed(1) : 0;
       const cleanName = user.name || `+${(user.id || '').split('@')[0]}`;
-      return `${index + 1}. *${cleanName}* — ${user.count} msg (${percent}%)`;
+      return `${index + 1}. *${cleanName}* — ${percent}%`;
     });
 
     await replyOrEdit(
@@ -121,7 +121,7 @@ export default {
       msg,
       formatLong({
         title: `Classement · ${groupName}`,
-        subtitle: `${periodLabel} · ${totalMessages.toLocaleString('fr-FR')} messages${deltaPart}`,
+        subtitle: `${periodLabel}${deltaPart} · Compteurs masqués (Wrapped 2026)`,
         sections: [{ items }]
       })
     );
