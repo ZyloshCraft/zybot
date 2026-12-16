@@ -43,6 +43,7 @@ import unbanCmd from './unban.js';
 import muteCmd from './mute.js';
 import dossierCmd from './dossier.js';
 import piCmd from './pi.js';
+import tacosCmd from './tacos.js';
 
 const commands = new Map();
 
@@ -100,6 +101,7 @@ registerCommand(unbanCmd);
 registerCommand(muteCmd);
 registerCommand(dossierCmd);
 registerCommand(piCmd);
+registerCommand(tacosCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;

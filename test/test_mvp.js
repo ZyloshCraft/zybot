@@ -1811,4 +1811,29 @@ console.log('✅ Test 52 réussi : Commande /pi et comparatif hebdo /top validé
 }
 console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.');
 
+// Test 54 : Commande /tacos (publique + cooldown 1h)
+{
+  const tacosMod = await import('../src/commands/tacos.js');
+  const tacosCmd = tacosMod.default;
+  tacosMod.clearTacosCooldowns();
+  assert.ok(getCommand('tacos') && getCommand('taco'), '/tacos et /taco doivent être enregistrés');
+
+  const events54 = [];
+  const mockSock54 = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_jid, content) => {
+      events54.push(content);
+      return { key: { id: 't54' } };
+    }
+  };
+  const msg54 = { key: { remoteJid: '120363421814868699@g.us', participant: '33655443322@s.whatsapp.net', fromMe: false, id: 'm54' } };
+  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
+  assert.ok(events54[0]?.text?.includes('*Serveur*') && events54[0]?.text?.includes('tacos'));
+
+  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
+  assert.deepStrictEqual(events54[1]?.react, { text: '⏳', key: msg54.key });
+  tacosMod.clearTacosCooldowns();
+}
+console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) validée.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
