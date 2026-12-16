@@ -59,6 +59,7 @@ import {
 } from '../services/statusStore.js';
 import { getAllBans, deleteBanRecord, removeBanByNumber } from '../services/banStore.js';
 import { getApiUsageStats, resetApiUsageStats } from '../services/apiUsageStore.js';
+import { getUserWrapped, isWrappedUnlocked } from '../services/wrappedStore.js';
 
 // Cache des groupes WhatsApp pour éviter le spam de requêtes Baileys
 let groupsParticipatingCache = { data: null, timestamp: 0 };
@@ -530,6 +531,25 @@ function formatPhoneNumber(num) {
           peakInfo: dynamicPeak,
           top: top50
         });
+      }
+
+      // GET /wrapped et /wrapped/:num : Page Stories Wrapped 2026
+      if ((pathname === '/wrapped' || pathname.startsWith('/wrapped/')) && method === 'GET') {
+        return serveHtml(res, 'wrapped.html');
+      }
+
+      // GET /api/public/wrapped/:num : Données personnelles Wrapped
+      if (pathname.startsWith('/api/public/wrapped/') && method === 'GET') {
+        const target = decodeURIComponent(pathname.slice('/api/public/wrapped/'.length));
+        const preview = urlObj.searchParams.get('preview') === '1';
+        if (!isWrappedUnlocked() && !preview) {
+          return sendJson(res, 403, { success: false, error: 'Le Wrapped 2026 sera débloqué le 1er janvier 2027.' });
+        }
+        const wrapped = getUserWrapped(target);
+        if (!wrapped) {
+          return sendJson(res, 404, { success: false, error: 'Membre introuvable.' });
+        }
+        return sendJson(res, 200, { success: true, wrapped });
       }
 
       // 3.5 GET /api/public/bans : Liste publique des membres bannis avec raison & auteur

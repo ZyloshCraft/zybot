@@ -20,6 +20,7 @@ import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector
 import { recordMuteMessage, removeMute, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
 import { addBanRecord } from '../services/banStore.js';
 import { formatShort } from '../utils/ui.js';
+import { recordWrappedMessage, recordWrappedReaction } from '../services/wrappedStore.js';
 
 export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = '' }) {
   if (!jid || !jid.endsWith('@g.us') || !senderJid) return false;
@@ -180,6 +181,9 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
             emoji,
             pushName: msg.pushName
           });
+          if (jid && jid.endsWith('@g.us')) {
+            recordWrappedReaction({ groupJid: jid, senderJid: reactorJid, pushName: msg.pushName, emoji });
+          }
         }
         continue;
       }
@@ -259,6 +263,29 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
             groupName: groupSubject,
             senderJid,
             pushName: msg.pushName,
+            timestamp: msgTimestamp
+          });
+          const wCtx =
+            normalizedContent?.extendedTextMessage?.contextInfo ||
+            normalizedContent?.[Object.keys(normalizedContent || {})[0]]?.contextInfo;
+          const wMediaType = normalizedContent?.audioMessage
+            ? 'audio'
+            : normalizedContent?.stickerMessage
+            ? 'sticker'
+            : normalizedContent?.imageMessage
+            ? 'image'
+            : normalizedContent?.videoMessage
+            ? 'video'
+            : 'text';
+          recordWrappedMessage({
+            groupJid: jid,
+            senderJid,
+            pushName: msg.pushName,
+            text,
+            mediaType: wMediaType,
+            audioSeconds: normalizedContent?.audioMessage?.seconds || 0,
+            quotedSenderJid: wCtx?.participant || null,
+            mentionedJids: wCtx?.mentionedJid || [],
             timestamp: msgTimestamp
           });
         }
@@ -346,7 +373,8 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
 
           if (isPermitted) {
             const trustLevel = await getUserTrustLevel({ sock, senderJid, groupJid: jid, isOwner: false });
-            console.log(`[Commande] Exécution de ${prefix}${commandName} par un membre autorisé (${trustLevel || 'modo'}, +${senderJid.split('@')[0]})`);
+            const hasStaffRole = trustLevel === 'modo' || trustLevel === 'admin' || trustLevel === 'owner';
+            console.log(`[Commande] Exécution de ${prefix}${commandName} par un membre autorisé (${trustLevel || 'default'}, +${senderJid.split('@')[0]})`);
             recordAuditLog({
               type: 'command',
               action: `/${commandName.toLowerCase()}`,
@@ -356,7 +384,7 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
               details: args.length ? `${prefix}${commandName} ${args.join(' ')}` : `${prefix}${commandName}`,
               status: 'success'
             });
-            await command.execute({ sock, msg, jid, args, restartClient, isOwner: false, isAdmin: true, trustLevel: trustLevel || 'modo' });
+            await command.execute({ sock, msg, jid, args, restartClient, isOwner: false, isAdmin: hasStaffRole, trustLevel: trustLevel || 'default' });
             continue;
           }
         }

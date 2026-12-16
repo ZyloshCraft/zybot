@@ -4,6 +4,7 @@ import { findMessageById } from './messageStore.js';
 import { recordDeletedIntercepted, recordEditedIntercepted } from './statsTracker.js';
 import { markChatUnread } from '../utils/stealth.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
+import { recordWrappedDelete, recordWrappedEdit } from './wrappedStore.js';
 import { recordInterceptedMessage } from './antiDeleteStore.js';
 import { recordAuditLog } from './auditLogStore.js';
 
@@ -37,6 +38,10 @@ export async function handleRevokedMessage({ sock, revokedKey, revokerKey, times
 
   // Ne pas capturer si le message supprimé a été envoyé par nous-même (ex: /clear ou auto-delete furtif)
   if (revokedKey.fromMe) return;
+
+  if (revokedKey.remoteJid?.endsWith('@g.us')) {
+    recordWrappedDelete(revokedKey.participant || revokerKey?.participant);
+  }
 
   const config = getConfig();
   if (config.notifications?.antiDelete === false) return;
@@ -240,6 +245,10 @@ export async function handleEditedMessage({ sock, targetKey, newText, newRawMess
 
   // Ignorer nos propres modifications (ex: /edit personnel ou bot replyOrEdit)
   if (targetKey.fromMe) return;
+
+  if (targetKey.remoteJid?.endsWith('@g.us')) {
+    recordWrappedEdit(targetKey.participant);
+  }
 
   const messageId = targetKey.id;
   const dedupKey = `${messageId}_${newText.trim()}`;

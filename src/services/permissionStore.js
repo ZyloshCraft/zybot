@@ -56,7 +56,8 @@ export function normalizeRole(role) {
 export const PUBLIC_COMMANDS = [
   'report', 'signaler', 'signalement',
   'profil', 'profile', 'stats',
-  'tacos', 'taco'
+  'tacos', 'taco',
+  'wrapped', 'wrap'
 ];
 
 export const MODO_COMMANDS = [
@@ -109,7 +110,7 @@ export function canonicalizeCommand(name) {
 }
 
 export const DEFAULT_ROLE_COMMANDS = {
-  default: ['report', 'profil', 'tacos'],
+  default: ['report', 'profil', 'tacos', 'wrapped'],
   modo: ['warn', 'ban', 'unban', 'mute', 'texte', 'id', 'r', 'help']
 };
 

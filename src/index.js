@@ -6,6 +6,8 @@ import { createWhatsAppClient, getActiveSocket } from './client.js';
 import { startScheduler } from './services/scheduler.js';
 import { startAutoUpdater } from './services/autoUpdater.js';
 import { startWeeklyBackup } from './services/backupService.js';
+import { isWrappedPublished, markWrappedPublished } from './services/wrappedStore.js';
+import { generateGlobalWrappedVideo } from './services/wrappedVideo.js';
 import { startWebServer, stopWebServer } from './web/server.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -61,6 +63,27 @@ loadConfig();
 startScheduler(getActiveSocket);
 startAutoUpdater(getActiveSocket);
 startWeeklyBackup(getActiveSocket);
+
+// Publication automatique du Wrapped 2026 le 1er janvier 2027 à 12h00
+const WRAPPED_PUBLISH_TS = new Date('2027-01-01T12:00:00+01:00').getTime();
+const wrappedTimer = setInterval(async () => {
+  if (Date.now() < WRAPPED_PUBLISH_TS || isWrappedPublished()) return;
+  const sock = getActiveSocket();
+  if (!sock?.user?.id) return;
+  try {
+    const cfg = getConfig();
+    const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
+    const videoBuf = await generateGlobalWrappedVideo();
+    await sock.sendMessage(taverneJid, {
+      video: videoBuf,
+      caption: '*Wrapped 2026 · Taverne d\'Ionia* — Bilan de l\'année\nTape `/wrapped` pour découvrir ta fiche perso !'
+    });
+    markWrappedPublished();
+  } catch (err) {
+    console.warn('[Wrapped2027] Échec publication auto:', err.message);
+  }
+}, 5 * 60 * 1000);
+if (typeof wrappedTimer.unref === 'function') wrappedTimer.unref();
 startWebServer();
 
 // 3. Lancer le client WhatsApp

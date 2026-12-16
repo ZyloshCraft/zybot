@@ -1846,4 +1846,57 @@ console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.
 }
 console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) validée.');
 
+// Test 55 : Collecteur Wrapped 2026, /wrapped @membre et API Stories
+{
+  const { recordWrappedMessage, recordWrappedDelete, recordWrappedEdit, getUserWrapped, getGlobalWrapped } = await import('../src/services/wrappedStore.js');
+  const wrappedCmd = (await import('../src/commands/wrapped.js')).default;
+  assert.ok(getCommand('wrapped') && getCommand('wrap'), '/wrapped et /wrap doivent être enregistrés');
+
+  const taverne = getConfig().hub?.taverne || '120363421814868699@g.us';
+  const now55 = Date.now();
+  recordWrappedMessage({
+    groupJid: taverne,
+    senderJid: '33688776655@s.whatsapp.net',
+    pushName: 'WrappedTest',
+    text: 'SALUT LES GARS',
+    mediaType: 'text',
+    quotedSenderJid: '33611112222@s.whatsapp.net',
+    timestamp: now55
+  });
+  recordWrappedMessage({
+    groupJid: taverne,
+    senderJid: '33688776655@s.whatsapp.net',
+    pushName: 'WrappedTest',
+    mediaType: 'audio',
+    audioSeconds: 120,
+    timestamp: now55 + 1000
+  });
+  recordWrappedDelete('33688776655@s.whatsapp.net');
+  recordWrappedEdit('33688776655@s.whatsapp.net');
+
+  const uw = getUserWrapped('33688776655');
+  assert.ok(uw.totalMessages >= 2 && uw.vocals >= 1 && uw.vocalMinutes >= 2 && uw.deleted >= 1 && uw.edited >= 1 && uw.streak >= 1);
+  const gw = getGlobalWrapped();
+  assert.ok(gw.totalMessages >= 2);
+
+  let wReply = '';
+  const mockSock55 = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_j, c) => { wReply = c.text; return { key: { id: 'w55' } }; }
+  };
+  await wrappedCmd.execute({
+    sock: mockSock55,
+    msg: {
+      key: { remoteJid: taverne, participant: '33600000001@s.whatsapp.net', fromMe: false, id: 'mw55' },
+      message: { extendedTextMessage: { text: '/wrapped @33688776655', contextInfo: { mentionedJid: ['33688776655@s.whatsapp.net'] } } }
+    },
+    jid: taverne,
+    args: ['@33688776655'],
+    isOwner: false,
+    isAdmin: true
+  });
+  assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('/wrapped/33688776655?preview=1'));
+}
+console.log('✅ Test 55 réussi : Collecteur Wrapped 2026 et /wrapped @membre validés.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

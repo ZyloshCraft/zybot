@@ -44,6 +44,7 @@ import muteCmd from './mute.js';
 import dossierCmd from './dossier.js';
 import piCmd from './pi.js';
 import tacosCmd from './tacos.js';
+import wrappedCmd from './wrapped.js';
 
 const commands = new Map();
 
@@ -102,6 +103,7 @@ registerCommand(muteCmd);
 registerCommand(dossierCmd);
 registerCommand(piCmd);
 registerCommand(tacosCmd);
+registerCommand(wrappedCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;
