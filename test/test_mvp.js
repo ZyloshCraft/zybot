@@ -1841,7 +1841,11 @@ console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.
 
   const { canUserExecuteCommand: canExecTacos } = await import('../src/services/permissionStore.js');
   const canMemberTacos = await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '120363421814868699@g.us', isOwner: false });
-  assert.strictEqual(canMemberTacos, true, 'Les membres doivent avoir la permission pour /tacos');
+  assert.strictEqual(canMemberTacos, true, 'Les membres doivent avoir la permission pour /tacos dans la Taverne');
+  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '33655443322@s.whatsapp.net', isOwner: false }), false, '/tacos doit être bloqué en DM');
+  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '99999999999@g.us', isOwner: false }), false, '/tacos doit être bloqué dans les autres groupes');
+  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'profil', groupJid: '99999999999@g.us', isOwner: false }), false, '/profil doit être bloqué dans les autres groupes');
+  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'wrapped', groupJid: '33655443322@s.whatsapp.net', isOwner: false }), false, '/wrapped doit être bloqué en DM');
   tacosMod.clearTacosCooldowns();
 }
 console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) validée.');

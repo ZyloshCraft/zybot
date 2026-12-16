@@ -7,10 +7,23 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background: #0c0d10; color: #eef0f5; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
-    .slide-enter { animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .slide-enter { animation: slideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes slideIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .reveal-item { opacity: 0; transform: translateY(10px); animation: revealUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .reveal-blur { opacity: 0; filter: blur(14px); transform: scale(0.94); animation: revealBlur 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .d1 { animation-delay: 0.45s; }
+    .d2 { animation-delay: 0.9s; }
+    .d3 { animation-delay: 1.25s; }
+    .d4 { animation-delay: 1.6s; }
+    .d5 { animation-delay: 1.95s; }
+    @keyframes revealUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes revealBlur {
+      to { opacity: 1; filter: blur(0); transform: scale(1); }
     }
   </style>
 </head>
@@ -31,7 +44,7 @@
     <!-- Navigation Hints -->
     <div class="flex items-center justify-between text-[11px] text-[#6b7282] z-20">
       <button type="button" onclick="prevSlide()" class="px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded text-[#a0a7b8]">← Précédent</button>
-      <span id="slideCounter" class="font-mono">1 / 6</span>
+      <span id="slideCounter" class="font-mono">1 / 8</span>
       <button type="button" onclick="nextSlide()" class="px-3 py-1.5 bg-[#e87b35] text-[#0c0d10] font-semibold rounded">Suivant →</button>
     </div>
 
@@ -43,15 +56,23 @@
   <script>
     let slides = [];
     let current = 0;
+    let countTimeout = null;
 
-    function animateNum(el, target, suffix = '') {
-      const duration = 700;
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function animateNum(el, target, suffix = '', duration = 1500) {
       const start = performance.now();
       const from = 0;
       const to = Number(target) || 0;
       function step(now) {
         const p = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - p, 3);
+        const eased = 1 - Math.pow(1 - p, 4);
         const val = Math.round(from + (to - from) * eased);
         el.textContent = val.toLocaleString('fr-FR') + suffix;
         if (p < 1) requestAnimationFrame(step);
@@ -70,6 +91,7 @@
 
     function renderSlide() {
       if (!slides.length) return;
+      if (countTimeout) { clearTimeout(countTimeout); countTimeout = null; }
       renderBars();
       document.getElementById('slideCounter').textContent = `${current + 1} / ${slides.length}`;
       const body = document.getElementById('slideBody');
@@ -79,8 +101,11 @@
       const s = slides[current];
       body.innerHTML = s.html;
       if (s.countTarget !== undefined) {
-        const numEl = document.getElementById('animCount');
-        if (numEl) animateNum(numEl, s.countTarget, s.countSuffix || '');
+        const delay = s.countDelay ?? 600;
+        countTimeout = setTimeout(() => {
+          const numEl = document.getElementById('animCount');
+          if (numEl) animateNum(numEl, s.countTarget, s.countSuffix || '', s.countDuration || 1500);
+        }, delay);
       }
     }
 
@@ -91,6 +116,11 @@
       if (current > 0) { current--; renderSlide(); }
     }
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    });
+
     async function init() {
       const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
       const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
@@ -100,7 +130,7 @@
       const data = await res.json();
 
       if (!data.success) {
-        document.getElementById('slideBody').innerHTML = `<div class="text-sm text-[#a0a7b8]">${data.error || 'Wrapped indisponible.'}</div>`;
+        document.getElementById('slideBody').innerHTML = `<div class="text-sm text-[#a0a7b8]">${esc(data.error || 'Wrapped indisponible.')}</div>`;
         return;
       }
 
@@ -110,71 +140,111 @@
       slides = [
         {
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3">Ton Profil Taverne</div>
-            <div class="text-3xl font-bold text-[#eef0f5] mb-3">${w.archetype}</div>
-            <p class="text-sm text-[#a0a7b8] max-w-xs">Voici le récapitulatif complet de ton année sur la Taverne d'Ionia.</p>
+            <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-4 reveal-item">Taverne d'Ionia · 2026</div>
+            <div class="text-2xl font-bold text-[#eef0f5] mb-3 reveal-item d1">On a tout gardé en mémoire.</div>
+            <p class="text-sm text-[#a0a7b8] max-w-xs reveal-item d2">Tes messages, tes nuits blanches, tes vocaux et tes dossiers… Prêt(e) à découvrir ton bilan ?</p>
+            <div class="mt-6 text-[11px] font-mono text-[#6b7282] reveal-item d3">Appuie à droite pour commencer →</div>
           `
         },
         {
           countTarget: w.totalMessages,
+          countDelay: 650,
+          countDuration: 1600,
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Messages envoyés</div>
-            <div id="animCount" class="text-6xl font-bold font-mono text-[#e87b35] mb-3">0</div>
-            <div class="text-sm text-[#eef0f5]">${w.rank ? `Classé #${w.rank} sur ${w.totalMembers} membres` : 'Membre de la Taverne'}</div>
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Tu n'as pas chômé cette année</div>
+            <div class="text-sm text-[#6b7282] mb-5 reveal-item">Total envoyé dans la Taverne</div>
+            <div id="animCount" class="text-6xl font-bold font-mono text-[#e87b35] mb-4 reveal-item d1">0</div>
+            <div class="text-sm text-[#eef0f5] px-4 py-2 rounded-full bg-white/5 border border-white/10 reveal-blur d4">
+              ${w.rank ? `Classé <span class="text-[#e87b35] font-bold">#${w.rank}</span> sur ${w.totalMembers} membres` : 'Membre de la Taverne'}
+            </div>
           `
         },
         {
           countTarget: w.streak,
           countSuffix: ' j',
+          countDelay: 600,
+          countDuration: 1300,
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Plus long streak</div>
-            <div id="animCount" class="text-6xl font-bold font-mono text-emerald-400 mb-4">0 j</div>
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Ton rythme de présence</div>
+            <div class="text-sm text-[#6b7282] mb-3 reveal-item">Plus long streak sans rater un jour</div>
+            <div id="animCount" class="text-6xl font-bold font-mono text-emerald-400 mb-5 reveal-item d1">0 j</div>
             <div class="grid grid-cols-2 gap-3 w-full max-w-xs text-left text-xs bg-white/5 p-4 rounded-xl border border-white/10">
-              <div><span class="text-[#6b7282]">Heure de pic</span><div class="font-mono text-sm text-[#eef0f5]">${w.peakHour}h</div></div>
-              <div><span class="text-[#6b7282]">Nuit (00h-06h)</span><div class="font-mono text-sm text-[#eef0f5]">${w.nightPercent}%</div></div>
-              <div><span class="text-[#6b7282]">Matin (06h-10h)</span><div class="font-mono text-sm text-[#eef0f5]">${w.morningPercent}%</div></div>
-              <div><span class="text-[#6b7282]">Week-end</span><div class="font-mono text-sm text-[#eef0f5]">${w.weekendPercent}%</div></div>
+              <div class="reveal-item d2"><span class="text-[#6b7282]">Heure de pic</span><div class="font-mono text-sm text-[#eef0f5]">${w.peakHour}h</div></div>
+              <div class="reveal-item d3"><span class="text-[#6b7282]">Nuit (00h-06h)</span><div class="font-mono text-sm text-[#eef0f5]">${w.nightPercent}%</div></div>
+              <div class="reveal-item d4"><span class="text-[#6b7282]">Matin (06h-10h)</span><div class="font-mono text-sm text-[#eef0f5]">${w.morningPercent}%</div></div>
+              <div class="reveal-item d5"><span class="text-[#6b7282]">Week-end</span><div class="font-mono text-sm text-[#eef0f5]">${w.weekendPercent}%</div></div>
             </div>
           `
         },
         {
           countTarget: w.maxMsgChars,
           countSuffix: ' car.',
+          countDelay: 600,
+          countDuration: 1400,
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Plus gros pavé</div>
-            <div id="animCount" class="text-5xl font-bold font-mono text-[#eef0f5] mb-4">0 car.</div>
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Plutôt roman ou réponse éclair ?</div>
+            <div class="text-sm text-[#6b7282] mb-3 reveal-item">Ton plus gros pavé</div>
+            <div id="animCount" class="text-5xl font-bold font-mono text-[#eef0f5] mb-5 reveal-item d1">0 car.</div>
             <div class="grid grid-cols-2 gap-3 w-full max-w-xs text-left text-xs bg-white/5 p-4 rounded-xl border border-white/10">
-              <div><span class="text-[#6b7282]">Moyenne / msg</span><div class="font-mono text-sm text-[#eef0f5]">${w.avgChars} car.</div></div>
-              <div><span class="text-[#6b7282]">Messages en CAPS</span><div class="font-mono text-sm text-[#eef0f5]">${w.capsPercent}%</div></div>
-              <div><span class="text-[#6b7282]">Réponse moy.</span><div class="font-mono text-sm text-[#eef0f5]">${w.avgReplySec !== null ? w.avgReplySec + 's' : '--'}</div></div>
-              <div><span class="text-[#6b7282]">Record éclair</span><div class="font-mono text-sm text-[#e87b35]">${w.fastestReplySec !== null ? w.fastestReplySec + 's' : '--'}</div></div>
+              <div class="reveal-item d2"><span class="text-[#6b7282]">Moyenne / msg</span><div class="font-mono text-sm text-[#eef0f5]">${w.avgChars} car.</div></div>
+              <div class="reveal-item d3"><span class="text-[#6b7282]">Messages en CAPS</span><div class="font-mono text-sm text-[#eef0f5]">${w.capsPercent}%</div></div>
+              <div class="reveal-item d4"><span class="text-[#6b7282]">Réponse moy.</span><div class="font-mono text-sm text-[#eef0f5]">${w.avgReplySec !== null ? w.avgReplySec + 's' : '--'}</div></div>
+              <div class="reveal-item d5"><span class="text-[#6b7282]">Record éclair</span><div class="font-mono text-sm text-[#e87b35]">${w.fastestReplySec !== null ? w.fastestReplySec + 's' : '--'}</div></div>
             </div>
           `
         },
         {
           countTarget: Math.round(w.vocalMinutes),
           countSuffix: ' min',
+          countDelay: 600,
+          countDuration: 1300,
           html: `
-            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Temps de vocaux</div>
-            <div id="animCount" class="text-5xl font-bold font-mono text-[#e87b35] mb-4">0 min</div>
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-2">Au micro &amp; en médias</div>
+            <div class="text-sm text-[#6b7282] mb-3 reveal-item">Temps cumulé en vocaux</div>
+            <div id="animCount" class="text-5xl font-bold font-mono text-[#e87b35] mb-5 reveal-item d1">0 min</div>
             <div class="grid grid-cols-2 gap-3 w-full max-w-xs text-left text-xs bg-white/5 p-4 rounded-xl border border-white/10">
-              <div><span class="text-[#6b7282]">Notes vocales</span><div class="font-mono text-sm text-[#eef0f5]">${w.vocals}</div></div>
-              <div><span class="text-[#6b7282]">Stickers</span><div class="font-mono text-sm text-[#eef0f5]">${w.stickers}</div></div>
-              <div><span class="text-[#6b7282]">Photos/Vidéos</span><div class="font-mono text-sm text-[#eef0f5]">${w.media}</div></div>
-              <div><span class="text-[#6b7282]">Réactions</span><div class="font-mono text-sm text-[#eef0f5]">${w.reactions}</div></div>
+              <div class="reveal-item d2"><span class="text-[#6b7282]">Notes vocales</span><div class="font-mono text-sm text-[#eef0f5]">${w.vocals}</div></div>
+              <div class="reveal-item d3"><span class="text-[#6b7282]">Stickers</span><div class="font-mono text-sm text-[#eef0f5]">${w.stickers}</div></div>
+              <div class="reveal-item d4"><span class="text-[#6b7282]">Photos/Vidéos</span><div class="font-mono text-sm text-[#eef0f5]">${w.media}</div></div>
+              <div class="reveal-item d5"><span class="text-[#6b7282]">Réactions</span><div class="font-mono text-sm text-[#eef0f5]">${w.reactions}</div></div>
+            </div>
+          `
+        },
+        {
+          html: `
+            <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3">Complicité &amp; Tic de langage</div>
+            <p class="text-sm text-[#a0a7b8] max-w-xs mb-6 reveal-item">Une personne a marqué ton année, et un mot est revenu en boucle...</p>
+            <div class="w-full max-w-xs space-y-3 text-left">
+              <div class="bg-white/5 p-4 rounded-xl border border-white/10 reveal-blur d2">
+                <div class="text-[11px] text-[#6b7282] uppercase font-mono mb-1">Duo préféré</div>
+                <div class="text-lg font-bold text-[#eef0f5]">${w.topDuo ? esc(w.topDuo.name) + ' <span class="text-xs font-mono text-[#e87b35]">(' + w.topDuo.count + ' éch.)</span>' : 'Personne encore'}</div>
+              </div>
+              <div class="bg-white/5 p-4 rounded-xl border border-white/10 reveal-blur d4">
+                <div class="text-[11px] text-[#6b7282] uppercase font-mono mb-1">Mot signature</div>
+                <div class="text-lg font-bold font-mono text-[#e87b35]">${w.signatureWord ? esc(w.signatureWord.word) + ' <span class="text-xs text-[#a0a7b8]">(' + w.signatureWord.count + 'x)</span>' : '--'}</div>
+              </div>
             </div>
           `
         },
         {
           html: `
             <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3">Insolite &amp; Casier</div>
+            <p class="text-xs text-[#6b7282] mb-5 reveal-item">Les petits détails que personne n'oublie</p>
             <div class="w-full max-w-xs space-y-2.5 text-left text-xs bg-white/5 p-4 rounded-xl border border-white/10">
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Duo préféré</span><span class="font-medium text-[#eef0f5]">${w.topDuo ? w.topDuo.name + ' (' + w.topDuo.count + ')' : '--'}</span></div>
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Mot signature</span><span class="font-mono text-[#e87b35]">${w.signatureWord ? w.signatureWord.word + ' (' + w.signatureWord.count + 'x)' : '--'}</span></div>
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Réveils Taverne (&gt;2h)</span><span class="font-mono text-[#eef0f5]">${w.revives}</span></div>
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Supprimés / Modifiés</span><span class="font-mono text-[#eef0f5]">${w.deleted} / ${w.edited}</span></div>
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Tacos mangés</span><span class="font-mono text-[#eef0f5]">${w.tacosCount}</span></div>
-              <div class="flex justify-between"><span class="text-[#a0a7b8]">Warns reçus</span><span class="font-mono text-[#eef0f5]">${w.warnsCount}</span></div>
+              <div class="flex justify-between reveal-item d1"><span class="text-[#a0a7b8]">Réveils Taverne (&gt;2h)</span><span class="font-mono text-[#eef0f5]">${w.revives}</span></div>
+              <div class="flex justify-between reveal-item d2"><span class="text-[#a0a7b8]">Supprimés / Modifiés</span><span class="font-mono text-[#eef0f5]">${w.deleted} / ${w.edited}</span></div>
+              <div class="flex justify-between reveal-item d3"><span class="text-[#a0a7b8]">Tacos mangés</span><span class="font-mono text-[#e87b35]">${w.tacosCount}</span></div>
+              <div class="flex justify-between reveal-item d4"><span class="text-[#a0a7b8]">Warns reçus</span><span class="font-mono text-[#eef0f5]">${w.warnsCount}</span></div>
+            </div>
+          `
+        },
+        {
+          html: `
+            <div class="text-xs font-mono uppercase tracking-widest text-[#a0a7b8] mb-3 reveal-item">Ton verdict 2026</div>
+            <div class="text-sm text-[#6b7282] mb-4 reveal-item d1">Ton profil Taverne officiel est...</div>
+            <div class="text-3xl font-bold text-[#e87b35] mb-4 reveal-blur d3">${esc(w.archetype)}</div>
+            <div class="text-xs font-mono text-[#a0a7b8] bg-white/5 px-4 py-3 rounded-xl border border-white/10 reveal-item d5">
+              ${w.totalMessages.toLocaleString('fr-FR')} msgs · ${w.rank ? '#' + w.rank : 'Taverne'} · ${w.streak}j streak · ${w.tacosCount} tacos
             </div>
           `
         }

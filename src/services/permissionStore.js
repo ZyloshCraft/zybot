@@ -349,6 +349,8 @@ export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) 
  * Vérifie si un expéditeur a le droit d'exécuter une commande selon son niveau de trust
  * @returns {Promise<boolean>}
  */
+export const TAVERNE_ONLY_COMMANDS = ['tacos', 'profil', 'report', 'wrapped'];
+
 export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
   if (isOwner) return true;
 
@@ -361,12 +363,28 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
     return false;
   }
 
+  const config = getConfig();
+  const taverneJid = config.hub?.taverne || '120363421814868699@g.us';
+  const adminTaverneJid = config.hub?.adminTaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
+  const isTaverne = groupJid === taverneJid;
+  const isTaverneOrAdmin = isTaverne || groupJid === adminTaverneJid;
+
+  // Les commandes communautaires de la Taverne (/tacos, /profil, /report, /wrapped)
+  // sont strictement limitées au groupe Taverne (et admintaverne pour /wrapped)
+  if (TAVERNE_ONLY_COMMANDS.includes(cmd)) {
+    if (cmd === 'wrapped') {
+      if (!isTaverneOrAdmin) return false;
+    } else if (!isTaverne) {
+      return false;
+    }
+  }
+
   const saved = permissionsData.roleCommands;
 
-  // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué)
+  // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué, uniquement dans la Taverne)
   const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
   if (defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd))) {
-    return true;
+    return isTaverne;
   }
 
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
