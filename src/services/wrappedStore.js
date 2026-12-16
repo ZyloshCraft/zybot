@@ -23,7 +23,8 @@ const STOPWORDS = new Set([
   'encore', 'alors', 'donc', 'quand', 'rien', 'trop', 'vrai', 'gens', 'truc',
   'juste', 'fait', 'suis', 'sont', 'était', 'etait', 'sera', 'peut', 'veux',
   'veut', 'faut', 'allez', 'aller', 'ouais', 'mdrr', 'ptdr', 'haha', 'chez',
-  'sans', 'sous', 'vers', 'cette', 'cela', 'celui', 'celle', 'sauf', 'apres'
+  'sans', 'sous', 'vers', 'cette', 'cela', 'celui', 'celle', 'sauf', 'apres',
+  'tacos', 'taco'
 ]);
 
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
@@ -528,7 +529,9 @@ export function getUserWrapped(target) {
     : null;
 
   // Mot signature
-  const topWords = Object.entries(u.wordCounts || {}).sort((a, b) => b[1] - a[1]);
+  const topWords = Object.entries(u.wordCounts || {})
+    .filter(([word]) => !STOPWORDS.has(word))
+    .sort((a, b) => b[1] - a[1]);
   const signatureWord = topWords[0] ? { word: topWords[0][0], count: topWords[0][1] } : null;
 
   const avgChars = u.messages > 0 ? Math.round(u.totalChars / u.messages) : 0;
@@ -629,6 +632,7 @@ export function getGlobalWrapped() {
   const peakDay = dailyEntries[0] ? { date: dailyEntries[0][0], count: dailyEntries[0][1] } : null;
 
   const topWords = Object.entries(s.global.wordCounts || {})
+    .filter(([word]) => !STOPWORDS.has(word))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([word, count]) => ({ word, count }));
