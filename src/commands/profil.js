@@ -5,6 +5,7 @@ import { getContact } from '../services/contactStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { formatLong } from '../utils/ui.js';
+import { getTacosCount } from './tacos.js';
 
 const TAVERNE_JID = '120363421814868699@g.us';
 const PROFIL_COOLDOWN_MS = 60 * 60 * 1000;
@@ -75,6 +76,7 @@ export default {
     const weekStats = findRankInLeaderboard(weekData.leaderboard, cleanNum);
 
     const warns = getWarns(cleanNum) || [];
+    const tacosCount = getTacosCount(cleanNum);
     const contact = getContact(cleanNum) || getContact(targetJid);
     const displayName = contact?.notify || contact?.name || (targetJid === senderJid ? msg.pushName : null) || `+${cleanNum}`;
 
@@ -88,7 +90,8 @@ export default {
           `Global : ${formatStat(allStats)}`,
           `30 jours : ${formatStat(monthStats)}`,
           `7 jours : ${formatStat(weekStats)}`,
-          `Avertissements : ${warns.length}/3`
+          `Avertissements : ${warns.length}/3`,
+          `Tacos : ${tacosCount}`
         ]
       }]
     });

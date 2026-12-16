@@ -1833,8 +1833,15 @@ console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.
   await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
   assert.deepStrictEqual(events54[1]?.react, { text: '⏳', key: msg54.key });
 
-  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', args: ['top'], isOwner: false });
-  assert.ok(events54[2]?.text?.includes('*Tacos · Classement*'), '/tacos top doit afficher le classement');
+  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', args: ['top'], isOwner: false, isAdmin: false });
+  assert.deepStrictEqual(events54[2]?.react, { text: '🔒', key: msg54.key }, '/tacos top doit être bloqué pour les membres');
+
+  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', args: ['top'], isOwner: false, isAdmin: true });
+  assert.ok(events54[3]?.text?.includes('*Tacos · Classement*'), '/tacos top doit fonctionner pour les admins/modos');
+
+  const { canUserExecuteCommand: canExecTacos } = await import('../src/services/permissionStore.js');
+  const canMemberTacos = await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '120363421814868699@g.us', isOwner: false });
+  assert.strictEqual(canMemberTacos, true, 'Les membres doivent avoir la permission pour /tacos');
   tacosMod.clearTacosCooldowns();
 }
 console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) validée.');

@@ -33,6 +33,13 @@ function saveTacosStats(stats) {
   } catch {}
 }
 
+export function getTacosCount(target) {
+  const num = String(target || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (!num) return 0;
+  const stats = loadTacosStats();
+  return stats[num]?.count || 0;
+}
+
 const TACOS_LINES = [
   'Bonjour, asseyez-vous, on va vous servir votre tacos.',
   'Installez-vous confortablement, votre tacos arrive.',
@@ -65,8 +72,14 @@ export default {
   name: 'tacos',
   aliases: ['taco'],
   description: 'Sert un tacos virtuel avec rareté, easter eggs et classement (/tacos top)',
-  async execute({ sock, msg, jid, args = [], isOwner }) {
+  async execute({ sock, msg, jid, args = [], isOwner, isAdmin }) {
     if (args[0]?.toLowerCase() === 'top') {
+      if (!isOwner && !isAdmin) {
+        try {
+          await sock.sendMessage(jid, { react: { text: '🔒', key: msg.key } });
+        } catch {}
+        return;
+      }
       const stats = loadTacosStats();
       const sorted = Object.entries(stats)
         .map(([num, u]) => ({ num, name: u.name || `+${num}`, count: u.count || 0 }))
