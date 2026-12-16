@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "setup": "node setup.js",
     "test": "node test/test_mvp.js"
   },
   "dependencies": {
