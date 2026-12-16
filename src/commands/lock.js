@@ -1,5 +1,6 @@
 import { jidNormalizedUser } from '@whiskeysockets/baileys';
 import { replyOrEdit } from '../utils/stealth.js';
+import { formatShort } from '../utils/ui.js';
 import { notifySystem } from '../services/notifier.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
@@ -24,13 +25,24 @@ export default {
       const metadata = await sock.groupMetadata(normJid);
       const groupName = metadata.subject || normJid;
 
-      // 2. Vérifier si le bot est administrateur
+      // 2. Vérifier si le bot est administrateur (support @s.whatsapp.net + @lid)
       const selfJid = sock.user?.id ? jidNormalizedUser(sock.user.id) : null;
       const selfNumber = selfJid ? selfJid.split('@')[0].split(':')[0] : null;
+      let selfLidNum = sock.user?.lid ? jidNormalizedUser(sock.user.lid).split('@')[0].split(':')[0] : null;
+      if (!selfLidNum && selfJid) {
+        try {
+          const mappedLid = await sock.signalRepository?.lidMapping?.getLIDForPN?.(selfJid);
+          if (mappedLid) selfLidNum = jidNormalizedUser(mappedLid).split('@')[0].split(':')[0];
+        } catch {}
+      }
 
       const botParticipant = metadata.participants?.find((p) => {
         const pNum = jidNormalizedUser(p.id).split('@')[0].split(':')[0];
-        return pNum === selfNumber;
+        const pPhone = p.phoneNumber ? jidNormalizedUser(p.phoneNumber).split('@')[0].split(':')[0] : null;
+        return (
+          (selfNumber && (pNum === selfNumber || pPhone === selfNumber)) ||
+          (selfLidNum && pNum === selfLidNum)
+        );
       });
 
       const isBotAdmin = botParticipant?.admin === 'admin' || botParticipant?.admin === 'superadmin';
@@ -71,22 +83,11 @@ export default {
       const setting = targetAnnounce ? 'announcement' : 'not_announcement';
       await sock.groupSettingUpdate(normJid, setting);
 
-      const statusEmoji = targetAnnounce ? '🔒' : '🔓';
-      const statusTitle = targetAnnounce
-        ? '*GROUPE VERROUILLÉ*'
-        : '*GROUPE DÉVERROUILLÉ*';
-      const statusDesc = targetAnnounce
-        ? 'Seuls les administrateurs peuvent désormais envoyer des messages.'
-        : 'Tous les membres peuvent à nouveau envoyer des messages.';
-
-      const responseText = [
-        `${statusEmoji} ${statusTitle}`,
-        '━━━━━━━━━━━━━━━━━━━━',
-        `• *Groupe :* ${groupName}`,
-        `• *Action :* ${statusDesc}`,
-        `• *Par :* ${pushName}`,
-        '━━━━━━━━━━━━━━━━━━━━'
-      ].join('\n');
+      const responseText = formatShort(
+        targetAnnounce ? 'Lock' : 'Unlock',
+        targetAnnounce ? 'Groupe verrouillé (admins seuls)' : 'Groupe déverrouillé (ouvert à tous)',
+        [`Groupe : ${groupName} · Par ${pushName}`]
+      );
 
       await replyOrEdit(sock, jid, msg, responseText);
 
