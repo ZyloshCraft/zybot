@@ -2364,6 +2364,16 @@
         </div>
 
         <div class="space-y-2">
+          <div class="text-[#a0a7b8] font-medium">Tacos (${m.tacosCount ?? 0})</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="updateAdminMemberTacos('${escapeHtml(m.number)}', ${(m.tacosCount ?? 0) - 1})" class="px-2.5 py-1.5 bg-[#1a1d24] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5] font-mono text-xs">-1</button>
+            <input id="adminMemberTacosInput" type="number" min="0" value="${m.tacosCount ?? 0}" class="w-24 px-2.5 py-1.5 bg-[#0c0d10] border border-white/[0.1] text-[#eef0f5] font-mono text-xs outline-none focus:border-[#e87b35]">
+            <button type="button" onclick="updateAdminMemberTacos('${escapeHtml(m.number)}', ${(m.tacosCount ?? 0) + 1})" class="px-2.5 py-1.5 bg-[#1a1d24] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5] font-mono text-xs">+1</button>
+            <button type="button" onclick="updateAdminMemberTacos('${escapeHtml(m.number)}', document.getElementById('adminMemberTacosInput').value)" class="px-3 py-1.5 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs">Appliquer</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
           <div class="text-[#a0a7b8] font-medium">Mute actif</div>
           <div class="space-y-1.5">${mutesHtml}</div>
         </div>
@@ -2378,6 +2388,16 @@
           <div class="space-y-1.5">${bansHtml}</div>
         </div>
       `;
+    }
+
+    async function updateAdminMemberTacos(number, count) {
+      await apiFetch(`/api/admin/member/${encodeURIComponent(number)}/tacos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ count: Math.max(0, Number(count) || 0) })
+      });
+      showToast('Compteur de tacos mis à jour.');
+      openAdminMemberSheet(number);
     }
 
     async function addAdminMemberNote(e, number) {

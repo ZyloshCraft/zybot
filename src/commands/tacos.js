@@ -40,6 +40,17 @@ export function getTacosCount(target) {
   return stats[num]?.count || 0;
 }
 
+export function setTacosCount(target, count, name = '') {
+  const num = String(target || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+  if (!num) return 0;
+  const nextCount = Math.max(0, Math.floor(Number(count) || 0));
+  const stats = loadTacosStats();
+  const prevName = stats[num]?.name || name || `+${num}`;
+  stats[num] = { name: prevName, count: nextCount };
+  saveTacosStats(stats);
+  return nextCount;
+}
+
 const TACOS_LINES = [
   'Bonjour, asseyez-vous, on va vous servir votre tacos.',
   'Installez-vous confortablement, votre tacos arrive.',

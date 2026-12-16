@@ -27,6 +27,7 @@ import { getAllGiveaways, finishGiveaway, rerollGiveaway, createGiveaway, delete
 import { getAllPersopings, deletePersoping, updatePersoping } from '../services/persopingStore.js';
 import { getAntiRaidData, clearMemberAntiRaid } from '../services/antiLinkProtection.js';
 import { getInterceptedMessages, clearInterceptedMessages } from '../services/antiDeleteStore.js';
+import { getTacosCount, setTacosCount } from '../commands/tacos.js';
 import { getAuditLogs, clearAuditLogs, recordAuditLog } from '../services/auditLogStore.js';
 import { getCandidateModels } from '../services/geminiService.js';
 import { getSystemMetrics, getPm2Logs as getBtopPm2Logs, restartPm2Zybot } from '../services/systemMonitor.js';
@@ -1723,9 +1724,31 @@ function formatPhoneNumber(num) {
             bans,
             mutes,
             notes,
-            activity
+            activity,
+            tacosCount: getTacosCount(cleanTarget)
           }
         });
+      }
+
+      // POST /api/admin/member/:number/tacos : Modifier le compteur de tacos d'un membre
+      if (pathname.match(/^\/api\/admin\/member\/[^/]+\/tacos$/) && method === 'POST') {
+        const cleanTarget = decodeURIComponent(pathname.split('/')[4] || '').replace(/[^0-9]/g, '');
+        if (!cleanTarget) return sendJson(res, 400, { error: 'Numéro invalide.' });
+        const body = await parseJsonBody(req);
+        const current = getTacosCount(cleanTarget);
+        const nextVal = body.delta !== undefined
+          ? current + Number(body.delta || 0)
+          : Number(body.count ?? current);
+        const contact = getContact(cleanTarget);
+        const tacosCount = setTacosCount(cleanTarget, nextVal, contact?.notify || contact?.name || '');
+        recordAuditLog({
+          type: 'admin',
+          action: 'SET_TACOS_COUNT',
+          user: cleanTarget,
+          details: `Compteur tacos défini à ${tacosCount}`,
+          status: 'success'
+        });
+        return sendJson(res, 200, { success: true, tacosCount });
       }
 
       // POST /api/admin/member/:number/notes : Ajouter ou supprimer une note admin
