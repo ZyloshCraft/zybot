@@ -18,7 +18,7 @@ export default {
   name: 'texte',
   aliases: ['transcrire', 'transcribe', 'transcription', 'vocal'],
   description: 'Transcrit une note vocale WhatsApp en texte écrit sans l\'écouter',
-  async execute({ sock, msg, jid, args, isOwner }) {
+  async execute({ sock, msg, jid, args, isOwner, isAdmin }) {
     const rawContent = msg.message;
     const normalized = normalizeMessageContent(rawContent) || rawContent;
     const contextInfo =
@@ -52,7 +52,7 @@ export default {
 
     const senderJid = msg.key.participant || msg.key.remoteJid;
     const senderNum = (senderJid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') || senderJid;
-    if (!isOwner && senderNum) {
+    if (!isOwner && !isAdmin && senderNum) {
       const now = Date.now();
       const lastUsed = texteLastUsed.get(senderNum) || 0;
       if (now - lastUsed < TEXTE_COOLDOWN_MS) {
