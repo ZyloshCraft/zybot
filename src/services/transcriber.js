@@ -21,7 +21,6 @@ export async function convertOggToWav(audioBuffer) {
   return new Promise((resolve, reject) => {
     const args = [
       '-i', inputPath,
-      '-af', 'highpass=f=80,dynaudnorm=f=150:g=15',
       '-ar', '16000',
       '-ac', '1',
       '-c:a', 'pcm_s16le',
@@ -155,30 +154,34 @@ export async function transcribeAudioFile(wavPath) {
   let bestCandidate = '';
   let lastErrorMsg = '';
 
-  // 1. Transcription rapide via Groq Whisper (temperature=0 + verbose_json + contrôle de complétude)
+  // 1. Transcription ultra-rapide via Groq Whisper (~0.3s, zéro token Gemini)
   if (groqKey) {
     try {
-      const primary = await callGroqWhisper({ audioData, groqKey, model: 'whisper-large-v3', language: 'fr' });
-      const durationSec = primary.duration || wavDurationSec;
-      recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: true, audioSeconds: durationSec });
-      bestCandidate = primary.text;
+      const formData = new FormData();
+      const blob = new Blob([audioData], { type: 'audio/wav' });
+      formData.append('file', blob, 'audio.wav');
+      formData.append('model', 'whisper-large-v3');
+      formData.append('language', 'fr');
+      formData.append('temperature', '0');
 
-      if (bestCandidate && !isSuspiciouslyShort(bestCandidate, durationSec)) {
-        return bestCandidate;
-      }
+      const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${groqKey}` },
+        body: formData,
+        signal: AbortSignal.timeout(20000)
+      });
 
-      // Si résultat trop court pour la durée (ex: 3 mots pour 30s), retenter sans forcer la langue avec turbo
-      console.warn(`[Transcriber] Résultat Whisper suspect (${bestCandidate.split(/\s+/).filter(Boolean).length} mots pour ${durationSec.toFixed(1)}s), tentative de secours...`);
-      try {
-        const retry = await callGroqWhisper({ audioData, groqKey, model: 'whisper-large-v3-turbo', language: null });
-        if (retry.text.length > bestCandidate.length) {
-          bestCandidate = retry.text;
+      if (res.ok) {
+        const data = await res.json();
+        const text = cleanWhisperArtifacts(data.text);
+        if (text) {
+          recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: true, audioSeconds: wavDurationSec });
+          return text;
         }
-        if (bestCandidate && !isSuspiciouslyShort(bestCandidate, durationSec)) {
-          return bestCandidate;
-        }
-      } catch (retryErr) {
-        console.warn('[Transcriber] Échec retry Groq turbo:', retryErr.message);
+      } else {
+        const errBody = await res.text().catch(() => '');
+        lastErrorMsg = `Groq HTTP ${res.status}: ${errBody.slice(0, 120)}`;
+        recordApiUsage({ provider: 'groq', model: 'whisper-large-v3', ok: false, audioSeconds: wavDurationSec, error: lastErrorMsg });
       }
     } catch (err) {
       lastErrorMsg = err.message;
