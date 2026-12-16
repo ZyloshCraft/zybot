@@ -39,7 +39,7 @@
     </div>
 
     <!-- Slide Content -->
-    <div id="slideBody" class="flex-1 flex flex-col justify-center items-center text-center px-2 z-20 slide-enter"></div>
+    <div id="slideBody" class="flex-1 flex flex-col justify-center items-center text-center px-2 z-20 pointer-events-none slide-enter"></div>
 
     <!-- Navigation Hints -->
     <div class="flex items-center justify-between text-[11px] text-[#6b7282] z-20">
@@ -384,6 +384,19 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
     });
 
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45) {
+        if (dx < 0) nextSlide();
+        else prevSlide();
+      }
+    }, { passive: true });
+
     async function init() {
       const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
       const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
@@ -418,7 +431,7 @@
             <div id="quizBox" class="w-full max-w-xs">
               <div class="text-xs font-mono uppercase tracking-widest text-[#e87b35] mb-3 reveal-item">Petit test avant de voir</div>
               <div class="text-lg font-bold text-[#eef0f5] mb-5 reveal-item d1">À ton avis, combien de messages as-tu envoyés en 2026 ?</div>
-              <div class="grid grid-cols-2 gap-3 reveal-item d2">
+              <div class="grid grid-cols-2 gap-3 reveal-item d2 pointer-events-auto">
                 ${quizOptions.map((opt, idx) => `
                   <button type="button" onclick="pickQuizOption(${idx}, event)" class="py-3.5 px-3 rounded-xl bg-white/5 hover:bg-[#e87b35]/20 border border-white/10 hover:border-[#e87b35]/60 font-mono text-base font-bold text-[#eef0f5] transition-colors cursor-pointer">
                     ${opt.toLocaleString('fr-FR')}
@@ -556,7 +569,7 @@
             <div class="text-xs font-mono text-[#a0a7b8] bg-white/5 px-4 py-3 rounded-xl border border-white/10 mb-6 reveal-item d3">
               ${w.totalMessages.toLocaleString('fr-FR')} msgs · ${w.rank ? '#' + w.rank : 'Taverne'} · ${w.streak}j streak · ${w.tacosCount} tacos
             </div>
-            <div class="flex flex-col gap-2.5 w-full max-w-xs reveal-item d4">
+            <div class="flex flex-col gap-2.5 w-full max-w-xs reveal-item d4 pointer-events-auto">
               <button type="button" onclick="shareWrappedImage(event)" class="w-full py-3 px-4 rounded-xl bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold text-sm transition-opacity cursor-pointer">
                 Partager mon bilan (WhatsApp)
               </button>
