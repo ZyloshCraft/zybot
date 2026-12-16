@@ -4,7 +4,7 @@ import { replyOrEdit } from '../utils/stealth.js';
 import { formatShort, formatError } from '../utils/ui.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { searchContactByPseudo } from '../services/contactStore.js';
-import { getUserWrapped, isWrappedUnlocked } from '../services/wrappedStore.js';
+import { getUserWrapped, isWrappedUnlocked, syncWrappedIdentities } from '../services/wrappedStore.js';
 import { generateGlobalWrappedVideo } from '../services/wrappedVideo.js';
 
 export default {
@@ -72,6 +72,7 @@ export default {
       targetNum = (senderJid || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
     }
 
+    await syncWrappedIdentities(sock);
     const w = getUserWrapped(targetNum);
     if (!w) {
       await replyOrEdit(sock, jid, msg, formatError('Wrapped', 'Membre introuvable.'));

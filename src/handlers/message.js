@@ -20,7 +20,7 @@ import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector
 import { recordMuteMessage, removeMute, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
 import { addBanRecord } from '../services/banStore.js';
 import { formatShort } from '../utils/ui.js';
-import { recordWrappedMessage, recordWrappedReaction } from '../services/wrappedStore.js';
+import { recordWrappedMessage, recordWrappedReaction, linkWrappedIdentity } from '../services/wrappedStore.js';
 
 export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = '' }) {
   if (!jid || !jid.endsWith('@g.us') || !senderJid) return false;
@@ -210,7 +210,16 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
         recordPrivateMessageReceived();
       }
 
-      const senderJid = msg.key.participant || msg.key.remoteJid;
+      const senderJid = msg.key.participant || (msg.key.fromMe ? (sock.user?.lid || sock.user?.id || msg.key.remoteJid) : msg.key.remoteJid);
+      if (msg.key.participant && msg.key.participantPn) {
+        linkWrappedIdentity(msg.key.participant, msg.key.participantPn);
+      }
+      if (msg.key.senderPn && senderJid) {
+        linkWrappedIdentity(senderJid, msg.key.senderPn);
+      }
+      if (msg.key.fromMe && sock.user?.id && sock.user?.lid) {
+        linkWrappedIdentity(sock.user.id, sock.user.lid);
+      }
 
       // Mémoriser tous les messages (pour Anti-Delete, Anti-Edit, /clear et /persoping date exacte)
       trackMessage(jid, msg.key, {

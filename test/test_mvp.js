@@ -1848,7 +1848,7 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
 
 // Test 55 : Collecteur Wrapped 2026, /wrapped @membre et API Stories
 {
-  const { recordWrappedMessage, recordWrappedDelete, recordWrappedEdit, getUserWrapped, getGlobalWrapped } = await import('../src/services/wrappedStore.js');
+  const { recordWrappedMessage, recordWrappedDelete, recordWrappedEdit, getUserWrapped, getGlobalWrapped, linkWrappedIdentity } = await import('../src/services/wrappedStore.js');
   const wrappedCmd = (await import('../src/commands/wrapped.js')).default;
   assert.ok(getCommand('wrapped') && getCommand('wrap'), '/wrapped et /wrap doivent être enregistrés');
 
@@ -1876,6 +1876,19 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
 
   const uw = getUserWrapped('33688776655');
   assert.ok(uw.totalMessages >= 2 && uw.vocals >= 1 && uw.vocalMinutes >= 2 && uw.deleted >= 1 && uw.edited >= 1 && uw.streak >= 1);
+
+  // Vérifier le mapping LID <-> numéro
+  recordWrappedMessage({
+    groupJid: taverne,
+    senderJid: '999888777666@lid',
+    pushName: 'WrappedLid',
+    text: 'Message via LID',
+    mediaType: 'text',
+    timestamp: now55 + 2000
+  });
+  linkWrappedIdentity('33766337937@s.whatsapp.net', '999888777666@lid');
+  const uwLinked = getUserWrapped('33766337937');
+  assert.ok(uwLinked.totalMessages >= 1, 'Le Wrapped via numéro doit fusionner les stats du LID lié');
   const gw = getGlobalWrapped();
   assert.ok(gw.totalMessages >= 2);
 

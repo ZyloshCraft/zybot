@@ -7,6 +7,8 @@ import { getAllBans } from './banStore.js';
 import { getGroupLeaderboard } from './groupActivityStore.js';
 import { getContact } from './contactStore.js';
 import { getTacosCount } from '../commands/tacos.js';
+import { getChatMessages } from './messageStore.js';
+import { getCachedGroupMetadata } from '../utils/groupCache.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,6 +71,7 @@ function createEmptyStore() {
   return {
     published2027: false,
     lastGroupMessageAt: {},
+    aliases: {},
     users: {},
     global: {
       totalMessages: 0,
@@ -101,6 +104,7 @@ export function loadWrappedStore() {
         ...empty,
         ...parsed,
         global: { ...empty.global, ...(parsed.global || {}) },
+        aliases: parsed.aliases || {},
         users: parsed.users || {},
         lastGroupMessageAt: parsed.lastGroupMessageAt || {}
       };
@@ -335,18 +339,180 @@ function resolveName(num, fallback = '') {
   return c?.notify || c?.name || fallback || `+${num}`;
 }
 
+export function linkWrappedIdentity(idA, idB) {
+  const a = cleanNum(idA);
+  const b = cleanNum(idB);
+  if (!a || !b || a === b || a.length < 5 || b.length < 5) return;
+  const s = loadWrappedStore();
+  if (!s.aliases) s.aliases = {};
+  const listA = Array.isArray(s.aliases[a]) ? s.aliases[a] : [];
+  const listB = Array.isArray(s.aliases[b]) ? s.aliases[b] : [];
+  let changed = false;
+  if (!listA.includes(b)) {
+    s.aliases[a] = [...listA, b];
+    changed = true;
+  }
+  if (!listB.includes(a)) {
+    s.aliases[b] = [...listB, a];
+    changed = true;
+  }
+  if (changed) scheduleSave();
+}
+
+export async function syncWrappedIdentities(sock) {
+  if (!sock) return;
+  if (sock.user?.id && sock.user?.lid) {
+    linkWrappedIdentity(sock.user.id, sock.user.lid);
+  }
+  const cfg = getConfig();
+  const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
+  try {
+    const meta = await getCachedGroupMetadata(sock, taverneJid);
+    for (const p of meta?.participants || []) {
+      const pn = p.phoneNumber || (p.jid && p.jid.endsWith('@s.whatsapp.net') ? p.jid : null) || (p.id && p.id.endsWith('@s.whatsapp.net') ? p.id : null);
+      const lid = p.lid || (p.id && p.id.endsWith('@lid') ? p.id : null);
+      if (pn && lid) linkWrappedIdentity(pn, lid);
+      if (pn && p.id && pn !== p.id) linkWrappedIdentity(pn, p.id);
+    }
+  } catch {}
+}
+
+function getLinkedIds(num) {
+  const s = loadWrappedStore();
+  const visited = new Set([num]);
+  const queue = [num];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    const neighbors = s.aliases?.[cur] || [];
+    for (const n of neighbors) {
+      if (n && !visited.has(n)) {
+        visited.add(n);
+        queue.push(n);
+      }
+    }
+  }
+  return Array.from(visited);
+}
+
+function mergeUserEntries(ids, primaryNum) {
+  const s = loadWrappedStore();
+  const merged = createEmptyUser(primaryNum, resolveName(primaryNum));
+  const activeDaysSet = new Set();
+
+  for (const id of ids) {
+    const entry = s.users?.[id];
+    if (!entry) continue;
+    if (entry.name && !entry.name.startsWith('+') && merged.name.startsWith('+')) {
+      merged.name = entry.name;
+    }
+    merged.messages += entry.messages || 0;
+    merged.vocals += entry.vocals || 0;
+    merged.vocalSeconds += entry.vocalSeconds || 0;
+    merged.stickers += entry.stickers || 0;
+    merged.media += entry.media || 0;
+    merged.reactions += entry.reactions || 0;
+    merged.deleted += entry.deleted || 0;
+    merged.edited += entry.edited || 0;
+    merged.revives += entry.revives || 0;
+    merged.totalChars += entry.totalChars || 0;
+    if ((entry.maxMsgChars || 0) > merged.maxMsgChars) merged.maxMsgChars = entry.maxMsgChars || 0;
+    merged.capsMsgs += entry.capsMsgs || 0;
+    merged.nightMsgs += entry.nightMsgs || 0;
+    merged.morningMsgs += entry.morningMsgs || 0;
+    merged.weekendMsgs += entry.weekendMsgs || 0;
+
+    for (let h = 0; h < 24; h++) {
+      merged.hours[h] = (merged.hours[h] || 0) + (entry.hours?.[h] || 0);
+    }
+    for (const d of entry.activeDays || []) activeDaysSet.add(d);
+    for (const [k, v] of Object.entries(entry.replyTo || {})) {
+      merged.replyTo[k] = (merged.replyTo[k] || 0) + v;
+    }
+    for (const [w, c] of Object.entries(entry.wordCounts || {})) {
+      merged.wordCounts[w] = (merged.wordCounts[w] || 0) + c;
+    }
+    if (entry.replyDelays) {
+      merged.replyDelays.sum += entry.replyDelays.sum || 0;
+      merged.replyDelays.count += entry.replyDelays.count || 0;
+      if (
+        entry.replyDelays.minMs !== null &&
+        entry.replyDelays.minMs !== undefined &&
+        (merged.replyDelays.minMs === null || entry.replyDelays.minMs < merged.replyDelays.minMs)
+      ) {
+        merged.replyDelays.minMs = entry.replyDelays.minMs;
+      }
+    }
+  }
+
+  merged.activeDays = Array.from(activeDaysSet);
+  return merged;
+}
+
+function hydrateFromHistoryIfEmpty(u, taverneJid, idSet) {
+  if (u.messages > 0) return;
+  const history = getChatMessages(taverneJid, 50000);
+  if (!history || !history.length) return;
+  const activeDaysSet = new Set(u.activeDays || []);
+
+  for (const item of history) {
+    const sNum = cleanNum(item?.sender);
+    if (!sNum || !idSet.has(sNum)) continue;
+    if (item.pushName && u.name.startsWith('+')) u.name = item.pushName;
+    const ts = item.timestamp || Date.now();
+    const dt = new Date(ts);
+    const hour = dt.getHours();
+    const dayOfWeek = dt.getDay();
+    const dateKey = getDateKey(ts);
+
+    u.messages += 1;
+    u.hours[hour] = (u.hours[hour] || 0) + 1;
+    activeDaysSet.add(dateKey);
+    if (hour >= 0 && hour < 6) u.nightMsgs += 1;
+    if (hour >= 6 && hour < 10) u.morningMsgs += 1;
+    if (dayOfWeek === 0 || dayOfWeek === 6) u.weekendMsgs += 1;
+
+    const cleanText = String(item.text || '').trim();
+    if (cleanText && !cleanText.startsWith('/')) {
+      const len = cleanText.length;
+      u.totalChars += len;
+      if (len > u.maxMsgChars) u.maxMsgChars = len;
+      if (len >= 5 && /[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜÇ]/.test(cleanText) && cleanText === cleanText.toUpperCase() && cleanText !== cleanText.toLowerCase()) {
+        u.capsMsgs += 1;
+      }
+      const words = cleanText
+        .toLowerCase()
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/[^a-zàâäéèêëïîôöùûüç0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !/^\d+$/.test(w));
+      for (const w of words) {
+        u.wordCounts[w] = (u.wordCounts[w] || 0) + 1;
+      }
+    }
+  }
+  u.activeDays = Array.from(activeDaysSet);
+}
+
 export function getUserWrapped(target) {
   const num = cleanNum(target);
   if (!num) return null;
-  const s = loadWrappedStore();
-  const u = s.users[num] || createEmptyUser(num, resolveName(num));
+  const ids = getLinkedIds(num);
+  const idSet = new Set(ids);
+  const u = mergeUserEntries(ids, num);
 
   const cfg = getConfig();
   const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
+  hydrateFromHistoryIfEmpty(u, taverneJid, idSet);
+
   const lb = getGroupLeaderboard(taverneJid, 500, 'all');
-  const rankIdx = lb.leaderboard.findIndex((x) => cleanNum(x.id) === num);
-  const rank = rankIdx !== -1 ? rankIdx + 1 : null;
-  const activityMsgs = rankIdx !== -1 ? lb.leaderboard[rankIdx].count : 0;
+  let rank = null;
+  let activityMsgs = 0;
+  lb.leaderboard.forEach((x, idx) => {
+    if (idSet.has(cleanNum(x.id))) {
+      activityMsgs += x.count || 0;
+      if (rank === null || idx + 1 < rank) rank = idx + 1;
+    }
+  });
   const totalMsgs = Math.max(u.messages, activityMsgs);
 
   // Heure de pic
@@ -375,8 +541,22 @@ export function getUserWrapped(target) {
     ? Math.max(1, Math.round(u.replyDelays.minMs / 1000))
     : null;
   const streak = computeLongestStreak(u.activeDays);
-  const warnsCount = (getWarns(num) || []).length;
-  const tacosCount = getTacosCount(num);
+  const warnsCount = Math.max(0, ...ids.map((id) => (getWarns(id) || []).length));
+  const tacosCount = ids.reduce((acc, id) => acc + getTacosCount(id), 0);
+
+  let resolvedDisplayName = resolveName(num, '');
+  if (resolvedDisplayName.startsWith('+')) {
+    for (const id of ids) {
+      const candidate = resolveName(id, '');
+      if (!candidate.startsWith('+')) {
+        resolvedDisplayName = candidate;
+        break;
+      }
+    }
+  }
+  if (resolvedDisplayName.startsWith('+') && u.name && !u.name.startsWith('+')) {
+    resolvedDisplayName = u.name;
+  }
 
   // Profil automatique
   let archetype = 'Habitué de la Taverne';
@@ -389,7 +569,7 @@ export function getUserWrapped(target) {
 
   return {
     number: num,
-    name: resolveName(num, u.name),
+    name: resolvedDisplayName,
     archetype,
     rank,
     totalMembers: lb.leaderboard.length,

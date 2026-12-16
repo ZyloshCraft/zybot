@@ -20,6 +20,7 @@ import { updateContacts } from './services/contactStore.js';
 import { handleGroupParticipantsUpdate } from './services/groupEvents.js';
 import { initGiveawayEngine, handleGiveawayReaction } from './services/giveawayStore.js';
 import { sendDisconnectAlert, sendReconnectAlert } from './services/disconnectNotifier.js';
+import { syncWrappedIdentities } from './services/wrappedStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -250,6 +251,9 @@ export async function createWhatsAppClient() {
 
       // Initialiser le moteur de giveaways actifs
       initGiveawayEngine(sock);
+
+      // Synchroniser les correspondances LID / numéro pour Wrapped
+      syncWrappedIdentities(sock).catch(() => {});
     }
   });
 
