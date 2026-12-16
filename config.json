@@ -59,7 +59,8 @@
     "antiEdit": true,
     "keywordAlerts": true,
     "dailyRecap": true,
-    "antiLink": true
+    "antiLink": true,
+    "spamAlerts": false
   },
   "speech": {
     "groqApiKey": "",

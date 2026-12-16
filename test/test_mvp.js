@@ -742,6 +742,22 @@ const spamMockSock = {
   }
 };
 
+// Par défaut, spamAlerts est désactivé dans admintaverne
+await handleSpamAlert({
+  sock: spamMockSock,
+  groupJid: spamGroup,
+  groupName: "Taverne d'Ionia",
+  senderJid: spammerJid,
+  pushName: 'SpamUser',
+  text: 'spam',
+  reason: 'Répétition'
+});
+assert.strictEqual(sentAlertTarget, null, 'Les alertes anti-spam doivent être désactivées par défaut dans admintaverne');
+
+const cfg24 = getConfig();
+const prevSpamAlert24 = cfg24.notifications?.spamAlerts;
+if (!cfg24.notifications) cfg24.notifications = {};
+cfg24.notifications.spamAlerts = true;
 await handleSpamAlert({
   sock: spamMockSock,
   groupJid: spamGroup,
@@ -751,6 +767,7 @@ await handleSpamAlert({
   text: 'spam',
   reason: 'Répétition du même message 3 fois consécutives (spam de doublons)'
 });
+cfg24.notifications.spamAlerts = prevSpamAlert24;
 
 assert.strictEqual(sentAlertTarget, '120363424594930135@g.us', 'L\'alerte doit cibler admintaverne');
 assert.ok(sentAlertText.includes('[Anti-Spam Taverne]'), 'Le titre d\'alerte doit être présent');
