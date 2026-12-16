@@ -79,10 +79,9 @@ export default {
     }
 
     const cfg = getConfig();
-    const host = cfg.web?.publicHost || '192.168.1.115';
-    const port = cfg.web?.port || 3050;
+    const baseUrl = (cfg.web?.publicUrl || 'https://zylosh.playit.plus/bot').replace(/\/+$/, '');
     const previewQuery = !unlocked ? '?preview=1' : '';
-    const storyUrl = `http://${host}:${port}/wrapped/${w.number}${previewQuery}`;
+    const storyUrl = `${baseUrl}/wrapped/${w.number}${previewQuery}`;
 
     const text = formatShort(`Wrapped 2026 · ${w.name}`, `${w.archetype} (${w.totalMessages} msgs)`, [
       `Streak : ${w.streak}j · Vocaux : ${w.vocalMinutes} min · Tacos : ${w.tacosCount}`,

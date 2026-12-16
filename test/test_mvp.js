@@ -1895,7 +1895,7 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
     isOwner: false,
     isAdmin: true
   });
-  assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('/wrapped/33688776655?preview=1'));
+  assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('https://zylosh.playit.plus/bot/wrapped/33688776655?preview=1'));
 }
 console.log('✅ Test 55 réussi : Collecteur Wrapped 2026 et /wrapped @membre validés.');
 

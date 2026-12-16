@@ -92,10 +92,11 @@
     }
 
     async function init() {
-      const parts = window.location.pathname.split('/').filter(Boolean);
+      const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
+      const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
       const target = parts[1] || new URLSearchParams(window.location.search).get('id') || '';
       const preview = new URLSearchParams(window.location.search).get('preview') || '';
-      const res = await fetch(`/api/public/wrapped/${encodeURIComponent(target)}${preview ? '?preview=' + encodeURIComponent(preview) : ''}`);
+      const res = await fetch(`${basePath}/api/public/wrapped/${encodeURIComponent(target)}${preview ? '?preview=' + encodeURIComponent(preview) : ''}`);
       const data = await res.json();
 
       if (!data.success) {
