@@ -1,8 +1,7 @@
 import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
-import fs from 'node:fs';
 import { replyOrEdit } from '../utils/stealth.js';
-import { formatLong, formatProgress, formatError, formatUsage } from '../utils/ui.js';
-import { convertOggToWav, transcribeAudioFile } from '../services/transcriber.js';
+import { formatLong, formatProgress } from '../utils/ui.js';
+import { transcribeAudioBuffer } from '../services/transcriber.js';
 
 const TEXTE_COOLDOWN_MS = 5 * 60 * 1000;
 const texteLastUsed = new Map();
@@ -85,13 +84,12 @@ export default {
       }
     };
 
-    await updateProgress(formatProgressText(15, 'Téléchargement du vocal...'));
+    await updateProgress(formatProgressText(25, 'Téléchargement du vocal...'));
 
-    let wavFile = null;
     let progressTimer = null;
 
     try {
-      // 1. Télécharger l'audio
+      // 1. Télécharger l'audio directement en mémoire
       const audioBuffer = await downloadMediaMessage(
         { key: targetKey, message: targetMessage },
         'buffer',
@@ -103,26 +101,20 @@ export default {
         return;
       }
 
-      // 2. Conversion & normalisation audio
-      await updateProgress(formatProgressText(35, 'Normalisation audio...'));
-      wavFile = await convertOggToWav(audioBuffer);
-
-      // 3. Transcription IA avec barre de progression dynamique
+      // 2. Transcription directe en OGG via Groq Whisper Turbo (sans FFmpeg ni disque)
       let currentPercent = 60;
-      await updateProgress(formatProgressText(currentPercent, 'Transcription IA...'));
+      await updateProgress(formatProgressText(currentPercent, 'Transcription Groq...'));
 
       progressTimer = setInterval(() => {
         if (currentPercent < 90) {
           currentPercent = Math.min(90, currentPercent + 10);
-          const stageLabel =
-            currentPercent >= 85
-              ? 'Finalisation...'
-              : 'Analyse du vocal...';
-          updateProgress(formatProgressText(currentPercent, stageLabel)).catch(() => {});
+          updateProgress(formatProgressText(currentPercent, 'Finalisation...')).catch(() => {});
         }
       }, 2500);
 
-      const transcribedText = await transcribeAudioFile(wavFile);
+      const audioNorm = normalizeMessageContent(targetMessage) || targetMessage;
+      const audioSeconds = audioNorm?.audioMessage?.seconds || 0;
+      const transcribedText = await transcribeAudioBuffer(audioBuffer, audioSeconds);
       clearInterval(progressTimer);
       progressTimer = null;
 
@@ -155,11 +147,6 @@ export default {
       }
     } finally {
       if (progressTimer) clearInterval(progressTimer);
-      if (wavFile && fs.existsSync(wavFile)) {
-        try {
-          fs.unlinkSync(wavFile);
-        } catch {}
-      }
     }
   }
 };

@@ -1,7 +1,6 @@
-import fs from 'node:fs';
 import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
 import { replyOrEdit } from '../utils/stealth.js';
-import { convertOggToWav, transcribeAudioFile, summarizeBriefly } from '../services/transcriber.js';
+import { transcribeAudioBuffer, summarizeBriefly } from '../services/transcriber.js';
 import { extractTextFromMessage } from '../handlers/message.js';
 
 export default {
@@ -25,7 +24,6 @@ export default {
     // 1. Détection note vocale ou audio
     if (qNorm?.audioMessage) {
       isVoice = true;
-      let wavFile = null;
       try {
         const audioBuffer = await downloadMediaMessage(
           {
@@ -41,15 +39,10 @@ export default {
           return;
         }
 
-        wavFile = await convertOggToWav(audioBuffer);
-        textToSummarize = await transcribeAudioFile(wavFile);
+        textToSummarize = await transcribeAudioBuffer(audioBuffer, qNorm.audioMessage.seconds || 0);
       } catch (err) {
         await replyOrEdit(sock, jid, msg, `⚠️ Erreur lecture audio : ${err.message}`);
         return;
-      } finally {
-        if (wavFile && fs.existsSync(wavFile)) {
-          try { fs.unlinkSync(wavFile); } catch {}
-        }
       }
     } else if (quotedMessage) {
       // 2. Détection message texte / légende cité
