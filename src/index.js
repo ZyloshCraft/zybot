@@ -8,7 +8,6 @@ import { startAutoUpdater } from './services/autoUpdater.js';
 import { startWeeklyBackup } from './services/backupService.js';
 import { isWrappedPublished, markWrappedPublished, saveWrappedStore } from './services/wrappedStore.js';
 import { saveMessageHistory } from './services/messageStore.js';
-import { saveGroupActivity } from './services/groupActivityStore.js';
 import { generateGlobalWrappedVideo } from './services/wrappedVideo.js';
 import { startWebServer, stopWebServer } from './web/server.js';
 
@@ -99,7 +98,6 @@ createWhatsAppClient().catch((err) => {
 function flushStores() {
   try { saveWrappedStore(); } catch {}
   try { saveMessageHistory(); } catch {}
-  try { saveGroupActivity(); } catch {}
 }
 
 // Gestion des arrêts propres
