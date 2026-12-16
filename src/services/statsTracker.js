@@ -123,42 +123,49 @@ export function formatRecapText(stats, dateStr = null) {
   ].join('\n');
 }
 
+let dailyRecapTimer = null;
+let dailyRecapSock = null;
+let lastRecapDateKey = '';
+
 /**
  * Planifie l'envoi automatique du récapitulatif quotidien à 23h00 dans notifds
  */
 export function initDailyRecapScheduler(sock) {
-  setInterval(async () => {
+  dailyRecapSock = sock;
+  if (dailyRecapTimer) return;
+
+  dailyRecapTimer = setInterval(async () => {
     try {
       const now = new Date();
+      const todayKey = getTodayKey();
+      if (lastRecapDateKey && lastRecapDateKey !== todayKey) {
+        recapScheduledToday = false;
+      }
       const hours = now.getHours();
       const minutes = now.getMinutes();
 
       // Envoi à 23h00
       if (hours === 23 && minutes === 0 && !recapScheduledToday) {
-        recapScheduledToday = true;
         const config = getConfig();
         if (config.notifications?.dailyRecap === false) return;
         const target = config.hub?.systemNotifs;
-        if (target && sock) {
+        if (target && dailyRecapSock) {
+          recapScheduledToday = true;
+          lastRecapDateKey = todayKey;
           const stats = getTodayStats();
           const text = formatRecapText(stats);
           try {
-            await sock.sendMessage(target, { text });
+            await dailyRecapSock.sendMessage(target, { text });
             console.log('[StatsTracker] Récapitulatif journalier envoyé dans notifds à 23h00.');
           } catch (sendErr) {
             console.error('[StatsTracker] Erreur envoi automatique récapitulatif:', sendErr.message);
-            // Si la connexion était momentanément fermée, lever le verrou pour retenter au prochain tick
             recapScheduledToday = false;
           }
         }
-      }
-
-      // Réinitialiser le verrou après minuit
-      if (hours === 0 && minutes === 1) {
-        recapScheduledToday = false;
       }
     } catch (err) {
       console.error('[StatsTracker] Erreur envoi automatique récapitulatif:', err.message);
     }
   }, 45000); // Vérification toutes les 45 secondes
+  if (typeof dailyRecapTimer.unref === 'function') dailyRecapTimer.unref();
 }

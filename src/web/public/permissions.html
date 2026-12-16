@@ -240,7 +240,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function idleStatusText() {
@@ -299,7 +300,7 @@
                   <div class="mono text-[12px] text-[#6b7282]">+${escapeHtml(u.number)}</div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                  <button type="button" onclick="switchRole('${escapeHtml(u.number)}', '${escapeHtml(u.name || '')}', '${nextRole}')" class="mono text-[12px] px-2 py-0.5 border ${roleBadge} hover:opacity-80 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]" title="Basculer vers ${nextRole}">
+                  <button type="button" onclick="switchRole(decodeURIComponent('${encodeURIComponent(u.number)}'), decodeURIComponent('${encodeURIComponent(u.name || '')}'), '${nextRole}')" class="mono text-[12px] px-2 py-0.5 border ${roleBadge} hover:opacity-80 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e87b35]" title="Basculer vers ${nextRole}">
                     ${escapeHtml(u.role)}
                   </button>
                   <button type="button" onclick="removeUser('${escapeHtml(u.number)}')" class="text-[12px] text-[#6b7282] hover:text-[#e5484d] transition-colors duration-150">

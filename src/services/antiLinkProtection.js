@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getConfig } from '../config.js';
-import { getCachedGroupMetadata } from '../utils/groupCache.js';
+import { getCachedGroupMetadata, findBotParticipant } from '../utils/groupCache.js';
 import { isUserTrusted } from './permissionStore.js';
 import { recordAuditLog } from './auditLogStore.js';
 import { addBanRecord } from './banStore.js';
@@ -223,9 +223,8 @@ export async function handleGroupAntiLink({ sock, msg, jid, text, senderJid }) {
     return false;
   }
 
-  // Vérifier si le bot est admin du groupe
-  const myNumber = sock.user?.id ? sock.user.id.split(':')[0] : null;
-  const botPart = meta?.participants?.find(p => myNumber && p.id.includes(myNumber));
+  // Vérifier si le bot est admin du groupe (compatible PN et @lid)
+  const botPart = findBotParticipant(sock, meta);
   const isBotAdmin = botPart?.admin === 'admin' || botPart?.admin === 'superadmin';
 
   if (!isBotAdmin) {

@@ -63,15 +63,15 @@ export default {
       return;
     }
 
-    // 3. Durée temporaire (ex: 2h, 30m, 45min, 1d)
-    const durationMatch = action.match(/^(\d+)(h|m|min|d)?$/i);
+    // 3. Durée temporaire (ex: 2h, 30m, 45min, 1d, 1j)
+    const durationMatch = action.match(/^(\d+)(h|m|min|d|j)?$/i);
     if (durationMatch && !args[1]) {
       const val = parseInt(durationMatch[1], 10);
       const unit = (durationMatch[2] || 'h').toLowerCase();
       let ms = 0;
       if (unit === 'm' || unit === 'min') ms = val * 60 * 1000;
       else if (unit === 'h') ms = val * 3600 * 1000;
-      else if (unit === 'd') ms = val * 24 * 3600 * 1000;
+      else if (unit === 'd' || unit === 'j') ms = val * 24 * 3600 * 1000;
 
       const until = Date.now() + ms;
       updateConfig((prev) => ({
@@ -89,15 +89,17 @@ export default {
     let startStr = action;
     let endStr = args[1]?.toLowerCase();
 
-    // Normaliser format 23h / 23h00 -> 23:00
+    // Normaliser format 23h / 23h00 -> 23:00 avec validation 00:00-23:59
     const normalizeTime = (t) => {
       if (!t) return null;
-      t = t.replace('h', ':');
-      if (!t.includes(':')) t = `${t}:00`;
-      const [h, m] = t.split(':');
-      const padH = String(h).padStart(2, '0');
-      const padM = String(m || '00').padEnd(2, '0').slice(0, 2);
-      return `${padH}:${padM}`;
+      const m = t.trim().match(/^(\d{1,2})(?:[h:](\d{1,2})?)?$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2] ?? 0);
+      if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+        return null;
+      }
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     };
 
     const cleanStart = normalizeTime(startStr);

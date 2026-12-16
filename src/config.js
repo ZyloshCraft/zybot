@@ -179,6 +179,13 @@ export function saveConfig(config) {
         superadminPassword: ''
       };
     }
+    if (sanitizedConfig.speech) {
+      sanitizedConfig.speech = {
+        ...sanitizedConfig.speech,
+        groqApiKey: '',
+        geminiApiKey: ''
+      };
+    }
     fs.writeFileSync(CONFIG_PATH, JSON.stringify(sanitizedConfig, null, 2), 'utf-8');
   } catch (err) {
     console.error('Erreur lors de la sauvegarde de config.json:', err);

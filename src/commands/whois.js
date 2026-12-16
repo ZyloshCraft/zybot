@@ -63,9 +63,10 @@ export default {
       return;
     }
 
-    // Normaliser JID
-    targetJid = targetJid.split('@')[0].split(':')[0] + '@s.whatsapp.net';
-    const rawNumber = targetJid.split('@')[0];
+    // Normaliser JID en préservant @lid
+    const isLidTarget = targetJid.endsWith('@lid');
+    const rawNumber = targetJid.split('@')[0].split(':')[0];
+    targetJid = `${rawNumber}${isLidTarget ? '@lid' : '@s.whatsapp.net'}`;
     const country = getCountryName(rawNumber);
 
     await replyOrEdit(sock, jid, msg, `🔎 Analyse du profil de +${rawNumber} en cours...`);

@@ -5,9 +5,10 @@ import { getContact } from '../services/contactStore.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { formatLong } from '../utils/ui.js';
+import { getConfig } from '../config.js';
 import { getTacosCount } from './tacos.js';
 
-const TAVERNE_JID = '120363421814868699@g.us';
+const DEFAULT_TAVERNE_JID = '120363421814868699@g.us';
 const PROFIL_COOLDOWN_MS = 60 * 60 * 1000;
 const profilLastUsed = new Map();
 
@@ -59,7 +60,8 @@ export default {
     }
 
     const cleanNum = targetJid.split('@')[0].split(':')[0];
-    const targetGroup = jid.endsWith('@g.us') ? jid : TAVERNE_JID;
+    const taverneJid = getConfig().hub?.taverne || DEFAULT_TAVERNE_JID;
+    const targetGroup = jid.endsWith('@g.us') ? jid : taverneJid;
 
     let groupName = "Taverne d'Ionia";
     try {

@@ -8,7 +8,7 @@ function escapeDrawtext(str) {
   return String(str || '')
     .replace(/\\/g, '\\\\')
     .replace(/:/g, '\\:')
-    .replace(/'/g, "\\'")
+    .replace(/'/g, '’')
     .replace(/%/g, '\\%')
     .replace(/\n/g, ' ');
 }
@@ -32,7 +32,7 @@ function findFontFile() {
  */
 export async function generateGlobalWrappedVideo() {
   const g = getGlobalWrapped();
-  const outPath = path.join(os.tmpdir(), `zybot_wrapped_${Date.now()}.mp4`);
+  const outPath = path.join(os.tmpdir(), `zybot_wrapped_${Date.now()}_${Math.floor(Math.random() * 10000)}.mp4`);
   const font = findFontFile();
   const fontOpt = font ? `:fontfile=${escapeDrawtext(font)}` : '';
 

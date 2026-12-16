@@ -413,22 +413,23 @@
     }, { passive: true });
 
     async function init() {
-      const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
-      const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
-      const target = parts[1] || new URLSearchParams(window.location.search).get('id') || '';
-      const preview = new URLSearchParams(window.location.search).get('preview') || '';
-      const res = await fetch(`${basePath}/api/public/wrapped/${encodeURIComponent(target)}${preview ? '?preview=' + encodeURIComponent(preview) : ''}`);
-      const data = await res.json();
+      try {
+        const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
+        const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
+        const target = parts[1] || new URLSearchParams(window.location.search).get('id') || '';
+        const preview = new URLSearchParams(window.location.search).get('preview') || '';
+        const res = await fetch(`${basePath}/api/public/wrapped/${encodeURIComponent(target)}${preview ? '?preview=' + encodeURIComponent(preview) : ''}`);
+        const data = await res.json();
 
-      if (!data.success) {
-        document.getElementById('slideBody').innerHTML = `<div class="text-sm text-[#aaa398]">${esc(data.error || 'Wrapped indisponible')}</div>`;
-        return;
-      }
+        if (!data.success) {
+          document.getElementById('slideBody').innerHTML = `<div class="text-sm text-[#aaa398]">${esc(data.error || 'Wrapped indisponible')}</div>`;
+          return;
+        }
 
-      const w = data.wrapped;
-      wrappedData = w;
-      quizOptions = buildQuizOptions(w.totalMessages);
-      document.getElementById('memberBadge').textContent = w.name;
+        const w = data.wrapped;
+        wrappedData = w;
+        quizOptions = buildQuizOptions(w.totalMessages);
+        document.getElementById('memberBadge').textContent = w.name;
 
       slides = [
         // 1. Intro
@@ -595,7 +596,10 @@
         }
       ];
 
-      renderSlide();
+        renderSlide();
+      } catch (err) {
+        document.getElementById('slideBody').innerHTML = '<div class="text-sm text-[#aaa398]">Impossible de charger ce Wrapped</div>';
+      }
     }
 
     init();

@@ -1,7 +1,7 @@
 import { downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
 import { getConfig } from '../config.js';
 import { checkImageNsfw } from '../services/nsfwDetector.js';
-import { getCachedGroupMetadata } from '../utils/groupCache.js';
+import { getCachedGroupMetadata, findBotParticipant } from '../utils/groupCache.js';
 
 /**
  * Vérifie si le bot est administrateur dans le groupe
@@ -12,8 +12,7 @@ import { getCachedGroupMetadata } from '../utils/groupCache.js';
 async function checkBotAdminStatus(sock, jid) {
   try {
     const meta = await getCachedGroupMetadata(sock, jid);
-    const myNumber = sock.user?.id ? sock.user.id.split(':')[0] : null;
-    const botPart = meta?.participants?.find((p) => p.id.includes(myNumber));
+    const botPart = findBotParticipant(sock, meta);
     const isBotAdmin = botPart?.admin === 'admin' || botPart?.admin === 'superadmin';
     const groupName = meta?.subject || jid;
 

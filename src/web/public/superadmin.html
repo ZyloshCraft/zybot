@@ -1276,7 +1276,10 @@
       if (!sel || !Array.isArray(availableGroups)) return;
       const cur = sel.value;
       sel.innerHTML = '<option value="">Tous les groupes & chats</option>' +
-        availableGroups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name || g.id)}</option>`).join('');
+        availableGroups.map(g => {
+          const gid = g.jid || g.groupJid || g.id || '';
+          return `<option value="${escapeHtml(gid)}">${escapeHtml(g.name || g.groupName || gid)}</option>`;
+        }).join('');
       if (cur) sel.value = cur;
     }
 
@@ -1298,7 +1301,10 @@
           listEl.innerHTML = '<div class="p-8 text-center text-xs text-[#6b7282]">Aucun message trouvé sur les 15 derniers jours.</div>';
           return;
         }
-        const groupMap = new Map((availableGroups || []).map(g => [g.id, g.name || g.id]));
+        const groupMap = new Map((availableGroups || []).map(g => {
+          const gid = g.jid || g.groupJid || g.id || '';
+          return [gid, g.name || g.groupName || gid];
+        }));
         listEl.innerHTML = data.items.map(m => {
           const dt = m.timestamp ? new Date(m.timestamp).toLocaleString('fr-FR') : '—';
           const chatName = groupMap.get(m.chatJid) || m.chatJid;
@@ -1535,7 +1541,11 @@
           optionsHtml += `<option value="${g.jid}">${escapeHtml(name)}${count}</option>`;
         });
 
-        if (targetSelect) targetSelect.innerHTML = optionsHtml;
+        const prevTargetVal = targetSelect?.value || document.getElementById('targetGroupManualInput')?.value?.trim() || '';
+        if (targetSelect) {
+          targetSelect.innerHTML = optionsHtml;
+          if (prevTargetVal) targetSelect.value = prevTargetVal;
+        }
         if (gwSelect) gwSelect.innerHTML = optionsHtml;
         if (schedSelect) schedSelect.innerHTML = optionsHtml;
       } catch (err) {}
@@ -1569,8 +1579,8 @@
         const res = await fetch(`${API_BASE}/permissions`);
         const data = await res.json();
 
-        const trusted = data.trustedUsers || [];
-        const revoked = data.revokedUsers || [];
+        const trusted = data.trusted || data.trustedUsers || [];
+        const revoked = data.revoked || data.revokedUsers || [];
 
         document.getElementById('kpiTrustedCount').textContent = trusted.length;
         document.getElementById('kpiRevokedCount').textContent = revoked.length;
@@ -1615,16 +1625,18 @@
         if (revoked.length === 0) {
           revokedTbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-[#a3a9b8]">Aucun membre révoqué.</td></tr>';
         } else {
-          revokedTbody.innerHTML = revoked.map(u => `
+          revokedTbody.innerHTML = revoked.map(u => {
+            const rNum = u.number || u.target || (u.id ? u.id.split('@')[0] : '');
+            return `
             <tr class="hover:bg-[#1c202a]/40 transition-colors">
-              <td class="py-2.5 px-4 font-mono tabular-nums text-[#eef0f5]">${u.target}</td>
+              <td class="py-2.5 px-4 font-mono tabular-nums text-[#eef0f5]">${escapeHtml(rNum)}</td>
               <td class="py-2.5 px-4 text-[#a3a9b8]">${escapeHtml(u.name || '—')}</td>
               <td class="py-2.5 px-4 text-right">
-                <button onclick="removePerm('${u.target}')" class="px-2 py-1 rounded bg-[#0f1116] border border-white/[0.08] hover:border-emerald-800 text-emerald-300 text-xs transition-colors">
+                <button onclick="removePerm('${escapeHtml(rNum)}')" class="px-2 py-1 rounded bg-[#0f1116] border border-white/[0.08] hover:border-emerald-800 text-emerald-300 text-xs transition-colors">
                   Réhabiliter </button>
               </td>
             </tr>
-          `).join('');
+          `;}).join('');
         }
       } catch (err) {}
     }
@@ -1778,6 +1790,10 @@
         const dt = e.dataTransfer;
         const files = dt.files;
         if (files && files.length) handleSelectedMediaFile(files[0]);
+      });
+
+      dropZone.addEventListener('click', (e) => {
+        if (e.target !== fileInput) fileInput.click();
       });
 
       fileInput.addEventListener('change', (e) => {
@@ -2818,9 +2834,16 @@
             geminiInput.value = currentConfig.passwords.geminiApiKey;
           }
           if (aiModelSelect && currentConfig.passwords.aiModel) {
-            aiModelSelect.value = currentConfig.passwords.aiModel;
+            const mVal = currentConfig.passwords.aiModel;
+            if (!Array.from(aiModelSelect.options).some(o => o.value === mVal)) {
+              const opt = document.createElement('option');
+              opt.value = mVal;
+              opt.textContent = mVal;
+              aiModelSelect.appendChild(opt);
+            }
+            aiModelSelect.value = mVal;
             if (currentModelBadge) {
-              currentModelBadge.textContent = currentConfig.passwords.aiModel;
+              currentModelBadge.textContent = mVal;
             }
           }
         }
@@ -3023,7 +3046,7 @@
       const search = (document.getElementById('adSearchInput')?.value || '').toLowerCase().trim();
 
       let filtered = adCache;
-      if (adCurrentFilter== 'all') {
+      if (adCurrentFilter !== 'all') {
         filtered = filtered.filter(x => x.type === adCurrentFilter);
       }
       if (search) {
@@ -3139,7 +3162,7 @@
       const search = (document.getElementById('auditSearchInput')?.value || '').toLowerCase().trim();
 
       let filtered = auditCache;
-      if (auditCurrentFilter== 'all') {
+      if (auditCurrentFilter !== 'all') {
         filtered = filtered.filter(l => l.type === auditCurrentFilter);
       }
       if (search) {

@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from './config.js';
+import { loadConfig, getConfig } from './config.js';
 import { createWhatsAppClient, getActiveSocket } from './client.js';
 import { startScheduler } from './services/scheduler.js';
 import { startAutoUpdater } from './services/autoUpdater.js';
 import { startWeeklyBackup } from './services/backupService.js';
-import { isWrappedPublished, markWrappedPublished } from './services/wrappedStore.js';
+import { isWrappedPublished, markWrappedPublished, saveWrappedStore } from './services/wrappedStore.js';
+import { saveMessageHistory } from './services/messageStore.js';
+import { saveGroupActivity } from './services/groupActivityStore.js';
 import { generateGlobalWrappedVideo } from './services/wrappedVideo.js';
 import { startWebServer, stopWebServer } from './web/server.js';
 
@@ -94,25 +96,27 @@ createWhatsAppClient().catch((err) => {
   process.exit(1);
 });
 
+function flushStores() {
+  try { saveWrappedStore(); } catch {}
+  try { saveMessageHistory(); } catch {}
+  try { saveGroupActivity(); } catch {}
+}
+
 // Gestion des arrêts propres
-process.on('exit', () => {
+let shuttingDown = false;
+function handleExitSignal(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  if (signal) console.log(`\n🛑 Arrêt du selfbot demandé (${signal}). Au revoir !`);
+  flushStores();
   stopWebServer();
   cleanupPid();
-});
+  if (signal) process.exit(0);
+}
 
-process.on('SIGINT', () => {
-  console.log('\n🛑 Arrêt du selfbot demandé (SIGINT). Au revoir !');
-  stopWebServer();
-  cleanupPid();
-  process.exit(0);
-});
-
-process.on('SIGTERM', () => {
-  console.log('\n🛑 Arrêt du selfbot demandé (SIGTERM). Au revoir !');
-  stopWebServer();
-  cleanupPid();
-  process.exit(0);
-});
+process.on('exit', () => handleExitSignal(null));
+process.on('SIGINT', () => handleExitSignal('SIGINT'));
+process.on('SIGTERM', () => handleExitSignal('SIGTERM'));
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('⚠️ Promesse non gérée (unhandledRejection):', reason);

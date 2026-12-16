@@ -1,6 +1,7 @@
 import { addTrustedUser, removeTrustedUser, revokeUser, unrevokeUser, getAllPermissions } from '../services/permissionStore.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { normalizeMessageContent } from '@whiskeysockets/baileys';
+import { getConfig } from '../config.js';
 import { extractTextFromMessage } from '../handlers/message.js';
 import { getContact } from '../services/contactStore.js';
 
@@ -62,10 +63,21 @@ export default {
       role = roleArg.toLowerCase() === 'admin' ? 'admin' : 'modo';
     }
 
+    const rawContent = msg.message;
+    const normalized = normalizeMessageContent(rawContent) || rawContent;
+    const prefix = getConfig().prefix || '/';
+    const rawCmdText = (
+      normalized?.conversation ||
+      normalized?.extendedTextMessage?.text ||
+      normalized?.imageMessage?.caption ||
+      normalized?.videoMessage?.caption ||
+      ''
+    ).trim().toLowerCase();
+
     if (sub === 'remove' || sub === 'del' || sub === 'delete') {
       action = 'remove';
       target = args[1];
-    } else if (sub === 'revoke' || sub === 'ban' || msg.message?.conversation?.startsWith('/untrust')) {
+    } else if (sub === 'revoke' || sub === 'ban' || rawCmdText.startsWith(`${prefix}untrust`)) {
       action = 'untrust';
       target = args[1] || args[0];
     } else if (sub === 'admin' || sub === 'modo' || sub === 'mod') {
@@ -74,8 +86,6 @@ export default {
       target = args[0];
     }
 
-    const rawContent = msg.message;
-    const normalized = normalizeMessageContent(rawContent) || rawContent;
     const contextInfo =
       normalized?.extendedTextMessage?.contextInfo ||
       normalized?.[Object.keys(normalized || {})[0]]?.contextInfo;

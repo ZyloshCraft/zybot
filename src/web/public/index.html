@@ -2239,13 +2239,13 @@
         return `
           <tr class="hover:bg-[#1a1d24]/40 transition-colors">
             <td class="py-3 px-4">
-              <button type="button" onclick="openAdminMemberSheet('${u.number}')" class="text-left group">
-                <div class="font-semibold text-[#eef0f5] group-hover:text-[#e87b35] transition-colors">${u.pushName || 'Membre Taverne'}</div>
-                <div class="font-mono tabular-nums text-[#a0a7b8] text-xs">+${u.number}</div>
+              <button type="button" onclick="openAdminMemberSheet('${escapeHtml(u.number)}')" class="text-left group">
+                <div class="font-semibold text-[#eef0f5] group-hover:text-[#e87b35] transition-colors">${escapeHtml(u.pushName || 'Membre Taverne')}</div>
+                <div class="font-mono tabular-nums text-[#a0a7b8] text-xs">+${escapeHtml(u.number)}</div>
               </button>
             </td>
-            <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="${reason}">
-              ${reason}
+            <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="${escapeHtml(reason)}">
+              ${escapeHtml(reason)}
             </td>
             <td class="py-3 px-4 font-mono tabular-nums text-[#a0a7b8] text-xs">
               ${dateStr}
@@ -2255,11 +2255,11 @@
                 ${isBan ? 'BAN (3+)' : `${u.count} warn${u.count > 1 ? 's' : ''}`} </span>
             </td>
             <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="openAdminMemberSheet('${u.number}')" class="px-2.5 py-1 border border-white/[0.1] bg-[#1a1d24] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors">
+              <button onclick="openAdminMemberSheet('${escapeHtml(u.number)}')" class="px-2.5 py-1 border border-white/[0.1] bg-[#1a1d24] hover:border-[#e87b35]/50 text-[#eef0f5] text-xs font-medium transition-colors">
                 Fiche </button>
-              <button onclick="openWarnDetails('${u.number}')" class="px-2.5 py-1 rounded border border-white/[0.08] bg-[#0c0d10] hover:bg-[#1a1d24] text-slate-300 text-xs font-medium transition-colors">
+              <button onclick="openWarnDetails('${escapeHtml(u.number)}')" class="px-2.5 py-1 rounded border border-white/[0.08] bg-[#0c0d10] hover:bg-[#1a1d24] text-slate-300 text-xs font-medium transition-colors">
                 Détails </button>
-              <button onclick="confirmResetMemberWarns('${u.number}', '${u.pushName || u.number}')" class="px-2.5 py-1 rounded border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
+              <button onclick="confirmResetMemberWarns(decodeURIComponent('${encodeURIComponent(u.number)}'), decodeURIComponent('${encodeURIComponent(u.pushName || u.number)}'))" class="px-2.5 py-1 rounded border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
                 Reset </button>
             </td>
           </tr>
@@ -2456,14 +2456,14 @@
             <div class="p-3.5 rounded bg-[#0c0d10] border border-white/[0.08] space-y-2 flex flex-col justify-between">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-[#e87b35]">#${index + 1} — ${w.groupName || 'Taverne'}</span>
+                  <span class="font-semibold text-[#e87b35]">#${index + 1} — ${escapeHtml(w.groupName || 'Taverne')}</span>
                   <span class="font-mono tabular-nums text-[#a0a7b8] text-[11px]">${dateStr}</span>
                 </div>
-                <div class="text-xs text-[#eef0f5]">${w.reason || 'Aucun motif renseigné'}</div>
-                <div class="text-[11px] text-[#a0a7b8]">Par : ${w.admin || 'Admin'}</div>
+                <div class="text-xs text-[#eef0f5]">${escapeHtml(w.reason || 'Aucun motif renseigné')}</div>
+                <div class="text-[11px] text-[#a0a7b8]">Par : ${escapeHtml(w.admin || 'Admin')}</div>
               </div>
               <div class="flex justify-end pt-2 border-t border-white/[0.08]">
-                <button onclick="confirmDeleteSingleWarn('${user.number}', '${warnIdentifier}')" class="px-2 py-1 rounded bg-[#13151a] border border-rose-900/40 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
+                <button onclick="confirmDeleteSingleWarn(decodeURIComponent('${encodeURIComponent(user.number)}'), decodeURIComponent('${encodeURIComponent(String(warnIdentifier))}'))" class="px-2 py-1 rounded bg-[#13151a] border border-rose-900/40 hover:bg-rose-900/40 text-rose-300 text-xs font-medium transition-colors">
                   Supprimer ce warn </button>
               </div>
             </div>
@@ -2942,10 +2942,18 @@
       renderLogs();
     });
 
-    document.getElementById('btnCopyLogs')?.addEventListener('click', () => {
+    document.getElementById('btnCopyLogs')?.addEventListener('click', async () => {
       const text = rawLogsList.map(l => l.text).join('\n');
-      navigator.clipboard.writeText(text);
-      showToast('Logs copiés dans le presse-papier.');
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast('Logs copiés dans le presse-papier.');
+        } else {
+          showToast('Presse-papier indisponible en HTTP.', true);
+        }
+      } catch {
+        showToast('Impossible de copier les logs.', true);
+      }
     });
 
     document.getElementById('btnRestartBot')?.addEventListener('click', () => {

@@ -11,7 +11,7 @@ import { getConnectionState, getActiveSocket, clearAuthAndReconnect, refreshQrCo
 import { getAllWarnedUsers, getWarns, addWarn, clearWarns, deleteSingleWarn } from '../services/warnStore.js';
 import { getAllContacts, getContact } from '../services/contactStore.js';
 import { HISTORIC_TARGETS, resolveHistoricMembers, applyHistoricWarns } from '../services/warnResolver.js';
-import { getAllGroupsActivity, getGroupLeaderboard } from '../services/groupActivityStore.js';
+import { getAllGroupsActivity, getGroupLeaderboard, computePeakHour } from '../services/groupActivityStore.js';
 import {
   getAllPermissions,
   addTrustedUser,
@@ -178,7 +178,14 @@ function parseCookies(req) {
   if (rc) {
     rc.split(';').forEach((cookie) => {
       const parts = cookie.split('=');
-      list[parts.shift().trim()] = decodeURI(parts.join('='));
+      const key = (parts.shift() || '').trim();
+      if (!key) return;
+      const rawVal = parts.join('=');
+      try {
+        list[key] = decodeURIComponent(rawVal);
+      } catch {
+        list[key] = rawVal;
+      }
     });
   }
   return list;
@@ -299,9 +306,15 @@ export function startWebServer(customPort = null) {
 
   const server = http.createServer(async (req, res) => {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    let pathname = parsedUrl.pathname;
+    const rawPathname = parsedUrl.pathname;
+    let pathname = rawPathname;
     const method = req.method;
     const ip = getClientIp(req);
+
+    // Support du reverse proxy /bot/*
+    const hadBotPrefix = pathname === '/bot' || pathname.startsWith('/bot/');
+    if (pathname === '/bot') pathname = '/';
+    else if (pathname.startsWith('/bot/')) pathname = pathname.slice(4);
 
     // Normalisation du chemin
     if (pathname.endsWith('/') && pathname.length > 1) {
@@ -310,7 +323,7 @@ export function startWebServer(customPort = null) {
 
     // CORS headers pour flexibilité locale
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (method === 'OPTIONS') {
@@ -364,7 +377,7 @@ export function startWebServer(customPort = null) {
           activeSessions.set(token, { createdAt: Date.now(), expiresAt, ip, role });
 
           // Cookie HttpOnly sécurisé
-          const cookieHeader = `zybot_token=${token}; Path=/; Max-Age=${SESSION_DURATION_MS / 1000}; SameSite=Lax`;
+          const cookieHeader = `zybot_token=${token}; Path=/; Max-Age=${SESSION_DURATION_MS / 1000}; HttpOnly; SameSite=Lax`;
 
           return sendJson(res, 200, {
             success: true,
@@ -406,12 +419,16 @@ export function startWebServer(customPort = null) {
 
       // 3. POST /api/auth/logout
       if (pathname === '/api/auth/logout' && method === 'POST') {
+        const authHeader = req.headers['authorization'];
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+          activeSessions.delete(authHeader.substring(7).trim());
+        }
         const cookies = parseCookies(req);
         if (cookies.zybot_token) {
           activeSessions.delete(cookies.zybot_token);
         }
         return sendJson(res, 200, { success: true }, {
-          'Set-Cookie': 'zybot_token=; Path=/; Max-Age=0'
+          'Set-Cookie': 'zybot_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
         });
       }
 
@@ -541,6 +558,9 @@ function formatPhoneNumber(num) {
       }
 
       // GET /api/public/wrapped/:num : Données personnelles Wrapped
+      if (pathname === '/api/public/wrapped' && method === 'GET') {
+        return sendJson(res, 400, { success: false, error: 'Numéro de membre requis.' });
+      }
       if (pathname.startsWith('/api/public/wrapped/') && method === 'GET') {
         const target = decodeURIComponent(pathname.slice('/api/public/wrapped/'.length));
         const preview = parsedUrl.searchParams.get('preview') === '1';
@@ -1689,9 +1709,9 @@ function formatPhoneNumber(num) {
 
         const cfg = getConfig();
         const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
-        const lbData = getGroupLeaderboard(taverneJid, 'all');
-        const leaderboard = Array.isArray(lbData?.members) ? lbData.members : [];
-        const rankIdx = leaderboard.findIndex((m) => String(m.number || m.jid || '').replace(/[^0-9]/g, '') === cleanTarget);
+        const lbData = getGroupLeaderboard(taverneJid, 500, 'all');
+        const leaderboard = Array.isArray(lbData?.leaderboard) ? lbData.leaderboard : [];
+        const rankIdx = leaderboard.findIndex((m) => String(m.id || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') === cleanTarget);
         const activity = rankIdx >= 0 ? { ...leaderboard[rankIdx], rank: rankIdx + 1 } : null;
 
         return sendJson(res, 200, {
@@ -1746,7 +1766,7 @@ function formatPhoneNumber(num) {
 
       if (wantsBtop) {
         if (!isAuthenticated(req)) {
-          res.writeHead(302, { Location: './' });
+          res.writeHead(302, { Location: hadBotPrefix ? '/bot/' : '/' });
           return res.end();
         }
         filePath = path.join(PUBLIC_DIR, 'btop.html');

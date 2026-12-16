@@ -71,7 +71,8 @@ export const OWNER_ONLY_COMMANDS = [
   'trust', 'trusted', 'untrust', 'perms', 'permissions',
   'dnd', 'alert', 'alias', 'temp',
   'groupe', 'group', 'groupes', 'groups',
-  'recap', 'bot', 'program', 'programmer', 'whois'
+  'recap', 'bot', 'program', 'programmer', 'whois',
+  'pi', 'dossier', 'antinsfw'
 ];
 
 const ALIAS_TO_CANONICAL = {
@@ -79,12 +80,16 @@ const ALIAS_TO_CANONICAL = {
   signalement: 'report',
   profile: 'profil',
   stats: 'profil',
+  taco: 'tacos',
+  wrap: 'wrapped',
   av: 'warn',
   kick: 'ban',
+  deban: 'unban',
   unmute: 'mute',
   vocal: 'texte',
   transcrire: 'texte',
   transcribe: 'texte',
+  transcription: 'texte',
   macro: 'r',
   macros: 'r',
   faq: 'r',
@@ -101,7 +106,17 @@ const ALIAS_TO_CANONICAL = {
   group: 'groupe',
   groupes: 'groupe',
   groups: 'groupe',
-  programmer: 'program'
+  programmer: 'program',
+  restart: 'reboot',
+  maj: 'update',
+  upgrade: 'update',
+  alerte: 'alert',
+  aliases: 'alias',
+  ephemere: 'temp',
+  autoexpire: 'temp',
+  modifier: 'edit',
+  statistiques: 'recap',
+  rapport: 'recap'
 };
 
 export function canonicalizeCommand(name) {
@@ -365,7 +380,7 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
 
   const config = getConfig();
   const taverneJid = config.hub?.taverne || '120363421814868699@g.us';
-  const adminTaverneJid = config.hub?.adminTaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
+  const adminTaverneJid = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
   const isTaverne = groupJid === taverneJid;
   const isTaverneOrAdmin = isTaverne || groupJid === adminTaverneJid;
 
@@ -383,13 +398,15 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
 
   // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué, uniquement dans la Taverne)
   const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
-  if (defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd))) {
-    return isTaverne;
+  if ((defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd))) && isTaverne) {
+    return true;
   }
 
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
   if (!level) return false;
   if (level === 'owner') return true;
+
+  if (cmd === 'wrapped' && isTaverneOrAdmin) return true;
 
   if (level === 'admin') {
     if (Array.isArray(saved?.admin)) {

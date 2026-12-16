@@ -326,7 +326,9 @@ export function startScheduler(getSocket) {
   ensureMediaDir();
   console.log('⏰ Service de programmation de messages démarré (avec support média enrichi).');
 
+  let isDispatching = false;
   intervalId = setInterval(async () => {
+    if (isDispatching) return;
     const sock = getSocket();
     if (!sock) return;
 
@@ -336,16 +338,26 @@ export function startScheduler(getSocket) {
 
     if (!dueItems.length) return;
 
-    for (const item of dueItems) {
-      try {
-        await dispatchScheduledMessage(sock, item);
-      } catch (err) {
-        console.error(`[Scheduler] Erreur lors de l'envoi du message programmé ${item.id}:`, err);
+    isDispatching = true;
+    const dispatchedIds = new Set();
+    try {
+      for (const item of dueItems) {
+        try {
+          await dispatchScheduledMessage(sock, item);
+          dispatchedIds.add(item.id);
+        } catch (err) {
+          console.error(`[Scheduler] Erreur lors de l'envoi du message programmé ${item.id}:`, err);
+        }
       }
-    }
 
-    // Retirer les éléments envoyés
-    const remaining = list.filter((item) => item.targetTimestamp > now);
-    saveScheduled(remaining);
+      // Retirer uniquement les éléments effectivement envoyés sans écraser les ajouts concurrents
+      if (dispatchedIds.size > 0) {
+        const latest = loadScheduled();
+        saveScheduled(latest.filter((item) => !dispatchedIds.has(item.id)));
+      }
+    } finally {
+      isDispatching = false;
+    }
   }, 5000);
+  if (typeof intervalId.unref === 'function') intervalId.unref();
 }

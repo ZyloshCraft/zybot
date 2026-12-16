@@ -2,6 +2,7 @@ import { getGroupLeaderboard, getAllGroupsActivity } from '../services/groupActi
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { formatLong } from '../utils/ui.js';
+import { getConfig } from '../config.js';
 
 export default {
   name: 'top',
@@ -56,7 +57,7 @@ export default {
     if (!isGroup && targetJid === jid) {
       // Si un non-propriétaire tape /top en privé, cibler uniquement la Taverne d'Ionia (ne jamais lister les autres groupes)
       if (!isOwner) {
-        targetJid = '120363421814868699@g.us';
+        targetJid = getConfig().hub?.taverne || '120363421814868699@g.us';
       } else {
         // Si on est en privé (propriétaire) et qu'aucun groupe n'est spécifié, lister les groupes actifs
         const all = getAllGroupsActivity();

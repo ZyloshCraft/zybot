@@ -79,7 +79,7 @@ export function searchContactByPseudo(query) {
     const notify = (c.notify || '').toLowerCase().replace(/[@~*]/g, '').trim();
     const name = (c.name || '').toLowerCase().replace(/[@~*]/g, '').trim();
 
-    if (notify === cleanQ || notify.includes(cleanQ) || cleanQ.includes(notify)) {
+    if (notify && (notify === cleanQ || notify.includes(cleanQ) || cleanQ.includes(notify))) {
       return c;
     }
     if (name && (name === cleanQ || name.includes(cleanQ) || cleanQ.includes(name))) {

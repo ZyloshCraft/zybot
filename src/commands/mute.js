@@ -1,4 +1,5 @@
 import { normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/baileys';
+import { getConfig } from '../config.js';
 import { formatShort, formatLong, formatError, formatUsage } from '../utils/ui.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
 import { getContact } from '../services/contactStore.js';
@@ -33,8 +34,17 @@ export default {
       return;
     }
 
-    const rawText = (msg.message?.conversation || msg.message?.extendedTextMessage?.text || '').trim().toLowerCase();
-    const isUnmuteAlias = rawText.startsWith('/unmute') || args[0]?.toLowerCase() === 'off';
+    const rawContent = msg.message;
+    const normalized = normalizeMessageContent(rawContent) || rawContent;
+    const prefix = getConfig().prefix || '/';
+    const rawText = (
+      normalized?.conversation ||
+      normalized?.extendedTextMessage?.text ||
+      normalized?.imageMessage?.caption ||
+      normalized?.videoMessage?.caption ||
+      ''
+    ).trim().toLowerCase();
+    const isUnmuteAlias = rawText.startsWith(`${prefix}unmute`) || args[0]?.toLowerCase() === 'off';
 
     if (args[0]?.toLowerCase() === 'list') {
       const active = listGroupMutes(jid);
@@ -58,8 +68,6 @@ export default {
       return;
     }
 
-    const rawContent = msg.message;
-    const normalized = normalizeMessageContent(rawContent) || rawContent;
     const contextInfo =
       normalized?.extendedTextMessage?.contextInfo ||
       normalized?.[Object.keys(normalized || {})[0]]?.contextInfo;

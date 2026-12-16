@@ -44,3 +44,19 @@ export async function getCachedGroupMetadata(sock, jid, force = false) {
 export function invalidateGroupMetadataCache(jid) {
   if (jid) groupMetadataCache.delete(jid);
 }
+
+/**
+ * Retrouve le participant correspondant au bot dans un groupe (compatible PN et @lid)
+ */
+export function findBotParticipant(sock, meta) {
+  const participants = meta?.participants;
+  if (!sock || !Array.isArray(participants)) return null;
+  const myPn = sock.user?.id ? sock.user.id.split('@')[0].split(':')[0] : '';
+  const myLid = sock.user?.lid ? sock.user.lid.split('@')[0].split(':')[0] : '';
+  return participants.find((p) => {
+    const pid = (p.id || '').split('@')[0].split(':')[0];
+    const plid = (p.lid || '').split('@')[0].split(':')[0];
+    const ppn = (p.phoneNumber || '').split('@')[0].split(':')[0];
+    return (myPn && (pid === myPn || ppn === myPn)) || (myLid && (pid === myLid || plid === myLid));
+  }) || null;
+}

@@ -12,10 +12,11 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '../..');
 
 export const DATA_FILES = [
-  '.env',
   'config.json',
   'warns.json',
   'bans.json',
+  'mutes.json',
+  'member_notes.json',
   'group_activity.json',
   'message_history.json',
   'permissions.json',
@@ -26,7 +27,11 @@ export const DATA_FILES = [
   'audit_logs.json',
   'scheduled_messages.json',
   'macros.json',
-  'stats.json'
+  'statuses.json',
+  'stats.json',
+  'api-usage.json',
+  'wrapped-2026.json',
+  'tacos.json'
 ];
 
 const MEDIA_DIRS = ['scheduled_media', 'macros_media'];
@@ -348,11 +353,12 @@ export async function runWeeklyBackupCheck(getSocket) {
   if (now - lastTs < WEEKLY_BACKUP_INTERVAL_MS) return false;
 
   const ownerJid = `${sock.user.id.split('@')[0].split(':')[0]}@s.whatsapp.net`;
-  const { buffer, filename } = createBackupBuffer();
+  const { buffer } = createBackupBuffer();
+  const stamp = new Date(now).toISOString().slice(0, 10);
   await sock.sendMessage(ownerJid, {
     document: buffer,
     mimetype: 'application/zip',
-    fileName: filename,
+    fileName: `zybot-backup-${stamp}.zip`,
     caption: '*Backup hebdomadaire* — Sauvegarde automatique ZyBot'
   });
 

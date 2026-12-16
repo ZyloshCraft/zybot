@@ -164,6 +164,7 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
       if (!msg.message || msg.messageStubType) continue;
 
       // 3. Détection des réactions emoji (Giveaway, etc.)
+      const jid = msg.key.remoteJid;
       const normalizedContent = normalizeMessageContent(msg.message);
       const reactionMessage = normalizedContent?.reactionMessage || msg.message?.reactionMessage;
       if (reactionMessage) {
@@ -188,7 +189,6 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
         continue;
       }
 
-      const jid = msg.key.remoteJid;
       if (!jid) continue;
 
       // Capture furtive des statuts/stories WhatsApp pour l'archivage (/statut)

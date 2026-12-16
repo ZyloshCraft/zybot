@@ -133,7 +133,7 @@ function scheduleSave() {
 
 function pruneMapTop(obj, maxKeys) {
   const entries = Object.entries(obj);
-  if (entries.length <= maxKeys) return obj;
+  if (entries.length <= maxKeys * 2) return obj;
   entries.sort((a, b) => b[1] - a[1]);
   return Object.fromEntries(entries.slice(0, maxKeys));
 }
