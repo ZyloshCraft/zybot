@@ -7,7 +7,19 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-[#0c0d10] text-[#eef0f5] font-sans p-4 sm:p-8">
-  <div class="max-w-2xl mx-auto space-y-6">
+  <div id="setupGate" class="hidden max-w-sm mx-auto mt-16 bg-[#13151a] border border-white/[0.08] rounded-lg p-6 space-y-4">
+    <div>
+      <h1 class="text-base font-semibold text-[#eef0f5]">ZyBot · Accès Setup</h1>
+      <p class="text-xs text-[#a0a7b8] mt-1">Entre le code d'accès pour configurer cette instance.</p>
+    </div>
+    <form onsubmit="submitSetupCode(event)" class="space-y-3">
+      <input id="setupCodeInput" type="password" inputmode="numeric" placeholder="Code (ex: 666)" required class="w-full px-3 py-2.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-center font-mono text-sm text-[#eef0f5] outline-none">
+      <div id="setupGateErr" class="hidden text-xs text-[#e5484d]">Code invalide.</div>
+      <button type="submit" class="w-full py-2.5 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Débloquer</button>
+    </form>
+  </div>
+
+  <div id="setupMain" class="hidden max-w-2xl mx-auto space-y-6">
     <div class="flex items-center justify-between border-b border-white/[0.08] pb-4">
       <div>
         <h1 class="text-xl font-semibold text-[#eef0f5]">ZyBot · Configuration de l'instance</h1>
@@ -153,6 +165,31 @@
     document.getElementById('backSuperLink').href = `${BASE_PATH}/superadmin`;
 
     let qrRequested = false;
+    let setupCode = sessionStorage.getItem('zybot_setup_code') || '';
+
+    function setupHeaders(extra = {}) {
+      return setupCode ? { 'x-setup-code': setupCode, ...extra } : extra;
+    }
+
+    window.submitSetupCode = async function(ev) {
+      ev.preventDefault();
+      const code = document.getElementById('setupCodeInput')?.value.trim() || '';
+      const errEl = document.getElementById('setupGateErr');
+      const res = await fetch(`${API_BASE}/setup`, {
+        headers: { 'x-setup-code': code },
+        cache: 'no-store'
+      });
+      if (!res.ok) {
+        if (errEl) errEl.classList.remove('hidden');
+        return;
+      }
+      setupCode = code;
+      sessionStorage.setItem('zybot_setup_code', code);
+      document.getElementById('setupGate').classList.add('hidden');
+      document.getElementById('setupMain').classList.remove('hidden');
+      loadSetupData();
+      refreshStatusAndGroups();
+    };
 
     window.toggleInfo = function(id) {
       const el = document.getElementById(id);
@@ -167,7 +204,7 @@
       if (btn) btn.textContent = 'Génération...';
       if (qrHint) qrHint.textContent = 'Génération du QR code en cours...';
       try {
-        await fetch(`${API_BASE}/qr/refresh`, { method: 'POST' });
+        await fetch(`${API_BASE}/qr/refresh`, { method: 'POST', headers: setupHeaders() });
       } catch {}
       setTimeout(refreshStatusAndGroups, 800);
       if (btn) btn.textContent = 'Actualiser le QR code';
@@ -176,9 +213,10 @@
 
     async function refreshStatusAndGroups() {
       try {
-        const res = await fetch(`${API_BASE}/status`, { cache: 'no-store' });
+        const res = await fetch(`${API_BASE}/status`, { cache: 'no-store', headers: setupHeaders() });
         if (res.status === 401 || res.status === 403) {
-          window.location.href = `${BASE_PATH}/superadmin`;
+          document.getElementById('setupMain').classList.add('hidden');
+          document.getElementById('setupGate').classList.remove('hidden');
           return;
         }
         const st = await res.json();
@@ -208,13 +246,16 @@
     async function loadSetupData() {
       try {
         const [setupRes, groupsRes] = await Promise.all([
-          fetch(`${API_BASE}/setup`, { cache: 'no-store' }),
-          fetch(`${API_BASE}/groups`, { cache: 'no-store' })
+          fetch(`${API_BASE}/setup`, { cache: 'no-store', headers: setupHeaders() }),
+          fetch(`${API_BASE}/groups`, { cache: 'no-store', headers: setupHeaders() })
         ]);
         if (setupRes.status === 401 || setupRes.status === 403) {
-          window.location.href = `${BASE_PATH}/superadmin`;
+          document.getElementById('setupMain').classList.add('hidden');
+          document.getElementById('setupGate').classList.remove('hidden');
           return;
         }
+        document.getElementById('setupGate').classList.add('hidden');
+        document.getElementById('setupMain').classList.remove('hidden');
         const setup = await setupRes.json();
         const groupsData = await groupsRes.json();
         const groups = groupsData.groups || [];
@@ -250,7 +291,7 @@
       try {
         const res = await fetch(`${API_BASE}/setup`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: setupHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
