@@ -56,8 +56,7 @@ export function normalizeRole(role) {
 export const PUBLIC_COMMANDS = [
   'report', 'signaler', 'signalement',
   'profil', 'profile', 'stats',
-  'tacos', 'taco',
-  'wrapped', 'wrap'
+  'tacos', 'taco'
 ];
 
 export const MODO_COMMANDS = [
@@ -72,7 +71,7 @@ export const OWNER_ONLY_COMMANDS = [
   'dnd', 'alert', 'alias', 'temp',
   'groupe', 'group', 'groupes', 'groups',
   'recap', 'bot', 'program', 'programmer', 'whois',
-  'pi', 'dossier', 'antinsfw'
+  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap'
 ];
 
 const ALIAS_TO_CANONICAL = {
@@ -125,7 +124,7 @@ export function canonicalizeCommand(name) {
 }
 
 export const DEFAULT_ROLE_COMMANDS = {
-  default: ['report', 'profil', 'tacos', 'wrapped'],
+  default: ['report', 'profil', 'tacos'],
   modo: ['warn', 'ban', 'unban', 'mute', 'texte', 'id', 'r', 'help']
 };
 
@@ -405,8 +404,6 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });
   if (!level) return false;
   if (level === 'owner') return true;
-
-  if (cmd === 'wrapped' && isTaverneOrAdmin) return true;
 
   if (level === 'admin') {
     if (Array.isArray(saved?.admin)) {

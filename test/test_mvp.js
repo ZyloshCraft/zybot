@@ -1956,10 +1956,23 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
     },
     jid: taverne,
     args: ['@33688776655'],
-    isOwner: false,
+    isOwner: true,
     isAdmin: true
   });
   assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('https://zylosh.playit.plus/bot/wrapped/33688776655?preview=1'));
+
+  await wrappedCmd.execute({
+    sock: mockSock55,
+    msg: { key: { remoteJid: taverne, fromMe: true, id: 'mw55_glob' }, message: { conversation: '/wrapped global' } },
+    jid: taverne,
+    args: ['global'],
+    isOwner: true,
+    isAdmin: true
+  });
+  assert.ok(wReply.includes('https://zylosh.playit.plus/bot/wrapped/global'));
+
+  const { canUserExecuteCommand: canExecWrapped } = await import('../src/services/permissionStore.js');
+  assert.strictEqual(await canExecWrapped({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'wrapped', groupJid: taverne, isOwner: false }), false, '/wrapped doit être réservé au propriétaire');
 
   startWebServer(3068);
   await new Promise(r => setTimeout(r, 80));
@@ -1973,6 +1986,11 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
     assert.strictEqual(apiRes.status, 200);
     const apiJson = await apiRes.json();
     assert.ok(apiJson.success && apiJson.wrapped.number === '33688776655');
+
+    const globalApiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?preview=1');
+    assert.strictEqual(globalApiRes.status, 200);
+    const globalApiJson = await globalApiRes.json();
+    assert.ok(globalApiJson.success && globalApiJson.isGlobal && globalApiJson.global);
   } finally {
     stopWebServer();
   }

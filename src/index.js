@@ -8,7 +8,6 @@ import { startAutoUpdater } from './services/autoUpdater.js';
 import { startWeeklyBackup } from './services/backupService.js';
 import { isWrappedPublished, markWrappedPublished, saveWrappedStore } from './services/wrappedStore.js';
 import { saveMessageHistory } from './services/messageStore.js';
-import { generateGlobalWrappedVideo } from './services/wrappedVideo.js';
 import { startWebServer, stopWebServer } from './web/server.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -74,10 +73,9 @@ const wrappedTimer = setInterval(async () => {
   try {
     const cfg = getConfig();
     const taverneJid = cfg.hub?.taverne || '120363421814868699@g.us';
-    const videoBuf = await generateGlobalWrappedVideo();
+    const baseUrl = (cfg.web?.publicUrl || 'https://zylosh.playit.plus/bot').replace(/\/+$/, '');
     await sock.sendMessage(taverneJid, {
-      video: videoBuf,
-      caption: '*Wrapped 2026 · Taverne d\'Ionia* — Bilan de l\'année\nTape `/wrapped` pour découvrir ta fiche perso !'
+      text: `*Wrapped 2026 · Taverne d'Ionia* — Bilan de l'année\nDécouvre le bilan global ici : ${baseUrl}/wrapped/global`
     });
     markWrappedPublished();
   } catch (err) {

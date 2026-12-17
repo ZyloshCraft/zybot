@@ -386,8 +386,10 @@
       }
     }
 
+    let isGlobalMode = false;
+
     function nextSlide() {
-      if (current === 1 && !quizDone) return;
+      if (!isGlobalMode && current === 1 && !quizDone) return;
       if (current < slides.length - 1) { current++; renderSlide(); }
     }
     function prevSlide() {
@@ -423,6 +425,83 @@
 
         if (!data.success) {
           document.getElementById('slideBody').innerHTML = `<div class="text-sm text-[#aaa398]">${esc(data.error || 'Wrapped indisponible')}</div>`;
+          return;
+        }
+
+        if (data.isGlobal && data.global) {
+          isGlobalMode = true;
+          const g = data.global;
+          document.getElementById('memberBadge').textContent = 'Bilan Global';
+          const topTalkersHtml = (g.topTalkers || []).map((t) => `
+            <div class="flex justify-between items-center bg-[#1c1a18] px-4 py-3 rounded-lg border border-[#efe9de]/[0.08]">
+              <span class="text-sm text-[#efe9de]">#${t.rank} ${esc(t.name)}</span>
+              <span class="font-mono-num text-xs text-[#e87b35]">${(t.count || 0).toLocaleString('fr-FR')} msgs</span>
+            </div>
+          `).join('') || '<div class="text-xs text-[#8a847a]">Aucune donnée</div>';
+
+          const trophies = g.trophies || {};
+          const trophyRow = (label, item, suffix = '') => `
+            <div class="flex justify-between items-center">
+              <span class="text-[#aaa398]">${label}</span>
+              <span class="font-mono-num text-[#efe9de]">${item ? `${esc(item.name)} (${item.value}${suffix})` : '--'}</span>
+            </div>
+          `;
+
+          slides = [
+            {
+              html: `
+                <div class="text-xs text-[#e87b35] font-medium mb-4 reveal-item">Taverne d'Ionia · 2026</div>
+                <h1 class="text-3xl font-medium text-[#efe9de] mb-3 reveal-item d1">Le bilan de la Taverne</h1>
+                <p class="text-sm text-[#aaa398] max-w-xs leading-relaxed reveal-item d2">Voici les chiffres collectifs, les records et les trophées de l'année.</p>
+                <div class="mt-8 text-xs text-[#8a847a] reveal-item d3">Appuie à droite pour commencer</div>
+              `
+            },
+            {
+              countTarget: g.totalMessages || 0,
+              countDelay: 500,
+              countDuration: 2500,
+              suspense: true,
+              html: `
+                <div class="text-xs text-[#aaa398] mb-2">Activité totale</div>
+                <div class="text-sm text-[#8a847a] mb-3 reveal-item">Messages échangés dans le groupe</div>
+                <div id="animCount" class="text-6xl font-medium font-mono-num text-[#e87b35] my-4">0</div>
+                <div class="text-xs font-mono-num text-[#aaa398] bg-[#1c1a18] px-4 py-2 rounded-lg border border-[#efe9de]/[0.08] reveal-item d2">
+                  Heure de pic : ${g.peakHour || 0}h${g.peakDay ? ` · Record : ${esc(g.peakDay.date)} (${g.peakDay.count})` : ''}
+                </div>
+              `
+            },
+            {
+              html: `
+                <div class="text-xs text-[#e87b35] font-medium mb-3 reveal-item">Podium de la Taverne</div>
+                <div class="w-full max-w-xs space-y-2.5 text-left reveal-item d1">${topTalkersHtml}</div>
+              `
+            },
+            {
+              html: `
+                <div class="text-xs text-[#aaa398] mb-3 reveal-item">Médias &amp; Modération</div>
+                <div class="grid grid-cols-2 gap-3 w-full max-w-xs text-left text-xs bg-[#1c1a18] p-4 rounded-xl border border-[#efe9de]/[0.08] reveal-item d1">
+                  <div><span class="text-[#8a847a]">Vocaux</span><div class="font-mono-num text-sm text-[#efe9de] mt-1">${g.totalVocals || 0} (${g.totalVocalMinutes || 0}m)</div></div>
+                  <div><span class="text-[#8a847a]">Stickers</span><div class="font-mono-num text-sm text-[#efe9de] mt-1">${g.totalStickers || 0}</div></div>
+                  <div><span class="text-[#8a847a]">Supprimés</span><div class="font-mono-num text-sm text-[#efe9de] mt-1">${g.totalDeleted || 0}</div></div>
+                  <div><span class="text-[#8a847a]">Bans</span><div class="font-mono-num text-sm text-[#e87b35] mt-1">${g.totalBans || 0}</div></div>
+                </div>
+              `
+            },
+            {
+              html: `
+                <div class="text-xs text-[#e87b35] font-medium mb-3 reveal-item">Trophées 2026</div>
+                <div class="w-full max-w-xs space-y-2.5 text-left text-xs bg-[#1c1a18] p-4 rounded-xl border border-[#efe9de]/[0.08] reveal-item d1">
+                  ${trophyRow('Oiseau de nuit', trophies.nightOwl)}
+                  ${trophyRow('Roi du vocal', trophies.vocalKing)}
+                  ${trophyRow('Roi du sticker', trophies.stickerKing)}
+                  ${trophyRow('Réveilleur', trophies.reviver)}
+                  ${trophyRow('Meilleur streak', trophies.longestStreak, 'j')}
+                  ${trophyRow('Plus gros pavé', trophies.biggestPave, ' car.')}
+                </div>
+              `
+            }
+          ];
+          renderSlide();
           return;
         }
 

@@ -60,7 +60,7 @@ import {
 } from '../services/statusStore.js';
 import { getAllBans, deleteBanRecord, removeBanByNumber } from '../services/banStore.js';
 import { getApiUsageStats, resetApiUsageStats } from '../services/apiUsageStore.js';
-import { getUserWrapped, isWrappedUnlocked } from '../services/wrappedStore.js';
+import { getUserWrapped, getGlobalWrapped, isWrappedUnlocked } from '../services/wrappedStore.js';
 
 // Cache des groupes WhatsApp pour éviter le spam de requêtes Baileys
 let groupsParticipatingCache = { data: null, timestamp: 0 };
@@ -567,6 +567,9 @@ function formatPhoneNumber(num) {
         const preview = parsedUrl.searchParams.get('preview') === '1';
         if (!isWrappedUnlocked() && !preview) {
           return sendJson(res, 403, { success: false, error: 'Le Wrapped 2026 sera débloqué le 1er janvier 2027.' });
+        }
+        if (target.toLowerCase() === 'global') {
+          return sendJson(res, 200, { success: true, isGlobal: true, global: getGlobalWrapped() });
         }
         const wrapped = getUserWrapped(target);
         if (!wrapped) {

@@ -5,34 +5,30 @@ import { formatShort, formatError } from '../utils/ui.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { searchContactByPseudo } from '../services/contactStore.js';
 import { getUserWrapped, isWrappedUnlocked, syncWrappedIdentities } from '../services/wrappedStore.js';
-import { generateGlobalWrappedVideo } from '../services/wrappedVideo.js';
 
 export default {
   name: 'wrapped',
   aliases: ['wrap'],
   description: 'Affiche votre Wrapped 2026 (ou génère la vidéo globale avec /wrapped global)',
-  async execute({ sock, msg, jid, args = [], isOwner, isAdmin }) {
-    const sub = args[0]?.toLowerCase();
-
-    // 1. /wrapped global (ou /wrapped gobal) : vidéo MP4 globale (Admin / Owner)
-    if (sub === 'global' || sub === 'gobal') {
-      if (!isOwner && !isAdmin) {
-        try {
-          await sock.sendMessage(jid, { react: { text: '🔒', key: msg.key } });
-        } catch {}
-        return;
-      }
-
-      await replyOrEdit(sock, jid, msg, '*Wrapped 2026* — Génération de la vidéo globale en cours...');
+  async execute({ sock, msg, jid, args = [], isOwner }) {
+    if (!isOwner) {
       try {
-        const videoBuf = await generateGlobalWrappedVideo();
-        await sock.sendMessage(jid, {
-          video: videoBuf,
-          caption: '*Wrapped 2026 · Taverne d\'Ionia* — Bilan de l\'année\nTape `/wrapped` pour découvrir ta fiche perso.'
-        });
-      } catch (err) {
-        await replyOrEdit(sock, jid, msg, formatError('Wrapped', err.message));
-      }
+        await sock.sendMessage(jid, { react: { text: '🔒', key: msg.key } });
+      } catch {}
+      return;
+    }
+
+    const sub = args[0]?.toLowerCase();
+    const cfg = getConfig();
+    const baseUrl = (cfg.web?.publicUrl || 'https://zylosh.playit.plus/bot').replace(/\/+$/, '');
+
+    // 1. /wrapped global (ou /wrapped gobal) : lien vers le Wrapped Global
+    if (sub === 'global' || sub === 'gobal') {
+      const globalUrl = `${baseUrl}/wrapped/global`;
+      const text = formatShort('Wrapped 2026 · Taverne d\'Ionia', 'Bilan global de l\'année', [
+        `Découvre les stats globales et les trophées : ${globalUrl}`
+      ]);
+      await replyOrEdit(sock, jid, msg, text);
       return;
     }
 
@@ -79,8 +75,6 @@ export default {
       return;
     }
 
-    const cfg = getConfig();
-    const baseUrl = (cfg.web?.publicUrl || 'https://zylosh.playit.plus/bot').replace(/\/+$/, '');
     const previewQuery = !unlocked ? '?preview=1' : '';
     const storyUrl = `${baseUrl}/wrapped/${w.number}${previewQuery}`;
 
