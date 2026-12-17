@@ -71,7 +71,7 @@ export const OWNER_ONLY_COMMANDS = [
   'dnd', 'alert', 'alias', 'temp',
   'groupe', 'group', 'groupes', 'groups',
   'recap', 'bot', 'program', 'programmer', 'whois',
-  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap'
+  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap', 'on', 'off'
 ];
 
 const ALIAS_TO_CANONICAL = {

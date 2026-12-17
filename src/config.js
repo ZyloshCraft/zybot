@@ -36,6 +36,7 @@ for (const envPath of possibleEnvPaths) {
 
 const DEFAULT_CONFIG = {
   prefix: '/',
+  botEnabled: true,
   alerts: {
     enabled: true,
     strict: true,

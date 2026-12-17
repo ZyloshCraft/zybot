@@ -203,6 +203,20 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
       const text = extractTextFromMessage(msg.message).trim();
       const isOwner = isOwnerMessage(sock, msg);
 
+      // Si le bot est désactivé (/off), n'autoriser que /on (et /off) par le propriétaire
+      if (config.botEnabled === false) {
+        if (isOwner && text.startsWith(prefix)) {
+          const cmdName = text.slice(prefix.length).trim().split(/\s+/)[0]?.toLowerCase();
+          if (cmdName === 'on' || cmdName === 'off') {
+            const cmdObj = getCommand(cmdName);
+            if (cmdObj) {
+              await cmdObj.execute({ sock, msg, jid, args: [], restartClient, isOwner: true, isAdmin: true });
+            }
+          }
+        }
+        continue;
+      }
+
       // Statistiques quotidiennes
       if (isOwner) {
         recordMessageSent();

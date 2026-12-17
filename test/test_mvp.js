@@ -2000,4 +2000,36 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
 }
 console.log('✅ Test 55 réussi : Collecteur Wrapped 2026 et /wrapped @membre validés.');
 
+// Test 56 : Commandes /on et /off (propriétaire uniquement)
+{
+  const toggleCmd = getCommand('on');
+  assert.ok(toggleCmd && getCommand('off') === toggleCmd, '/on et /off doivent être enregistrés');
+  const { canUserExecuteCommand: canExecToggle } = await import('../src/services/permissionStore.js');
+  assert.strictEqual(await canExecToggle({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'off', groupJid: '120363421814868699@g.us', isOwner: false }), false);
+
+  let tReply = '';
+  const mockSock56 = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_j, c) => { tReply = c.text; return { key: { id: 't56' } }; }
+  };
+  await toggleCmd.execute({
+    sock: mockSock56,
+    msg: { key: { remoteJid: '33766337937@s.whatsapp.net', fromMe: true, id: 'm56_off' }, message: { conversation: '/off' } },
+    jid: '33766337937@s.whatsapp.net',
+    isOwner: true
+  });
+  assert.strictEqual(getConfig().botEnabled, false);
+  assert.ok(tReply.includes('désactivé'));
+
+  await toggleCmd.execute({
+    sock: mockSock56,
+    msg: { key: { remoteJid: '33766337937@s.whatsapp.net', fromMe: true, id: 'm56_on' }, message: { conversation: '/on' } },
+    jid: '33766337937@s.whatsapp.net',
+    isOwner: true
+  });
+  assert.strictEqual(getConfig().botEnabled, true);
+  assert.ok(tReply.includes('activé'));
+}
+console.log('✅ Test 56 réussi : Commandes /on et /off validées.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');
