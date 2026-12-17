@@ -148,44 +148,25 @@ export default {
     const totalCount = stats[senderNum].count;
     saveTacosStats(stats);
 
-    // 1 chance sur 15 : événement rare / easter egg
+    // 1 chance sur 15 : événement rare / easter egg -> réaction emoji uniquement (zéro flood)
     const eggRoll = Math.floor(Math.random() * 15);
+    let reactionEmoji = '🌮';
     if (eggRoll === 0) {
-      await replyOrEdit(
-        sock,
-        jid,
-        msg,
-        `*Serveur* : _Le serveur s'est trompé de table et vous sert une salade verte..._\nNote du chef : 0/10 · Total : ${totalCount} tacos`
-      );
-      return;
-    }
-    if (eggRoll === 1) {
-      await replyOrEdit(
-        sock,
-        jid,
-        msg,
-        `*Serveur* : _Oups, le chef a oublié la sauce. Tacos sec garanti._\nNote du chef : 2/10 · Total : ${totalCount} tacos`
-      );
-      return;
-    }
-    if (eggRoll === 2 && senderNum) {
+      reactionEmoji = '🥗';
+    } else if (eggRoll === 1) {
+      reactionEmoji = '🌵';
+    } else if (eggRoll === 2 && senderNum) {
       vipFreeNext.add(senderNum);
-      await replyOrEdit(
-        sock,
-        jid,
-        msg,
-        `*Serveur* : _Tacos VIP offert par la maison ! Votre prochain /tacos est sans attente._\nRareté : VIP · Note : 10/10 · Total : ${totalCount} tacos`
-      );
-      return;
+      reactionEmoji = '🌟';
+    } else {
+      const { label } = pickRarity();
+      if (label === 'Légendaire') reactionEmoji = '👑';
+      else if (label === "Tacos maudit à l'ananas") reactionEmoji = '🍍';
+      else if (label === 'Gratiné') reactionEmoji = '🧀';
     }
 
-    const line = TACOS_LINES[Math.floor(Math.random() * TACOS_LINES.length)];
-    const { label, note } = pickRarity();
-    await replyOrEdit(
-      sock,
-      jid,
-      msg,
-      `*Serveur* : _${line}_\nRareté : *${label}* · Note du chef : ${note}/10 · Total : ${totalCount} tacos`
-    );
+    try {
+      await sock.sendMessage(jid, { react: { text: reactionEmoji, key: msg.key } });
+    } catch {}
   }
 };

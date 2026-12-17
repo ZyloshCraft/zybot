@@ -1875,7 +1875,7 @@ console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.
   };
   const msg54 = { key: { remoteJid: '120363421814868699@g.us', participant: '33655443322@s.whatsapp.net', fromMe: false, id: 'm54' } };
   await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
-  assert.ok(events54[0]?.text?.includes('*Serveur*') && events54[0]?.text?.includes('tacos'));
+  assert.ok(['🌮', '🧀', '👑', '🍍', '🥗', '🌵', '🌟'].includes(events54[0]?.react?.text), '/tacos doit répondre uniquement par réaction emoji');
 
   await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
   assert.deepStrictEqual(events54[1]?.react, { text: '⏳', key: msg54.key });
