@@ -1987,7 +1987,10 @@ console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) vali
     const apiJson = await apiRes.json();
     assert.ok(apiJson.success && apiJson.wrapped.number === '33688776655');
 
-    const globalApiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?preview=1');
+    const globalLockedRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?preview=1');
+    assert.strictEqual(globalLockedRes.status, 403);
+
+    const globalApiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?code=666');
     assert.strictEqual(globalApiRes.status, 200);
     const globalApiJson = await globalApiRes.json();
     assert.ok(globalApiJson.success && globalApiJson.isGlobal && globalApiJson.global);

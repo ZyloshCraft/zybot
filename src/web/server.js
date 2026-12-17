@@ -563,12 +563,21 @@ function formatPhoneNumber(num) {
         return sendJson(res, 400, { success: false, error: 'Numéro de membre requis.' });
       }
       if (pathname.startsWith('/api/public/wrapped/') && method === 'GET') {
-        const target = decodeURIComponent(pathname.slice('/api/public/wrapped/'.length));
+        const rawTarget = decodeURIComponent(pathname.slice('/api/public/wrapped/'.length));
+        const target = rawTarget.replace(/\/admin$/i, '');
         const preview = parsedUrl.searchParams.get('preview') === '1';
-        if (!isWrappedUnlocked() && !preview) {
-          return sendJson(res, 403, { success: false, error: 'Le Wrapped 2026 sera débloqué le 1er janvier 2027.' });
+        const adminCode = parsedUrl.searchParams.get('code') || '';
+        const isGlobalTarget = target.toLowerCase() === 'global';
+        if (!isWrappedUnlocked()) {
+          if (isGlobalTarget) {
+            if (adminCode !== '666') {
+              return sendJson(res, 403, { success: false, needCode: true, error: 'Le Wrapped Global 2026 sera débloqué le 1er janvier 2027.' });
+            }
+          } else if (!preview) {
+            return sendJson(res, 403, { success: false, error: 'Le Wrapped 2026 sera débloqué le 1er janvier 2027.' });
+          }
         }
-        if (target.toLowerCase() === 'global') {
+        if (isGlobalTarget) {
           return sendJson(res, 200, { success: true, isGlobal: true, global: getGlobalWrapped() });
         }
         const wrapped = getUserWrapped(target);
