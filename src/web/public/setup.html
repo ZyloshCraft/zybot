@@ -16,18 +16,34 @@
       <a id="backSuperLink" href="superadmin" class="px-3 py-1.5 text-xs bg-[#13151a] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5]">SuperAdmin ↗</a>
     </div>
 
-    <!-- Étape 1 : Connexion WhatsApp / QR Code -->
+    <!-- Étape 1 : Connexion WhatsApp / QR Code à la demande -->
     <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-semibold text-[#eef0f5]">1. Connexion WhatsApp</h2>
-          <p class="text-xs text-[#6b7282] mt-0.5">Scanne le QR code avec WhatsApp → Appareils connectés.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-[#eef0f5]">1. Connexion WhatsApp</h2>
+            <p class="text-xs text-[#6b7282] mt-0.5">Génère un QR code puis scanne-le depuis WhatsApp.</p>
+          </div>
+          <button type="button" onclick="toggleInfo('info-qr')" title="Comment connecter WhatsApp" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] hover:border-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
         </div>
-        <span id="waConnBadge" class="px-2.5 py-1 text-xs font-mono bg-[#0c0d10] border border-white/[0.1] text-[#a0a7b8]">Vérification...</span>
+        <div class="flex items-center gap-2">
+          <span id="waConnBadge" class="px-2.5 py-1 text-xs font-mono bg-[#0c0d10] border border-white/[0.1] text-[#a0a7b8]">Vérification...</span>
+          <button id="btnGenQr" type="button" onclick="requestQrCode()" class="px-3 py-1.5 text-xs bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold cursor-pointer">
+            Générer le QR code
+          </button>
+        </div>
       </div>
+
+      <div id="info-qr" class="hidden p-3 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
+        <div class="text-[#eef0f5] font-medium">Comment scanner :</div>
+        <div>1. Clique sur <b>Générer le QR code</b> ci-dessus.</div>
+        <div>2. Sur ton téléphone, ouvre <b>WhatsApp → Réglages (ou ⋮) → Appareils connectés → Connecter un appareil</b>.</div>
+        <div>3. Scanne le QR code affiché à l'écran.</div>
+      </div>
+
       <div id="qrBox" class="hidden flex flex-col items-center gap-3 p-4 bg-[#0c0d10] border border-white/[0.08] rounded">
         <img id="qrImg" alt="QR Code WhatsApp" class="w-56 h-56 bg-white p-2 rounded">
-        <span class="text-xs text-[#a0a7b8]">Actualisation automatique toutes les 3 secondes...</span>
+        <span id="qrHint" class="text-xs text-[#a0a7b8]">Scanne ce QR code avec ton téléphone (actualisation auto).</span>
       </div>
     </div>
 
@@ -37,18 +53,29 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Préfixe des commandes</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-[#a0a7b8]">Préfixe des commandes</label>
+            <button type="button" onclick="toggleInfo('info-prefix')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+          </div>
           <input id="prefixInput" type="text" value="/" maxlength="3" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <div id="info-prefix" class="hidden mt-1.5 p-2 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">Caractère devant chaque commande (par défaut <code>/</code>, ex: <code>/help</code>).</div>
         </div>
         <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">URL publique (optionnel)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-[#a0a7b8]">URL publique (optionnel)</label>
+            <button type="button" onclick="toggleInfo('info-url')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+          </div>
           <input id="publicUrlInput" type="text" placeholder="https://..." class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <div id="info-url" class="hidden mt-1.5 p-2 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">Adresse publique du panel si exposé en ligne (ex: <code>https://zylosh.playit.plus/bot2</code>).</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Mot de passe Panel Admin</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-[#a0a7b8]">Mot de passe Panel Admin</label>
+            <button type="button" onclick="toggleInfo('info-pwd')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+          </div>
           <input id="adminPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
         </div>
         <div>
@@ -56,30 +83,58 @@
           <input id="superPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
         </div>
       </div>
+      <div id="info-pwd" class="hidden p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
+        <b>Admin</b> : accès à la modération (warns, bans, tacos). <b>SuperAdmin</b> : accès complet aux réglages, clés API et setup.
+      </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Groq (vocaux /texte)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-[#a0a7b8]">Clé API Groq (vocaux /texte)</label>
+            <button type="button" onclick="toggleInfo('info-groq')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+          </div>
           <input id="groqKeyInput" type="password" placeholder="gsk_... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <div id="info-groq" class="hidden mt-1.5 p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
+            <div>Sert à transcrire les messages vocaux (<code>/texte</code> et <code>/bref</code>) gratuitement.</div>
+            <div>1. Va sur <a href="https://console.groq.com/keys" target="_blank" class="text-[#e87b35] underline">console.groq.com/keys</a></div>
+            <div>2. Connecte-toi, clique <b>Create API Key</b> et colle la clé (<code>gsk_...</code>) ici.</div>
+          </div>
         </div>
         <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Gemini (/ask, /resume)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-[#a0a7b8]">Clé API Gemini (/ask, /resume)</label>
+            <button type="button" onclick="toggleInfo('info-gemini')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+          </div>
           <input id="geminiKeyInput" type="password" placeholder="AIza... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <div id="info-gemini" class="hidden mt-1.5 p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
+            <div>Sert pour l'IA (<code>/ask</code>, <code>/resume</code>, <code>/translate</code>) gratuitement.</div>
+            <div>1. Va sur <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[#e87b35] underline">aistudio.google.com/apikey</a></div>
+            <div>2. Clique <b>Create API Key</b> et colle la clé (<code>AIza...</code>) ici.</div>
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.08]">
-        <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Groupe principal (communauté)</label>
-          <select id="mainGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
-            <option value="">-- Aucun / Configurer plus tard --</option>
-          </select>
+      <div class="space-y-2 pt-2 border-t border-white/[0.08]">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-[#a0a7b8]">Groupes WhatsApp</span>
+          <button type="button" onclick="toggleInfo('info-groups')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
         </div>
-        <div>
-          <label class="block text-xs text-[#a0a7b8] mb-1">Groupe Admin / Alertes</label>
-          <select id="alertGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
-            <option value="">-- Aucun / Configurer plus tard --</option>
-          </select>
+        <div id="info-groups" class="hidden p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
+          Connecte d'abord WhatsApp (étape 1) puis recharge la page pour voir tes groupes apparaître ici. Tu peux aussi taper <code>/id</code> dans un groupe WhatsApp pour connaître son identifiant.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-[#a0a7b8] mb-1">Groupe principal (communauté)</label>
+            <select id="mainGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+              <option value="">-- Aucun / Configurer plus tard --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[#a0a7b8] mb-1">Groupe Admin / Alertes</label>
+            <select id="alertGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+              <option value="">-- Aucun / Configurer plus tard --</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -93,9 +148,31 @@
   </div>
 
   <script>
-    const BASE_PATH = (window.location.pathname.match(/^\/(bot2|bot)(?:\/|$)/)?.[0]?.replace(/\/$/, "") || "");
+    const BASE_PATH = (window.location.pathname.match(/^\/(bot2|bot)(?:\/|$)/)?.[0]?.replace(/\/$/, '') || '');
     const API_BASE = `${BASE_PATH}/api`;
     document.getElementById('backSuperLink').href = `${BASE_PATH}/superadmin`;
+
+    let qrRequested = false;
+
+    window.toggleInfo = function(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    };
+
+    window.requestQrCode = async function() {
+      qrRequested = true;
+      const btn = document.getElementById('btnGenQr');
+      const qrBox = document.getElementById('qrBox');
+      const qrHint = document.getElementById('qrHint');
+      if (btn) btn.textContent = 'Génération...';
+      if (qrHint) qrHint.textContent = 'Génération du QR code en cours...';
+      try {
+        await fetch(`${API_BASE}/qr/refresh`, { method: 'POST' });
+      } catch {}
+      setTimeout(refreshStatusAndGroups, 800);
+      if (btn) btn.textContent = 'Actualiser le QR code';
+      if (qrBox) qrBox.classList.remove('hidden');
+    };
 
     async function refreshStatusAndGroups() {
       try {
@@ -108,17 +185,21 @@
         const badge = document.getElementById('waConnBadge');
         const qrBox = document.getElementById('qrBox');
         const qrImg = document.getElementById('qrImg');
+        const btnGenQr = document.getElementById('btnGenQr');
 
         if (st.status === 'connected') {
           badge.textContent = `Connecté (+${st.phone || 'OK'})`;
           badge.className = 'px-2.5 py-1 text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400';
           qrBox.classList.add('hidden');
+          if (btnGenQr) btnGenQr.classList.add('hidden');
         } else {
           badge.textContent = st.status || 'Déconnecté';
           badge.className = 'px-2.5 py-1 text-xs font-mono bg-amber-500/10 border border-amber-500/30 text-amber-400';
-          if (st.qrDataUrl) {
+          if (btnGenQr) btnGenQr.classList.remove('hidden');
+          if (qrRequested && st.qrDataUrl) {
             qrImg.src = st.qrDataUrl;
             qrBox.classList.remove('hidden');
+            document.getElementById('qrHint').textContent = 'Scanne ce QR code avec ton téléphone (actualisation auto).';
           }
         }
       } catch {}
