@@ -93,7 +93,7 @@
   </div>
 
   <script>
-    const BASE_PATH = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
+    const BASE_PATH = (window.location.pathname.match(/^\/(bot2|bot)(?:\/|$)/)?.[0]?.replace(/\/$/, "") || "");
     const API_BASE = `${BASE_PATH}/api`;
     document.getElementById('backSuperLink').href = `${BASE_PATH}/superadmin`;
 

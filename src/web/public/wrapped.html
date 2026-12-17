@@ -517,8 +517,8 @@
 
     async function init() {
       try {
-        const basePath = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
-        const parts = window.location.pathname.replace(/^\/bot/, '').split('/').filter(Boolean);
+        const basePath = (window.location.pathname.match(/^\/(bot2|bot)(?:\/|$)/)?.[0]?.replace(/\/$/, "") || "");
+        const parts = window.location.pathname.replace(/^\/(bot2|bot)/, "").split('/').filter(Boolean);
         const target = parts[1] || new URLSearchParams(window.location.search).get('id') || '';
         const isGlobalAdminUrl = target.toLowerCase() === 'global' && (parts[2] || '').toLowerCase() === 'admin';
         const preview = new URLSearchParams(window.location.search).get('preview') || '';
