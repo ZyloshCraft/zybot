@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZyBot · Setup guidé</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#0c0d10] text-[#eef0f5] font-sans p-4 sm:p-8">
+  <div class="max-w-2xl mx-auto space-y-6">
+    <div class="flex items-center justify-between border-b border-white/[0.08] pb-4">
+      <div>
+        <h1 class="text-xl font-semibold text-[#eef0f5]">ZyBot · Configuration de l'instance</h1>
+        <p class="text-xs text-[#a0a7b8] mt-1">Configure ce bot indépendamment pour un autre compte WhatsApp et sa communauté.</p>
+      </div>
+      <a id="backSuperLink" href="superadmin" class="px-3 py-1.5 text-xs bg-[#13151a] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5]">SuperAdmin ↗</a>
+    </div>
+
+    <!-- Étape 1 : Connexion WhatsApp / QR Code -->
+    <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#eef0f5]">1. Connexion WhatsApp</h2>
+          <p class="text-xs text-[#6b7282] mt-0.5">Scanne le QR code avec WhatsApp → Appareils connectés.</p>
+        </div>
+        <span id="waConnBadge" class="px-2.5 py-1 text-xs font-mono bg-[#0c0d10] border border-white/[0.1] text-[#a0a7b8]">Vérification...</span>
+      </div>
+      <div id="qrBox" class="hidden flex flex-col items-center gap-3 p-4 bg-[#0c0d10] border border-white/[0.08] rounded">
+        <img id="qrImg" alt="QR Code WhatsApp" class="w-56 h-56 bg-white p-2 rounded">
+        <span class="text-xs text-[#a0a7b8]">Actualisation automatique toutes les 3 secondes...</span>
+      </div>
+    </div>
+
+    <!-- Étape 2 : Formulaire de configuration -->
+    <form id="setupForm" class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#eef0f5]">2. Paramètres du compte &amp; groupes</h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Préfixe des commandes</label>
+          <input id="prefixInput" type="text" value="/" maxlength="3" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">URL publique (optionnel)</label>
+          <input id="publicUrlInput" type="text" placeholder="https://..." class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Mot de passe Panel Admin</label>
+          <input id="adminPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Mot de passe SuperAdmin</label>
+          <input id="superPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Groq (vocaux /texte)</label>
+          <input id="groqKeyInput" type="password" placeholder="gsk_... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Gemini (/ask, /resume)</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.08]">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Groupe principal (communauté)</label>
+          <select id="mainGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+            <option value="">-- Aucun / Configurer plus tard --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Groupe Admin / Alertes</label>
+          <select id="alertGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+            <option value="">-- Aucun / Configurer plus tard --</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <span id="setupStatusMsg" class="text-xs text-[#a0a7b8]"></span>
+        <button type="submit" class="px-5 py-2.5 bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold text-xs cursor-pointer">
+          Enregistrer la configuration
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const BASE_PATH = window.location.pathname.startsWith('/bot/') || window.location.pathname === '/bot' ? '/bot' : '';
+    const API_BASE = `${BASE_PATH}/api`;
+    document.getElementById('backSuperLink').href = `${BASE_PATH}/superadmin`;
+
+    async function refreshStatusAndGroups() {
+      try {
+        const res = await fetch(`${API_BASE}/status`, { cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = `${BASE_PATH}/superadmin`;
+          return;
+        }
+        const st = await res.json();
+        const badge = document.getElementById('waConnBadge');
+        const qrBox = document.getElementById('qrBox');
+        const qrImg = document.getElementById('qrImg');
+
+        if (st.status === 'connected') {
+          badge.textContent = `Connecté (+${st.phone || 'OK'})`;
+          badge.className = 'px-2.5 py-1 text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400';
+          qrBox.classList.add('hidden');
+        } else {
+          badge.textContent = st.status || 'Déconnecté';
+          badge.className = 'px-2.5 py-1 text-xs font-mono bg-amber-500/10 border border-amber-500/30 text-amber-400';
+          if (st.qrDataUrl) {
+            qrImg.src = st.qrDataUrl;
+            qrBox.classList.remove('hidden');
+          }
+        }
+      } catch {}
+    }
+
+    async function loadSetupData() {
+      try {
+        const [setupRes, groupsRes] = await Promise.all([
+          fetch(`${API_BASE}/setup`, { cache: 'no-store' }),
+          fetch(`${API_BASE}/groups`, { cache: 'no-store' })
+        ]);
+        if (setupRes.status === 401 || setupRes.status === 403) {
+          window.location.href = `${BASE_PATH}/superadmin`;
+          return;
+        }
+        const setup = await setupRes.json();
+        const groupsData = await groupsRes.json();
+        const groups = groupsData.groups || [];
+
+        const mainSel = document.getElementById('mainGroupSelect');
+        const alertSel = document.getElementById('alertGroupSelect');
+        const opts = '<option value="">-- Aucun / Configurer plus tard --</option>' +
+          groups.map(g => `<option value="${g.jid}">${g.name || g.jid}</option>`).join('');
+        mainSel.innerHTML = opts;
+        alertSel.innerHTML = opts;
+
+        if (setup.prefix) document.getElementById('prefixInput').value = setup.prefix;
+        if (setup.publicUrl) document.getElementById('publicUrlInput').value = setup.publicUrl;
+        if (setup.mainGroup) mainSel.value = setup.mainGroup;
+        if (setup.alertGroup) alertSel.value = setup.alertGroup;
+      } catch {}
+    }
+
+    document.getElementById('setupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('setupStatusMsg');
+      msgEl.textContent = 'Enregistrement...';
+      const payload = {
+        prefix: document.getElementById('prefixInput').value.trim() || '/',
+        publicUrl: document.getElementById('publicUrlInput').value.trim(),
+        adminPassword: document.getElementById('adminPwdInput').value.trim(),
+        superadminPassword: document.getElementById('superPwdInput').value.trim(),
+        groqApiKey: document.getElementById('groqKeyInput').value.trim(),
+        geminiApiKey: document.getElementById('geminiKeyInput').value.trim(),
+        mainGroup: document.getElementById('mainGroupSelect').value,
+        alertGroup: document.getElementById('alertGroupSelect').value
+      };
+      try {
+        const res = await fetch(`${API_BASE}/setup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
+        msgEl.textContent = 'Configuration enregistrée.';
+        msgEl.className = 'text-xs text-emerald-400';
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.className = 'text-xs text-[#e5484d]';
+      }
+    });
+
+    loadSetupData();
+    refreshStatusAndGroups();
+    setInterval(refreshStatusAndGroups, 3000);
+  </script>
+</body>
+</html>

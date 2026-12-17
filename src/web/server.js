@@ -1813,17 +1813,71 @@ function formatPhoneNumber(num) {
       // DISTRIBUTION DES FICHIERS STATIQUES (UI WEB)
       // ══════════════════════════════════════════════
 
+      // GET /api/setup & POST /api/setup : Configuration guidée depuis le Panel
+      if (pathname === '/api/setup' && method === 'GET') {
+        if (!isSuperAdmin(req)) return sendJson(res, 403, { error: 'Réservé au SuperAdmin.' });
+        const cfg = getConfig();
+        return sendJson(res, 200, {
+          success: true,
+          prefix: cfg.prefix || '/',
+          publicUrl: cfg.web?.publicUrl || '',
+          mainGroup: cfg.hub?.taverne || '',
+          alertGroup: cfg.hub?.admintaverne || cfg.hub?.adminTaverne || ''
+        });
+      }
+
+      if (pathname === '/api/setup' && method === 'POST') {
+        if (!isSuperAdmin(req)) return sendJson(res, 403, { error: 'Réservé au SuperAdmin.' });
+        const body = await parseJsonBody(req);
+        if (body.adminPassword || body.superadminPassword || body.geminiApiKey) {
+          updateWebPasswords({
+            adminPassword: body.adminPassword || undefined,
+            superadminPassword: body.superadminPassword || undefined,
+            geminiApiKey: body.geminiApiKey || undefined
+          });
+        }
+        if (body.groqApiKey) {
+          process.env.GROQ_API_KEY = body.groqApiKey;
+          try {
+            const envPath = path.resolve(process.cwd(), '.env');
+            let lines = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf-8').split(/\r?\n/).filter(Boolean) : [];
+            const idx = lines.findIndex((l) => l.startsWith('GROQ_API_KEY='));
+            if (idx >= 0) lines[idx] = `GROQ_API_KEY=${body.groqApiKey}`;
+            else lines.push(`GROQ_API_KEY=${body.groqApiKey}`);
+            fs.writeFileSync(envPath, lines.join('\n') + '\n', 'utf-8');
+          } catch {}
+        }
+        updateConfig((prev) => ({
+          ...prev,
+          prefix: body.prefix || prev.prefix || '/',
+          web: { ...(prev.web || {}), ...(body.publicUrl ? { publicUrl: body.publicUrl } : {}) },
+          hub: {
+            ...(prev.hub || {}),
+            ...(body.mainGroup !== undefined ? { taverne: body.mainGroup } : {}),
+            ...(body.alertGroup !== undefined ? { admintaverne: body.alertGroup, adminTaverne: body.alertGroup } : {})
+          }
+        }));
+        return sendJson(res, 200, { success: true });
+      }
+
       // Sécurité : Ne jamais servir index.html pour une route /api/ non reconnue
       if (pathname.startsWith('/api/')) {
         return sendJson(res, 404, { error: `Route API introuvable : ${method} ${pathname}` });
       }
 
       let filePath;
+      const wantsSetup = pathname === '/setup' || pathname === '/setup/' || pathname === '/setup.html';
       const wantsPermissions = pathname === '/superadmin/permissions' || pathname === '/superadmin/permissions/' || pathname === '/permissions' || pathname === '/permissions/' || pathname === '/permissions.html';
       const wantsSuperadmin = pathname === '/superadmin' || pathname === '/superadmin/' || pathname === '/superadmin.html' || pathname === '/superadmin-login.html';
       const wantsBtop = pathname === '/btop' || pathname === '/btop/' || pathname === '/btop.html' || pathname === '/pi' || pathname === '/pi/';
 
-      if (wantsBtop) {
+      if (wantsSetup) {
+        if (isSuperAdmin(req)) {
+          filePath = path.join(PUBLIC_DIR, 'setup.html');
+        } else {
+          filePath = path.join(PUBLIC_DIR, 'superadmin-login.html');
+        }
+      } else if (wantsBtop) {
         if (!isAuthenticated(req)) {
           res.writeHead(302, { Location: hadBotPrefix ? '/bot/' : '/' });
           return res.end();
