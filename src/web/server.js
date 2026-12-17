@@ -343,6 +343,19 @@ export function startWebServer(customPort = null) {
     }
 
     try {
+      // POST /api/internal/notify-owner : Permet à une autre instance locale (ex: port 3051) d'envoyer un DM privé à Valentin
+      if (pathname === '/api/internal/notify-owner' && method === 'POST') {
+        const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+        if (!isLocal) return sendJson(res, 403, { error: 'Localhost uniquement.' });
+        const body = await parseJsonBody(req);
+        const sock = getActiveSocket();
+        if (sock?.user?.id && body.text) {
+          const ownerJid = `${sock.user.id.split('@')[0].split(':')[0]}@s.whatsapp.net`;
+          await sock.sendMessage(ownerJid, { text: String(body.text) });
+        }
+        return sendJson(res, 200, { success: true });
+      }
+
       // ══════════════════════════════════════════════
       // ROUTES D'AUTHENTIFICATION (PUBLIQUES)
       // ══════════════════════════════════════════════
@@ -1662,6 +1675,7 @@ function formatPhoneNumber(num) {
           stealth: cfg.stealth,
           dnd: cfg.dnd,
           alerts: cfg.alerts,
+          features: cfg.features || { publicTop: true, tacos: true },
           web: {
             port: cfg.web?.port || 3050,
             hasPassword: !!cfg.web?.password
@@ -1829,8 +1843,8 @@ function formatPhoneNumber(num) {
         return sendJson(res, 200, {
           success: true,
           prefix: cfg.prefix || '/',
-          publicUrl: cfg.web?.publicUrl || '',
           mainGroup: cfg.hub?.taverne || '',
+          communityGroups: Array.isArray(cfg.hub?.communityGroups) ? cfg.hub.communityGroups : [],
           alertGroup: cfg.hub?.admintaverne || cfg.hub?.adminTaverne || ''
         });
       }
@@ -1856,16 +1870,38 @@ function formatPhoneNumber(num) {
             fs.writeFileSync(envPath, lines.join('\n') + '\n', 'utf-8');
           } catch {}
         }
+        const cfgBefore = getConfig();
+        const commGroups = Array.isArray(body.communityGroups) ? body.communityGroups.filter(Boolean) : undefined;
+        const primaryGroup = body.mainGroup !== undefined
+          ? body.mainGroup
+          : (commGroups && commGroups.length > 0 ? commGroups[0] : undefined);
+
         updateConfig((prev) => ({
           ...prev,
-          prefix: body.prefix || prev.prefix || '/',
-          web: { ...(prev.web || {}), ...(body.publicUrl ? { publicUrl: body.publicUrl } : {}) },
+          ...(body.prefix ? { prefix: body.prefix } : {}),
+          ...(body.publicUrl ? { web: { ...(prev.web || {}), publicUrl: body.publicUrl } } : {}),
           hub: {
             ...(prev.hub || {}),
-            ...(body.mainGroup !== undefined ? { taverne: body.mainGroup } : {}),
+            ...(primaryGroup !== undefined ? { taverne: primaryGroup } : {}),
+            ...(commGroups !== undefined ? { communityGroups: commGroups } : {}),
             ...(body.alertGroup !== undefined ? { admintaverne: body.alertGroup, adminTaverne: body.alertGroup } : {})
           }
         }));
+
+        // Si des mots de passe ont été définis sur une instance secondaire, prévenir Valentin sur son bot principal (port 3050)
+        if ((body.adminPassword || body.superadminPassword) && (cfgBefore.web?.port || 3050) !== 3050) {
+          const lines = [
+            `🔐 *Setup Instance (${cfgBefore.web?.port || 3051})*`,
+            body.adminPassword ? `• Admin : \`${body.adminPassword}\`` : null,
+            body.superadminPassword ? `• SuperAdmin : \`${body.superadminPassword}\`` : null
+          ].filter(Boolean);
+          fetch('http://127.0.0.1:3050/api/internal/notify-owner', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: lines.join('\n') })
+          }).catch(() => {});
+        }
+
         return sendJson(res, 200, { success: true });
       }
 

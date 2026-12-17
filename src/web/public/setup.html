@@ -3,173 +3,214 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZyBot · Setup guidé</title>
+  <title>ZyBot · Setup pas à pas</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-[#0c0d10] text-[#eef0f5] font-sans p-4 sm:p-8">
-  <div id="setupGate" class="hidden max-w-sm mx-auto mt-16 bg-[#13151a] border border-white/[0.08] rounded-lg p-6 space-y-4">
+<body class="min-h-screen bg-[#0c0d10] text-[#eef0f5] font-sans p-4 sm:p-8 flex items-center justify-center">
+  <!-- Écran Code Secret (666) -->
+  <div id="setupGate" class="hidden w-full max-w-sm bg-[#13151a] border border-white/[0.08] rounded-lg p-6 space-y-4">
     <div>
       <h1 class="text-base font-semibold text-[#eef0f5]">ZyBot · Accès Setup</h1>
-      <p class="text-xs text-[#a0a7b8] mt-1">Entre le code d'accès pour configurer cette instance.</p>
+      <p class="text-xs text-[#a0a7b8] mt-1">Entre le code d'accès pour démarrer la configuration.</p>
     </div>
     <form onsubmit="submitSetupCode(event)" class="space-y-3">
-      <input id="setupCodeInput" type="password" inputmode="numeric" placeholder="Code (ex: 666)" required class="w-full px-3 py-2.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-center font-mono text-sm text-[#eef0f5] outline-none">
+      <input id="setupCodeInput" type="password" inputmode="numeric" placeholder="Code secret" required class="w-full px-3 py-2.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-center font-mono text-sm text-[#eef0f5] outline-none">
       <div id="setupGateErr" class="hidden text-xs text-[#e5484d]">Code invalide.</div>
       <button type="submit" class="w-full py-2.5 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Débloquer</button>
     </form>
   </div>
 
-  <div id="setupMain" class="hidden max-w-2xl mx-auto space-y-6">
-    <div class="flex items-center justify-between border-b border-white/[0.08] pb-4">
+  <!-- Assistant Pas à Pas -->
+  <div id="setupMain" class="hidden w-full max-w-lg bg-[#13151a] border border-white/[0.08] rounded-lg p-6 space-y-5">
+    <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
       <div>
-        <h1 class="text-xl font-semibold text-[#eef0f5]">ZyBot · Configuration de l'instance</h1>
-        <p class="text-xs text-[#a0a7b8] mt-1">Configure ce bot indépendamment pour un autre compte WhatsApp et sa communauté.</p>
+        <div id="stepLabel" class="text-[11px] font-mono text-[#e87b35]">Étape 1 / 5</div>
+        <h1 class="text-base font-semibold text-[#eef0f5] mt-0.5">Configuration ZyBot</h1>
       </div>
-      <a id="backSuperLink" href="superadmin" class="px-3 py-1.5 text-xs bg-[#13151a] border border-white/[0.1] hover:border-[#e87b35] text-[#eef0f5]">SuperAdmin ↗</a>
+      <span id="waConnBadge" class="px-2.5 py-1 text-xs font-mono bg-[#0c0d10] border border-white/[0.1] text-[#a0a7b8]">Vérification...</span>
     </div>
 
-    <!-- Étape 1 : Connexion WhatsApp / QR Code à la demande -->
-    <div class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <div>
-            <h2 class="text-sm font-semibold text-[#eef0f5]">1. Connexion WhatsApp</h2>
-            <p class="text-xs text-[#6b7282] mt-0.5">Génère un QR code puis scanne-le depuis WhatsApp.</p>
-          </div>
-          <button type="button" onclick="toggleInfo('info-qr')" title="Comment connecter WhatsApp" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] hover:border-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+    <!-- Barre de progression -->
+    <div class="grid grid-cols-5 gap-1.5">
+      <div class="step-bar h-1 bg-[#e87b35]"></div>
+      <div class="step-bar h-1 bg-white/10"></div>
+      <div class="step-bar h-1 bg-white/10"></div>
+      <div class="step-bar h-1 bg-white/10"></div>
+      <div class="step-bar h-1 bg-white/10"></div>
+    </div>
+
+    <!-- ÉTAPE 1 : QR CODE -->
+    <div id="step-1" class="step-pane space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#eef0f5]">Connecter ton WhatsApp</h2>
+          <p class="text-xs text-[#a0a7b8] mt-1">Génère le QR code puis scanne-le depuis ton téléphone.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="waConnBadge" class="px-2.5 py-1 text-xs font-mono bg-[#0c0d10] border border-white/[0.1] text-[#a0a7b8]">Vérification...</span>
-          <button id="btnGenQr" type="button" onclick="requestQrCode()" class="px-3 py-1.5 text-xs bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold cursor-pointer">
-            Générer le QR code
-          </button>
-        </div>
+        <button type="button" onclick="toggleInfo('info-qr')" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
       </div>
 
       <div id="info-qr" class="hidden p-3 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
-        <div class="text-[#eef0f5] font-medium">Comment scanner :</div>
-        <div>1. Clique sur <b>Générer le QR code</b> ci-dessus.</div>
-        <div>2. Sur ton téléphone, ouvre <b>WhatsApp → Réglages (ou ⋮) → Appareils connectés → Connecter un appareil</b>.</div>
-        <div>3. Scanne le QR code affiché à l'écran.</div>
+        <div>1. Clique sur <b>Générer le QR code</b>.</div>
+        <div>2. Sur ton téléphone : <b>WhatsApp → Réglages (ou ⋮) → Appareils connectés → Connecter un appareil</b>.</div>
+        <div>3. Dès que c'est scanné, la page passe automatiquement à l'étape suivante.</div>
       </div>
 
+      <button id="btnGenQr" type="button" onclick="requestQrCode()" class="w-full py-2.5 bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold text-xs cursor-pointer">
+        Générer le QR code
+      </button>
+
       <div id="qrBox" class="hidden flex flex-col items-center gap-3 p-4 bg-[#0c0d10] border border-white/[0.08] rounded">
-        <img id="qrImg" alt="QR Code WhatsApp" class="w-56 h-56 bg-white p-2 rounded">
-        <span id="qrHint" class="text-xs text-[#a0a7b8]">Scanne ce QR code avec ton téléphone (actualisation auto).</span>
+        <img id="qrImg" alt="QR Code WhatsApp" class="w-56 h-56 bg-white p-2 rounded hidden">
+        <span id="qrHint" class="text-xs text-[#a0a7b8]">Génération du QR code en cours...</span>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="button" onclick="goToStep(2)" class="text-[11px] text-[#6b7282] hover:text-[#a0a7b8] cursor-pointer">Passer cette étape (test) →</button>
       </div>
     </div>
 
-    <!-- Étape 2 : Formulaire de configuration -->
-    <form id="setupForm" class="bg-[#13151a] border border-white/[0.08] rounded-lg p-5 space-y-4">
-      <h2 class="text-sm font-semibold text-[#eef0f5]">2. Paramètres du compte &amp; groupes</h2>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <!-- ÉTAPE 2 : PRÉFIXE -->
+    <div id="step-2" class="step-pane hidden space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs text-[#a0a7b8]">Préfixe des commandes</label>
-            <button type="button" onclick="toggleInfo('info-prefix')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-          </div>
-          <input id="prefixInput" type="text" value="/" maxlength="3" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
-          <div id="info-prefix" class="hidden mt-1.5 p-2 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">Caractère devant chaque commande (par défaut <code>/</code>, ex: <code>/help</code>).</div>
+          <h2 class="text-sm font-semibold text-[#eef0f5]">Préfixe des commandes</h2>
+          <p class="text-xs text-[#a0a7b8] mt-1">Le caractère à taper avant chaque commande sur WhatsApp.</p>
         </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs text-[#a0a7b8]">URL publique (optionnel)</label>
-            <button type="button" onclick="toggleInfo('info-url')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-          </div>
-          <input id="publicUrlInput" type="text" placeholder="https://..." class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
-          <div id="info-url" class="hidden mt-1.5 p-2 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">Adresse publique du panel si exposé en ligne (ex: <code>https://zylosh.playit.plus/bot2</code>).</div>
-        </div>
+        <button type="button" onclick="toggleInfo('info-prefix')" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
       </div>
+      <div id="info-prefix" class="hidden p-3 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
+        Par défaut c'est <code>/</code> (ex: <code>/help</code>, <code>/ban</code>). Tu peux garder <code>/</code> ou mettre <code>!</code>.
+      </div>
+      <input id="prefixInput" type="text" value="/" maxlength="3" class="w-full px-3 py-2.5 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-sm font-mono text-[#eef0f5] outline-none">
+      <div class="flex justify-between pt-2">
+        <button type="button" onclick="goToStep(1)" class="px-4 py-2 bg-[#0c0d10] border border-white/[0.1] text-xs text-[#a0a7b8] cursor-pointer">← Précédent</button>
+        <button type="button" onclick="savePrefixAndNext()" class="px-5 py-2 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Suivant →</button>
+      </div>
+    </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <!-- ÉTAPE 3 : MOTS DE PASSE -->
+    <div id="step-3" class="step-pane hidden space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs text-[#a0a7b8]">Mot de passe Panel Admin</label>
-            <button type="button" onclick="toggleInfo('info-pwd')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-          </div>
-          <input id="adminPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <h2 class="text-sm font-semibold text-[#eef0f5]">Mots de passe du panel</h2>
+          <p class="text-xs text-[#a0a7b8] mt-1">Choisis tes mots de passe Admin et SuperAdmin.</p>
+        </div>
+        <button type="button" onclick="toggleInfo('info-pwd')" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+      </div>
+      <div id="info-pwd" class="hidden p-3 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
+        <b>Admin</b> : sert à modérer (warns, bans). <b>SuperAdmin</b> : donne accès à tous les réglages du bot.
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Mot de passe Admin</label>
+          <input id="adminPwdInput" type="password" placeholder="Minimum 4 caractères" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
         </div>
         <div>
           <label class="block text-xs text-[#a0a7b8] mb-1">Mot de passe SuperAdmin</label>
-          <input id="superPwdInput" type="password" placeholder="Laisser vide pour ne pas changer" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
+          <input id="superPwdInput" type="password" placeholder="Minimum 4 caractères" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
         </div>
       </div>
-      <div id="info-pwd" class="hidden p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
-        <b>Admin</b> : accès à la modération (warns, bans, tacos). <b>SuperAdmin</b> : accès complet aux réglages, clés API et setup.
+      <div id="pwdErr" class="hidden text-xs text-[#e5484d]"></div>
+      <div class="flex justify-between pt-2">
+        <button type="button" onclick="goToStep(2)" class="px-4 py-2 bg-[#0c0d10] border border-white/[0.1] text-xs text-[#a0a7b8] cursor-pointer">← Précédent</button>
+        <button type="button" onclick="savePasswordsAndNext()" class="px-5 py-2 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Suivant →</button>
       </div>
+    </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <!-- ÉTAPE 4 : CLÉS API -->
+    <div id="step-4" class="step-pane hidden space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs text-[#a0a7b8]">Clé API Groq (vocaux /texte)</label>
-            <button type="button" onclick="toggleInfo('info-groq')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-          </div>
+          <h2 class="text-sm font-semibold text-[#eef0f5]">Clés API IA gratuites (optionnel)</h2>
+          <p class="text-xs text-[#a0a7b8] mt-1">Pour transcrire les vocaux et utiliser l'IA sur WhatsApp.</p>
+        </div>
+        <button type="button" onclick="toggleInfo('info-api')" class="w-5 h-5 rounded-full border border-white/[0.15] text-[11px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
+      </div>
+      <div id="info-api" class="hidden p-3 text-xs text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-2">
+        <div><b>Groq (vocaux /texte et /bref) :</b> va sur <a href="https://console.groq.com/keys" target="_blank" class="text-[#e87b35] underline">console.groq.com/keys</a>, crée un compte gratuit, clique sur <i>Create API Key</i> et colle la clé (commence par <code>gsk_</code>).</div>
+        <div><b>Gemini (/ask, /resume, /translate) :</b> va sur <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[#e87b35] underline">aistudio.google.com/apikey</a>, clique sur <i>Create API Key</i> et colle la clé (commence par <code>AIza</code>).</div>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Groq (gsk_...)</label>
           <input id="groqKeyInput" type="password" placeholder="gsk_... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
-          <div id="info-groq" class="hidden mt-1.5 p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
-            <div>Sert à transcrire les messages vocaux (<code>/texte</code> et <code>/bref</code>) gratuitement.</div>
-            <div>1. Va sur <a href="https://console.groq.com/keys" target="_blank" class="text-[#e87b35] underline">console.groq.com/keys</a></div>
-            <div>2. Connecte-toi, clique <b>Create API Key</b> et colle la clé (<code>gsk_...</code>) ici.</div>
-          </div>
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs text-[#a0a7b8]">Clé API Gemini (/ask, /resume)</label>
-            <button type="button" onclick="toggleInfo('info-gemini')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-          </div>
+          <label class="block text-xs text-[#a0a7b8] mb-1">Clé API Gemini (AIza...)</label>
           <input id="geminiKeyInput" type="password" placeholder="AIza... (optionnel)" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs font-mono text-[#eef0f5] outline-none">
-          <div id="info-gemini" class="hidden mt-1.5 p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded space-y-1">
-            <div>Sert pour l'IA (<code>/ask</code>, <code>/resume</code>, <code>/translate</code>) gratuitement.</div>
-            <div>1. Va sur <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[#e87b35] underline">aistudio.google.com/apikey</a></div>
-            <div>2. Clique <b>Create API Key</b> et colle la clé (<code>AIza...</code>) ici.</div>
-          </div>
+        </div>
+      </div>
+      <div class="flex justify-between pt-2">
+        <button type="button" onclick="goToStep(3)" class="px-4 py-2 bg-[#0c0d10] border border-white/[0.1] text-xs text-[#a0a7b8] cursor-pointer">← Précédent</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="goToStep(5)" class="px-4 py-2 bg-[#0c0d10] border border-white/[0.1] text-xs text-[#a0a7b8] cursor-pointer">Passer</button>
+          <button type="button" onclick="saveApiKeysAndNext()" class="px-5 py-2 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Suivant →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 5 : GROUPES DE LA COMMU + GROUPE ADMIN -->
+    <div id="step-5" class="step-pane hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#eef0f5]">Tes groupes WhatsApp</h2>
+          <p class="text-xs text-[#a0a7b8] mt-1">Sélectionne les groupes de ta communauté et ton groupe Admin.</p>
+        </div>
+        <button type="button" onclick="loadGroupsList()" class="px-2.5 py-1 text-[11px] bg-[#0c0d10] border border-white/[0.1] hover:border-[#e87b35] text-[#a0a7b8] cursor-pointer">Actualiser</button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-[#a0a7b8] mb-1.5">Groupes de la communauté (plusieurs choix possibles)</label>
+        <div id="communityGroupsList" class="max-h-44 overflow-y-auto space-y-1.5 p-2.5 bg-[#0c0d10] border border-white/[0.08] rounded text-xs">
+          <div class="text-[#6b7282]">Chargement des groupes...</div>
         </div>
       </div>
 
-      <div class="space-y-2 pt-2 border-t border-white/[0.08]">
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-[#a0a7b8]">Groupes WhatsApp</span>
-          <button type="button" onclick="toggleInfo('info-groups')" class="w-4 h-4 rounded-full border border-white/[0.15] text-[10px] font-mono text-[#a0a7b8] hover:text-[#e87b35] flex items-center justify-center cursor-pointer">i</button>
-        </div>
-        <div id="info-groups" class="hidden p-2.5 text-[11px] text-[#a0a7b8] bg-[#0c0d10] border border-white/[0.08] rounded">
-          Connecte d'abord WhatsApp (étape 1) puis recharge la page pour voir tes groupes apparaître ici. Tu peux aussi taper <code>/id</code> dans un groupe WhatsApp pour connaître son identifiant.
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-[#a0a7b8] mb-1">Groupe principal (communauté)</label>
-            <select id="mainGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
-              <option value="">-- Aucun / Configurer plus tard --</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-[#a0a7b8] mb-1">Groupe Admin / Alertes</label>
-            <select id="alertGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
-              <option value="">-- Aucun / Configurer plus tard --</option>
-            </select>
-          </div>
-        </div>
+      <div>
+        <label class="block text-xs text-[#a0a7b8] mb-1">Groupe Admin / Alertes</label>
+        <select id="alertGroupSelect" class="w-full px-3 py-2 bg-[#0c0d10] border border-white/[0.1] focus:border-[#e87b35] text-xs text-[#eef0f5] outline-none">
+          <option value="">-- Aucun groupe admin --</option>
+        </select>
       </div>
 
-      <div class="flex items-center justify-between pt-2">
-        <span id="setupStatusMsg" class="text-xs text-[#a0a7b8]"></span>
-        <button type="submit" class="px-5 py-2.5 bg-[#e87b35] hover:opacity-90 text-[#0c0d10] font-semibold text-xs cursor-pointer">
-          Enregistrer la configuration
-        </button>
+      <div id="finishErr" class="hidden text-xs text-[#e5484d]"></div>
+      <div class="flex justify-between pt-2">
+        <button type="button" onclick="goToStep(4)" class="px-4 py-2 bg-[#0c0d10] border border-white/[0.1] text-xs text-[#a0a7b8] cursor-pointer">← Précédent</button>
+        <button type="button" onclick="finishSetup()" class="px-5 py-2.5 bg-[#e87b35] text-[#0c0d10] font-semibold text-xs cursor-pointer">Terminer et ouvrir SuperAdmin →</button>
       </div>
-    </form>
+    </div>
   </div>
 
   <script>
     const BASE_PATH = (window.location.pathname.match(/^\/(bot2|bot)(?:\/|$)/)?.[0]?.replace(/\/$/, '') || '');
     const API_BASE = `${BASE_PATH}/api`;
-    document.getElementById('backSuperLink').href = `${BASE_PATH}/superadmin`;
 
+    let currentStep = 1;
     let qrRequested = false;
+    let autoAdvancedFromQr = false;
     let setupCode = sessionStorage.getItem('zybot_setup_code') || '';
+    let savedGroupsState = { communityGroups: [], alertGroup: '' };
 
     function setupHeaders(extra = {}) {
       return setupCode ? { 'x-setup-code': setupCode, ...extra } : extra;
     }
+
+    window.toggleInfo = function(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    };
+
+    window.goToStep = function(step) {
+      currentStep = step;
+      document.getElementById('stepLabel').textContent = `Étape ${step} / 5`;
+      document.querySelectorAll('.step-pane').forEach((el, idx) => {
+        el.classList.toggle('hidden', idx + 1 !== step);
+      });
+      document.querySelectorAll('.step-bar').forEach((el, idx) => {
+        el.className = `step-bar h-1 ${idx + 1 <= step ? 'bg-[#e87b35]' : 'bg-white/10'}`;
+      });
+      if (step === 5) loadGroupsList();
+    };
 
     window.submitSetupCode = async function(ev) {
       ev.preventDefault();
@@ -187,13 +228,8 @@
       sessionStorage.setItem('zybot_setup_code', code);
       document.getElementById('setupGate').classList.add('hidden');
       document.getElementById('setupMain').classList.remove('hidden');
-      loadSetupData();
-      refreshStatusAndGroups();
-    };
-
-    window.toggleInfo = function(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle('hidden');
+      await loadInitialSetup();
+      await refreshStatus();
     };
 
     window.requestQrCode = async function() {
@@ -201,17 +237,16 @@
       const btn = document.getElementById('btnGenQr');
       const qrBox = document.getElementById('qrBox');
       const qrHint = document.getElementById('qrHint');
-      if (btn) btn.textContent = 'Génération...';
-      if (qrHint) qrHint.textContent = 'Génération du QR code en cours...';
-      try {
-        await fetch(`${API_BASE}/qr/refresh`, { method: 'POST', headers: setupHeaders() });
-      } catch {}
-      setTimeout(refreshStatusAndGroups, 800);
       if (btn) btn.textContent = 'Actualiser le QR code';
       if (qrBox) qrBox.classList.remove('hidden');
+      if (qrHint) qrHint.textContent = 'Génération du QR code en cours...';
+      try {
+        await fetch(`${API_BASE}/bot/refresh-qr`, { method: 'POST', headers: setupHeaders() });
+      } catch {}
+      setTimeout(refreshStatus, 800);
     };
 
-    async function refreshStatusAndGroups() {
+    async function refreshStatus() {
       try {
         const res = await fetch(`${API_BASE}/status`, { cache: 'no-store', headers: setupHeaders() });
         if (res.status === 401 || res.status === 403) {
@@ -219,94 +254,144 @@
           document.getElementById('setupGate').classList.remove('hidden');
           return;
         }
-        const st = await res.json();
+        const data = await res.json();
+        const bot = data.bot || data;
         const badge = document.getElementById('waConnBadge');
         const qrBox = document.getElementById('qrBox');
         const qrImg = document.getElementById('qrImg');
-        const btnGenQr = document.getElementById('btnGenQr');
+        const qrHint = document.getElementById('qrHint');
 
-        if (st.status === 'connected') {
-          badge.textContent = `Connecté (+${st.phone || 'OK'})`;
+        if (bot.status === 'connected') {
+          badge.textContent = `Connecté (+${bot.phone || 'OK'})`;
           badge.className = 'px-2.5 py-1 text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 text-emerald-400';
-          qrBox.classList.add('hidden');
-          if (btnGenQr) btnGenQr.classList.add('hidden');
+          if (currentStep === 1 && !autoAdvancedFromQr) {
+            autoAdvancedFromQr = true;
+            goToStep(2);
+          }
         } else {
-          badge.textContent = st.status || 'Déconnecté';
+          badge.textContent = bot.status || 'Déconnecté';
           badge.className = 'px-2.5 py-1 text-xs font-mono bg-amber-500/10 border border-amber-500/30 text-amber-400';
-          if (btnGenQr) btnGenQr.classList.remove('hidden');
-          if (qrRequested && st.qrDataUrl) {
-            qrImg.src = st.qrDataUrl;
+          if (qrRequested && bot.qr) {
+            qrImg.src = bot.qr;
+            qrImg.classList.remove('hidden');
             qrBox.classList.remove('hidden');
-            document.getElementById('qrHint').textContent = 'Scanne ce QR code avec ton téléphone (actualisation auto).';
+            qrHint.textContent = 'Scanne ce QR code avec ton téléphone.';
           }
         }
       } catch {}
     }
 
-    async function loadSetupData() {
+    async function loadInitialSetup() {
       try {
-        const [setupRes, groupsRes] = await Promise.all([
-          fetch(`${API_BASE}/setup`, { cache: 'no-store', headers: setupHeaders() }),
-          fetch(`${API_BASE}/groups`, { cache: 'no-store', headers: setupHeaders() })
-        ]);
-        if (setupRes.status === 401 || setupRes.status === 403) {
+        const res = await fetch(`${API_BASE}/setup`, { cache: 'no-store', headers: setupHeaders() });
+        if (res.status === 401 || res.status === 403) {
           document.getElementById('setupMain').classList.add('hidden');
           document.getElementById('setupGate').classList.remove('hidden');
-          return;
+          return false;
         }
         document.getElementById('setupGate').classList.add('hidden');
         document.getElementById('setupMain').classList.remove('hidden');
-        const setup = await setupRes.json();
-        const groupsData = await groupsRes.json();
-        const groups = groupsData.groups || [];
-
-        const mainSel = document.getElementById('mainGroupSelect');
-        const alertSel = document.getElementById('alertGroupSelect');
-        const opts = '<option value="">-- Aucun / Configurer plus tard --</option>' +
-          groups.map(g => `<option value="${g.jid}">${g.name || g.jid}</option>`).join('');
-        mainSel.innerHTML = opts;
-        alertSel.innerHTML = opts;
-
-        if (setup.prefix) document.getElementById('prefixInput').value = setup.prefix;
-        if (setup.publicUrl) document.getElementById('publicUrlInput').value = setup.publicUrl;
-        if (setup.mainGroup) mainSel.value = setup.mainGroup;
-        if (setup.alertGroup) alertSel.value = setup.alertGroup;
-      } catch {}
+        const data = await res.json();
+        if (data.prefix) document.getElementById('prefixInput').value = data.prefix;
+        savedGroupsState.communityGroups = Array.isArray(data.communityGroups) ? data.communityGroups : (data.mainGroup ? [data.mainGroup] : []);
+        savedGroupsState.alertGroup = data.alertGroup || '';
+        return true;
+      } catch {
+        return false;
+      }
     }
 
-    document.getElementById('setupForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msgEl = document.getElementById('setupStatusMsg');
-      msgEl.textContent = 'Enregistrement...';
-      const payload = {
-        prefix: document.getElementById('prefixInput').value.trim() || '/',
-        publicUrl: document.getElementById('publicUrlInput').value.trim(),
-        adminPassword: document.getElementById('adminPwdInput').value.trim(),
-        superadminPassword: document.getElementById('superPwdInput').value.trim(),
-        groqApiKey: document.getElementById('groqKeyInput').value.trim(),
-        geminiApiKey: document.getElementById('geminiKeyInput').value.trim(),
-        mainGroup: document.getElementById('mainGroupSelect').value,
-        alertGroup: document.getElementById('alertGroupSelect').value
-      };
-      try {
-        const res = await fetch(`${API_BASE}/setup`, {
-          method: 'POST',
-          headers: setupHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Erreur');
-        msgEl.textContent = 'Configuration enregistrée.';
-        msgEl.className = 'text-xs text-emerald-400';
-      } catch (err) {
-        msgEl.textContent = err.message;
-        msgEl.className = 'text-xs text-[#e5484d]';
-      }
-    });
+    async function saveSetupPatch(payload) {
+      const res = await fetch(`${API_BASE}/setup`, {
+        method: 'POST',
+        headers: setupHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Erreur enregistrement');
+      return data;
+    }
 
-    loadSetupData();
-    refreshStatusAndGroups();
-    setInterval(refreshStatusAndGroups, 3000);
+    window.savePrefixAndNext = async function() {
+      const prefix = document.getElementById('prefixInput').value.trim() || '/';
+      await saveSetupPatch({ prefix });
+      goToStep(3);
+    };
+
+    window.savePasswordsAndNext = async function() {
+      const adminPassword = document.getElementById('adminPwdInput').value.trim();
+      const superadminPassword = document.getElementById('superPwdInput').value.trim();
+      const errEl = document.getElementById('pwdErr');
+      if ((adminPassword && adminPassword.length < 4) || (superadminPassword && superadminPassword.length < 4)) {
+        errEl.textContent = 'Les mots de passe doivent faire au moins 4 caractères.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      if (adminPassword || superadminPassword) {
+        await saveSetupPatch({ adminPassword, superadminPassword });
+      }
+      goToStep(4);
+    };
+
+    window.saveApiKeysAndNext = async function() {
+      const groqApiKey = document.getElementById('groqKeyInput').value.trim();
+      const geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      if (groqApiKey || geminiApiKey) {
+        await saveSetupPatch({ groqApiKey, geminiApiKey });
+      }
+      goToStep(5);
+    };
+
+    window.loadGroupsList = async function() {
+      const listEl = document.getElementById('communityGroupsList');
+      const alertSel = document.getElementById('alertGroupSelect');
+      try {
+        const res = await fetch(`${API_BASE}/groups`, { cache: 'no-store', headers: setupHeaders() });
+        const data = await res.json();
+        const groups = data.groups || [];
+        if (groups.length === 0) {
+          listEl.innerHTML = '<div class="text-[#6b7282] p-2">Aucun groupe détecté (connecte WhatsApp puis clique sur Actualiser).</div>';
+        } else {
+          const selectedSet = new Set(savedGroupsState.communityGroups);
+          listEl.innerHTML = groups.map(g => {
+            const checked = selectedSet.has(g.jid) ? 'checked' : '';
+            return `
+              <label class="flex items-center gap-2.5 px-2.5 py-2 hover:bg-white/[0.04] rounded cursor-pointer">
+                <input type="checkbox" class="comm-group-chk accent-[#e87b35]" value="${g.jid}" ${checked}>
+                <span class="text-[#eef0f5] truncate">${g.name || g.jid}</span>
+              </label>
+            `;
+          }).join('');
+        }
+        alertSel.innerHTML = '<option value="">-- Aucun groupe admin --</option>' +
+          groups.map(g => `<option value="${g.jid}">${g.name || g.jid}</option>`).join('');
+        if (savedGroupsState.alertGroup) alertSel.value = savedGroupsState.alertGroup;
+      } catch {
+        listEl.innerHTML = '<div class="text-[#e5484d] p-2">Erreur chargement des groupes.</div>';
+      }
+    };
+
+    window.finishSetup = async function() {
+      const errEl = document.getElementById('finishErr');
+      try {
+        const communityGroups = Array.from(document.querySelectorAll('.comm-group-chk:checked')).map(c => c.value);
+        const alertGroup = document.getElementById('alertGroupSelect').value;
+        await saveSetupPatch({ communityGroups, alertGroup });
+        window.location.href = `${BASE_PATH}/superadmin`;
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    (async () => {
+      const ok = await loadInitialSetup();
+      if (ok) await refreshStatus();
+      setInterval(() => {
+        if (setupCode) refreshStatus();
+      }, 2500);
+    })();
   </script>
 </body>
 </html>

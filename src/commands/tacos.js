@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replyOrEdit } from '../utils/stealth.js';
 import { formatLong } from '../utils/ui.js';
+import { getConfig } from '../config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +96,7 @@ export default {
   aliases: ['taco'],
   description: 'Sert un tacos virtuel avec rareté, easter eggs et classement (/tacos top)',
   async execute({ sock, msg, jid, args = [], isOwner, isAdmin }) {
+    if (getConfig().features?.tacos === false) return;
     if (args[0]?.toLowerCase() === 'top') {
       if (!isOwner && !isAdmin) {
         try {

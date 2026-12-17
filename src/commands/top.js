@@ -9,6 +9,7 @@ export default {
   aliases: ['classement', 'leaderboard', 'activite'],
   description: 'Affiche le classement des membres les plus actifs par nombre de messages envoyés',
   async execute({ sock, msg, jid, args, isOwner = true }) {
+    if (getConfig().features?.publicTop === false) return;
     const isGroup = jid.endsWith('@g.us');
 
     let targetJid = jid;

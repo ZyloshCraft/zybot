@@ -1453,6 +1453,7 @@
     function showAdmin() {
       document.getElementById('publicScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
+      applyFeatureFlags();
       loadAdminData();
       if (!pollInterval) {
         pollInterval = setInterval(loadAdminData, 2500);
@@ -1557,6 +1558,22 @@
       }
     };
 
+    async function applyFeatureFlags() {
+      try {
+        const res = await fetch(`${API_BASE}/config`);
+        const cfg = await res.json();
+        const feats = cfg.features || {};
+        if (feats.publicTop === false) {
+          document.getElementById('publicTabTopBtn')?.classList.add('hidden');
+          document.getElementById('publicPaneTop')?.classList.add('hidden');
+          switchPublicTab('warns');
+        }
+        if (feats.tacos === false) {
+          document.querySelectorAll('[data-tab="tab-tacos"], option[value="tab-tacos"], #tab-tacos').forEach(el => el.classList.add('hidden'));
+        }
+      } catch {}
+    }
+
     function initPublicTabs() {
       const hash = (window.location.hash || '').replace(/^#/, '');
       if (hash === 'warns') {
@@ -1566,6 +1583,7 @@
       } else {
         switchPublicTab('top');
       }
+      applyFeatureFlags();
       loadPublicTop();
       loadPublicWarns();
       loadPublicBans();
