@@ -55,8 +55,7 @@ export function normalizeRole(role) {
 
 export const PUBLIC_COMMANDS = [
   'report', 'signaler', 'signalement',
-  'profil', 'profile', 'stats',
-  'tacos', 'taco'
+  'profil', 'profile', 'stats'
 ];
 
 export const MODO_COMMANDS = [
@@ -79,7 +78,6 @@ const ALIAS_TO_CANONICAL = {
   signalement: 'report',
   profile: 'profil',
   stats: 'profil',
-  taco: 'tacos',
   wrap: 'wrapped',
   av: 'warn',
   kick: 'ban',
@@ -124,7 +122,7 @@ export function canonicalizeCommand(name) {
 }
 
 export const DEFAULT_ROLE_COMMANDS = {
-  default: ['report', 'profil', 'tacos'],
+  default: ['report', 'profil'],
   modo: ['warn', 'ban', 'unban', 'mute', 'texte', 'id', 'r', 'help']
 };
 
@@ -363,7 +361,7 @@ export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) 
  * Vérifie si un expéditeur a le droit d'exécuter une commande selon son niveau de trust
  * @returns {Promise<boolean>}
  */
-export const TAVERNE_ONLY_COMMANDS = ['tacos', 'profil', 'report', 'wrapped'];
+export const TAVERNE_ONLY_COMMANDS = ['profil', 'report', 'wrapped'];
 
 export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
   if (isOwner) return true;

@@ -76,6 +76,8 @@ assert.strictEqual(getCommand('poll'), undefined, 'poll doit être supprimé');
 assert.strictEqual(getCommand('tagall'), undefined, 'tagall doit être supprimé');
 assert.strictEqual(getCommand('vacances'), undefined, 'vacances doit être supprimé');
 assert.strictEqual(getCommand('crypto'), undefined, 'crypto doit être supprimé');
+assert.strictEqual(getCommand('tacos'), undefined, 'tacos doit être désactivé');
+assert.strictEqual(getCommand('taco'), undefined, 'taco doit être désactivé');
 
 const currentVersion = getBotVersion();
 assert.ok(currentVersion.includes('1.28'), `La version doit être v1.28 (obtenu: ${currentVersion})`);
@@ -1142,6 +1144,7 @@ await profilCmd.execute({
   }
 });
 assert.ok(profilSentText.includes('Global') && profilSentText.includes('30 jours') && profilSentText.includes('7 jours') && profilSentText.includes('Avertissements'), '/profil doit afficher Global, 30j, 7j et warns');
+assert.ok(!profilSentText.includes('Tacos'), '/profil ne doit plus afficher les tacos');
 
 console.log('✅ Test 33 réussi : Alerte déconnexion, /report discret et /profil validés.');
 
@@ -1858,44 +1861,20 @@ console.log('✅ Test 52 réussi : Commande /pi et comparatif hebdo /top validé
 }
 console.log('✅ Test 53 réussi : Suivi des usages API (Groq & Gemini) validé.');
 
-// Test 54 : Commande /tacos (publique + cooldown 1h)
+// Test 54 : Désactivation de /tacos tout en conservant le stockage par personne
 {
   const tacosMod = await import('../src/commands/tacos.js');
-  const tacosCmd = tacosMod.default;
-  tacosMod.clearTacosCooldowns();
-  assert.ok(getCommand('tacos') && getCommand('taco'), '/tacos et /taco doivent être enregistrés');
+  assert.strictEqual(getCommand('tacos'), undefined, '/tacos ne doit plus être enregistré');
+  assert.strictEqual(getCommand('taco'), undefined, '/taco ne doit plus être enregistré');
 
-  const events54 = [];
-  const mockSock54 = {
-    sendPresenceUpdate: async () => {},
-    sendMessage: async (_jid, content) => {
-      events54.push(content);
-      return { key: { id: 't54' } };
-    }
-  };
-  const msg54 = { key: { remoteJid: '120363421814868699@g.us', participant: '33655443322@s.whatsapp.net', fromMe: false, id: 'm54' } };
-  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
-  assert.ok(['🌮', '🧀', '👑', '🍍', '🥗', '🌵', '🌟'].includes(events54[0]?.react?.text), '/tacos doit répondre uniquement par réaction emoji');
+  tacosMod.setTacosCount('33655443322', 7, 'TestUser');
+  assert.strictEqual(tacosMod.getTacosCount('33655443322'), 7, 'Le nombre de tacos par personne doit rester conservé');
 
-  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', isOwner: false });
-  assert.deepStrictEqual(events54[1]?.react, { text: '⏳', key: msg54.key });
-
-  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', args: ['top'], isOwner: false, isAdmin: false });
-  assert.deepStrictEqual(events54[2]?.react, { text: '🔒', key: msg54.key }, '/tacos top doit être bloqué pour les membres');
-
-  await tacosCmd.execute({ sock: mockSock54, msg: msg54, jid: '120363421814868699@g.us', args: ['top'], isOwner: false, isAdmin: true });
-  assert.ok(events54[3]?.text?.includes('*Tacos · Classement*'), '/tacos top doit fonctionner pour les admins/modos');
-
-  const { canUserExecuteCommand: canExecTacos } = await import('../src/services/permissionStore.js');
-  const canMemberTacos = await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '120363421814868699@g.us', isOwner: false });
-  assert.strictEqual(canMemberTacos, true, 'Les membres doivent avoir la permission pour /tacos dans la Taverne');
-  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '33655443322@s.whatsapp.net', isOwner: false }), false, '/tacos doit être bloqué en DM');
-  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'tacos', groupJid: '99999999999@g.us', isOwner: false }), false, '/tacos doit être bloqué dans les autres groupes');
-  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'profil', groupJid: '99999999999@g.us', isOwner: false }), false, '/profil doit être bloqué dans les autres groupes');
-  assert.strictEqual(await canExecTacos({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'wrapped', groupJid: '33655443322@s.whatsapp.net', isOwner: false }), false, '/wrapped doit être bloqué en DM');
-  tacosMod.clearTacosCooldowns();
+  const { canUserExecuteCommand: canExecTaverne } = await import('../src/services/permissionStore.js');
+  assert.strictEqual(await canExecTaverne({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'profil', groupJid: '99999999999@g.us', isOwner: false }), false, '/profil doit être bloqué dans les autres groupes');
+  assert.strictEqual(await canExecTaverne({ sock: null, senderJid: '33655443322@s.whatsapp.net', commandName: 'wrapped', groupJid: '33655443322@s.whatsapp.net', isOwner: false }), false, '/wrapped doit être bloqué en DM');
 }
-console.log('✅ Test 54 réussi : Commande /tacos (publique + cooldown 1h) validée.');
+console.log('✅ Test 54 réussi : /tacos retiré avec conservation du compteur par personne.');
 
 // Test 55 : Collecteur Wrapped 2026, /wrapped @membre et API Stories
 {
