@@ -364,6 +364,36 @@ export async function getUserTrustLevel({ sock, senderJid, groupJid, isOwner }) 
  */
 export const TAVERNE_ONLY_COMMANDS = ['profil', 'report', 'wrapped'];
 
+/**
+ * Indique si une commande membre (rôle default) est refusée dans la Taverne
+ * uniquement parce qu'un groupe commandes dédié est configuré.
+ * Sert à envoyer le petit message de redirection / la réaction "mauvais groupe".
+ */
+export function isMovedToCommandsGroup({ commandName, groupJid, senderJid }) {
+  const config = getConfig();
+  const taverneJid = config.hub?.taverne || '120363421814868699@g.us';
+  const commandsGroupJid = getCommandsGroupJid();
+  if (!commandsGroupJid || groupJid !== taverneJid) return false;
+
+  const cleanNum = cleanTargetNumber(senderJid);
+  if (cleanNum && isUserRevoked(cleanNum)) return false;
+
+  const rawCmd = (commandName || '').toLowerCase();
+  const cmd = canonicalizeCommand(rawCmd);
+  if (cmd === 'report' || cmd === 'wrapped') return false;
+
+  const saved = permissionsData.roleCommands;
+  const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
+  const isDefaultCommand = defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd));
+  if (!isDefaultCommand) return false;
+
+  const alsoStaffCommand =
+    MODO_COMMANDS.includes(rawCmd) ||
+    DEFAULT_ROLE_COMMANDS.modo.includes(cmd) ||
+    (Array.isArray(saved?.modo) && saved.modo.map(canonicalizeCommand).includes(cmd));
+  return !alsoStaffCommand;
+}
+
 export async function canUserExecuteCommand({ sock, senderJid, commandName, groupJid, isOwner }) {
   if (isOwner) return true;
 

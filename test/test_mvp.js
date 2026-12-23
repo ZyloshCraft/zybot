@@ -2145,4 +2145,136 @@ console.log('✅ Test 56 réussi : Commandes /on et /off validées.');
 }
 console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restriction des commandes membres validés.');
 
+// Test 58 : Redirection des commandes membres tapées dans la Taverne
+// (1re fois : une phrase vers le groupe commandes ; ensuite : réaction ❌ uniquement)
+{
+  const { getConfig: getCfg58, updateConfig: updateCfg58 } = await import('../src/config.js');
+  const { handleMessagesUpsert } = await import('../src/handlers/message.js');
+  const { isMovedToCommandsGroup: isMoved58 } = await import('../src/services/permissionStore.js');
+  const { resetMovedCommandNotified, hasBeenNotifiedMoved, clearCommandsGroupInviteCache } = await import('../src/services/commandsGroupRedirect.js');
+  const { invalidateGroupMetadataCache: invalidateCache58 } = await import('../src/utils/groupCache.js');
+
+  const taverne58 = getCfg58().hub?.taverne || '120363421814868699@g.us';
+  const cmdGroup58 = '120363999900000058@g.us';
+  const otherGroup58 = '120363888800000058@g.us';
+  const memberA58 = '33600700758@s.whatsapp.net';
+  const memberB58 = '33600700759@s.whatsapp.net';
+  const revoked58 = '33600700760@s.whatsapp.net';
+  const memberCmd58 = '33600700761@s.whatsapp.net';
+  const memberOther58 = '33600700762@s.whatsapp.net';
+  const prevHub58 = { ...(getCfg58().hub || {}) };
+  const prevStealth58 = { ...(getCfg58().stealth || {}) };
+
+  resetMovedCommandNotified();
+  invalidateCache58(cmdGroup58);
+  invalidateCache58(taverne58);
+
+  const events58 = [];
+  const mockSock58 = {
+    groupMetadata: async (g) => ({
+      subject: g === cmdGroup58 ? 'Commandes ZyBot' : g === taverne58 ? "Taverne d'Ionia" : 'Autre groupe',
+      participants: []
+    }),
+    groupInviteCode: async (g) => (g === cmdGroup58 ? 'CODE58' : null),
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (dest, content) => {
+      events58.push({ dest, content });
+      return { key: { id: `r58_${events58.length}` } };
+    }
+  };
+
+  const makeMsg58 = (id, groupJid, participant, text, extra = {}) => ({
+    key: { id, remoteJid: groupJid, participant, fromMe: false, ...(extra.key || {}) },
+    pushName: extra.pushName || 'Membre58',
+    messageTimestamp: Math.floor(Date.now() / 1000),
+    message: { conversation: text }
+  });
+  const send58 = async (msg) => {
+    events58.length = 0;
+    await handleMessagesUpsert({ sock: mockSock58, upsert: { type: 'notify', messages: [msg] }, restartClient: async () => {} });
+    return events58.slice();
+  };
+
+  try {
+    updateCfg58((prev) => ({
+      ...prev,
+      hub: { ...(prev.hub || {}), commands: cmdGroup58, taverne: taverne58 },
+      stealth: { ...(prev.stealth || {}), enabled: false }
+    }));
+    revokeUser({ target: '33600700760', name: 'Revoked58' });
+
+    // 58a : seules les commandes membres dans la Taverne déclenchent la redirection
+    assert.strictEqual(isMoved58({ commandName: 'profil', groupJid: taverne58, senderJid: memberA58 }), true);
+    assert.strictEqual(isMoved58({ commandName: 'stats', groupJid: taverne58, senderJid: memberA58 }), true, 'Les alias de /profil doivent aussi rediriger');
+    assert.strictEqual(isMoved58({ commandName: 'report', groupJid: taverne58, senderJid: memberA58 }), false, '/report dans la Taverne ne doit pas rediriger');
+    assert.strictEqual(isMoved58({ commandName: 'warn', groupJid: taverne58, senderJid: memberA58 }), false, 'La modération ne doit pas rediriger');
+    assert.strictEqual(isMoved58({ commandName: 'top', groupJid: taverne58, senderJid: memberA58 }), false, 'Une commande non membre ne redirige pas');
+    assert.strictEqual(isMoved58({ commandName: 'profil', groupJid: otherGroup58, senderJid: memberA58 }), false, 'Autre groupe = silencieux');
+    assert.strictEqual(isMoved58({ commandName: 'profil', groupJid: cmdGroup58, senderJid: memberA58 }), false, 'Groupe commandes = exécution normale');
+    assert.strictEqual(isMoved58({ commandName: 'profil', groupJid: taverne58, senderJid: revoked58 }), false, 'Un membre révoqué reste ignoré silencieusement');
+
+    // 58b : 1re fois — une seule phrase avec le nom du groupe et le lien d'invitation
+    assert.strictEqual(hasBeenNotifiedMoved('33600700758'), false);
+    const first58 = await send58(makeMsg58('m58_a1', taverne58, memberA58, '/profil'));
+    assert.strictEqual(first58.length, 1, 'La 1re commande membre dans la Taverne doit envoyer exactement un message');
+    assert.strictEqual(first58[0].dest, taverne58);
+    assert.ok(typeof first58[0].content.text === 'string', 'La 1re réponse doit être un texte');
+    assert.ok(!first58[0].content.react, 'Pas de réaction à la 1re tentative');
+    assert.ok(first58[0].content.text.includes('déplacées'), 'Le message doit indiquer que les commandes ont été déplacées');
+    assert.ok(first58[0].content.text.includes('flood'), 'Le message doit mentionner le flood');
+    assert.ok(first58[0].content.text.includes('Commandes ZyBot'), 'Le message doit nommer le groupe commandes');
+    assert.ok(first58[0].content.text.includes('https://chat.whatsapp.com/CODE58'), 'Le message doit contenir le lien du groupe commandes');
+    assert.ok(!first58[0].content.text.includes('\n'), 'Le message de redirection doit tenir en une phrase');
+    assert.strictEqual(hasBeenNotifiedMoved('33600700758'), true);
+
+    // 58c : 2e fois — aucune phrase, uniquement la réaction ❌ sur le message
+    const second58 = await send58(makeMsg58('m58_a2', taverne58, memberA58, '/profil'));
+    assert.strictEqual(second58.length, 1, 'La 2e tentative doit produire uniquement une réaction');
+    assert.strictEqual(second58[0].dest, taverne58);
+    assert.deepStrictEqual(second58[0].content.react, { text: '❌', key: { id: 'm58_a2', remoteJid: taverne58, participant: memberA58, fromMe: false } });
+    assert.strictEqual(second58[0].content.text, undefined, 'Aucun texte à la 2e tentative');
+
+    // 58d : alias (/stats) — aussi une simple réaction, sans nouveau texte
+    const alias58 = await send58(makeMsg58('m58_a3', taverne58, memberA58, '/stats'));
+    assert.strictEqual(alias58.length, 1);
+    assert.strictEqual(alias58[0].content.react?.text, '❌');
+    assert.strictEqual(alias58[0].content.text, undefined);
+
+    // 58e : un autre membre — 1re fois pour lui = phrase à nouveau, sans réaction
+    const other58 = await send58(makeMsg58('m58_b1', taverne58, memberB58, '/profil'));
+    assert.strictEqual(other58.length, 1);
+    assert.ok(other58[0].content.text?.includes('déplacées') && other58[0].content.text.includes('Commandes ZyBot'));
+    assert.ok(!other58[0].content.react);
+
+    // 58f : /profil dans le groupe commandes — exécution normale, pas de redirection
+    const inCmd58 = await send58(makeMsg58('m58_c1', cmdGroup58, memberCmd58, '/profil'));
+    assert.strictEqual(inCmd58.length, 1, '/profil dans le groupe commandes doit répondre normalement');
+    assert.ok(inCmd58[0].content.text?.includes('Profil') && inCmd58[0].content.text.includes("Taverne d'Ionia"), '/profil dans le groupe commandes doit afficher le profil Taverne');
+    assert.ok(!inCmd58[0].content.text.includes('déplacées'));
+    assert.ok(!inCmd58[0].content.react);
+
+    // 58g : autre groupe — silencieux
+    const silent58 = await send58(makeMsg58('m58_d1', otherGroup58, memberOther58, '/profil'));
+    assert.strictEqual(silent58.length, 0, 'Dans un autre groupe, /profil reste silencieux');
+    assert.strictEqual(hasBeenNotifiedMoved('33600700762'), false, 'Le silence dans un autre groupe ne marque pas le membre comme prévenu');
+
+    // 58h : membre révoqué dans la Taverne — silencieux, ni phrase ni réaction
+    const revokedRun58 = await send58(makeMsg58('m58_e1', taverne58, revoked58, '/profil'));
+    assert.strictEqual(revokedRun58.length, 0, 'Un membre révoqué reste silencieux');
+    assert.strictEqual(hasBeenNotifiedMoved('33600700760'), false);
+
+    // 58i : propriétaire dans la Taverne — /profil s'exécute normalement
+    const owner58 = await send58(makeMsg58('m58_f1', taverne58, '33766337937@s.whatsapp.net', '/profil', { key: { fromMe: true }, pushName: 'Val' }));
+    assert.strictEqual(owner58.length, 1, 'Le propriétaire garde /profil dans la Taverne');
+    assert.ok(owner58[0].content.text?.includes('Profil') && !owner58[0].content.text.includes('déplacées'));
+    assert.ok(!owner58[0].content.react);
+  } finally {
+    unrevokeUser('33600700760');
+    resetMovedCommandNotified();
+    clearCommandsGroupInviteCache();
+    updateCfg58((prev) => ({ ...prev, hub: prevHub58, stealth: prevStealth58 }));
+  }
+}
+console.log('✅ Test 58 réussi : Redirection unique vers le groupe commandes puis réaction ❌ validées.');
+
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

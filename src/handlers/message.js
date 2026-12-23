@@ -12,7 +12,8 @@ import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { recordGroupMessage } from '../services/groupActivityStore.js';
 import { checkAndTrackPseudo } from '../services/contactStore.js';
 import { handlePseudoChange } from '../services/groupEvents.js';
-import { canUserExecuteCommand, getUserTrustLevel } from '../services/permissionStore.js';
+import { canUserExecuteCommand, getUserTrustLevel, isMovedToCommandsGroup } from '../services/permissionStore.js';
+import { handleMovedCommandInTavern } from '../services/commandsGroupRedirect.js';
 import { handleGiveawayReaction } from '../services/giveawayStore.js';
 import { handleGroupAntiLink } from '../services/antiLinkProtection.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
@@ -408,6 +409,17 @@ export async function handleMessagesUpsert({ sock, upsert, restartClient }) {
               status: 'success'
             });
             await command.execute({ sock, msg, jid, args, restartClient, isOwner: false, isAdmin: hasStaffRole, trustLevel: trustLevel || 'default' });
+            continue;
+          }
+
+          // Commande membre tapée dans la Taverne alors qu'un groupe commandes est défini :
+          // 1re fois -> phrase de redirection ; fois suivantes -> simple réaction emoji
+          if (isMovedToCommandsGroup({ commandName, groupJid: jid, senderJid })) {
+            try {
+              await handleMovedCommandInTavern({ sock, msg, jid });
+            } catch (err) {
+              console.error('[CmdGroup] Erreur redirection commande membre:', err.message);
+            }
             continue;
           }
         }
