@@ -45,6 +45,7 @@ import dossierCmd from './dossier.js';
 import piCmd from './pi.js';
 import wrappedCmd from './wrapped.js';
 import toggleCmd from './toggle.js';
+import cmdgroupCmd from './cmdgroup.js';
 
 const commands = new Map();
 
@@ -104,6 +105,7 @@ registerCommand(dossierCmd);
 registerCommand(piCmd);
 registerCommand(wrappedCmd);
 registerCommand(toggleCmd);
+registerCommand(cmdgroupCmd);
 
 export function getCommand(name) {
   if (!name) return undefined;

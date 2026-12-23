@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getConfig } from '../config.js';
+import { getConfig, getCommandsGroupJid } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { getContact } from './contactStore.js';
 
@@ -70,7 +70,8 @@ export const OWNER_ONLY_COMMANDS = [
   'dnd', 'alert', 'alias', 'temp',
   'groupe', 'group', 'groupes', 'groups',
   'recap', 'bot', 'program', 'programmer', 'whois',
-  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap', 'on', 'off'
+  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap', 'on', 'off',
+  'cmdgroup', 'commandes', 'setcmdgroup'
 ];
 
 const ALIAS_TO_CANONICAL = {
@@ -378,25 +379,48 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
   const config = getConfig();
   const taverneJid = config.hub?.taverne || '120363421814868699@g.us';
   const adminTaverneJid = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne || '120363424594930135@g.us';
+  const commandsGroupJid = getCommandsGroupJid();
   const isTaverne = groupJid === taverneJid;
   const isTaverneOrAdmin = isTaverne || groupJid === adminTaverneJid;
+  const isCommandsGroup = Boolean(commandsGroupJid) && groupJid === commandsGroupJid;
 
-  // Les commandes communautaires de la Taverne (/tacos, /profil, /report, /wrapped)
-  // sont strictement limitées au groupe Taverne (et admintaverne pour /wrapped)
+  // Les commandes communautaires (/profil, /report, /wrapped)
+  // - /wrapped reste limité à la Taverne (et admintaverne)
+  // - /profil et /report : Taverne + groupe commandes dédié quand il est configuré
   if (TAVERNE_ONLY_COMMANDS.includes(cmd)) {
     if (cmd === 'wrapped') {
       if (!isTaverneOrAdmin) return false;
-    } else if (!isTaverne) {
+    } else if (cmd === 'report') {
+      if (!isTaverne && !isCommandsGroup) return false;
+    } else if (!isTaverne && !isCommandsGroup) {
       return false;
     }
   }
 
   const saved = permissionsData.roleCommands;
 
-  // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué, uniquement dans la Taverne)
+  // 1. Commandes autorisées pour le rôle 'default' (tout membre non révoqué)
   const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
-  if ((defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd))) && isTaverne) {
-    return true;
+  const isDefaultCommand = defaultList.includes(cmd) || (!saved && PUBLIC_COMMANDS.includes(rawCmd));
+  if (isDefaultCommand) {
+    if (commandsGroupJid) {
+      // Un groupe commandes est configuré : les commandes membres n'y sont autorisées QUE dans ce groupe.
+      // Exception : /report reste utilisable dans la Taverne (réponse à un message à signaler).
+      if (isCommandsGroup || (cmd === 'report' && isTaverne)) {
+        return true;
+      }
+      // Une commande membre qui est aussi une commande staff (ex: /help) poursuit vers le contrôle de rôle
+      const alsoStaffCommand =
+        MODO_COMMANDS.includes(rawCmd) ||
+        DEFAULT_ROLE_COMMANDS.modo.includes(cmd) ||
+        (Array.isArray(saved?.modo) && saved.modo.map(canonicalizeCommand).includes(cmd));
+      if (!alsoStaffCommand) {
+        return false;
+      }
+    } else if (isTaverne) {
+      // Comportement historique : pas de groupe commandes défini, commandes membres dans la Taverne
+      return true;
+    }
   }
 
   const level = await getUserTrustLevel({ sock, senderJid, groupJid, isOwner });

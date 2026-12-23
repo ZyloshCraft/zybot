@@ -91,7 +91,8 @@
 | `/groupe` | `/group`, `/groupes` | Liste les groupes ou associe un alias court. |
 | `/id` | — | Affiche l'identifiant du groupe ou d'un membre. |
 | `/bot` | — | Affiche l'état du processus, l'uptime, la mémoire et la version. |
-| `/update` | — | Met à jour le dépôt depuis GitHub et redémarre le bot. |
+| `/update` | - | Met à jour le dépôt depuis GitHub et redémarre le bot. |
+| `/cmdgroup` | `/commandes`, `/setcmdgroup` | Définit le groupe dédié où les membres peuvent utiliser les commandes ; `off` pour désactiver (propriétaire). |
 | `/reboot` | — | Redémarre proprement le processus. |
 | `/help` | `/aide`, `/menu` | Affiche l'aide des commandes adaptée au rôle de l'utilisateur. |
 

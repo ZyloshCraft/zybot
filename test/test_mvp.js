@@ -33,7 +33,7 @@ const expected = [
   'meteo', 'id', 'groupe', 'alias', 'temp', 'recap', 'update',
   'dnd', 'whois', 'statut', 'export', 'sticker', 'dl', 'texte',
   'resume', 'warn', 'antinsfw', 'music', 'toimg', 'pfp', 'top', 'trust', 'gw', 'bref',
-  'lock', 'ask'
+  'lock', 'ask', 'cmdgroup'
 ];
 for (const name of expected) {
   const cmd = getCommand(name);
@@ -2010,5 +2010,139 @@ console.log('✅ Test 55 réussi : Collecteur Wrapped 2026 et /wrapped @membre v
   assert.ok(tReply.includes('activé'));
 }
 console.log('✅ Test 56 réussi : Commandes /on et /off validées.');
+
+// Test 57 : Groupe commandes dédié (hub.commands + /cmdgroup)
+{
+  const { getConfig: getCfg57, updateConfig: updateCfg57, getCommandsGroupJid } = await import('../src/config.js');
+  const { canUserExecuteCommand: canExec57 } = await import('../src/services/permissionStore.js');
+  const { recordGroupMessage } = await import('../src/services/groupActivityStore.js');
+  const { invalidateGroupMetadataCache } = await import('../src/utils/groupCache.js');
+  const cmdGroupCmd = getCommand('cmdgroup');
+  assert.ok(cmdGroupCmd && getCommand('commandes') === cmdGroupCmd && getCommand('setcmdgroup') === cmdGroupCmd, '/cmdgroup et ses alias doivent être enregistrés');
+
+  const prevHub57 = { ...(getCfg57().hub || {}) };
+  const taverne57 = getCfg57().hub?.taverne || '120363421814868699@g.us';
+  const cmdGroup57 = '120363999900000001@g.us';
+  const otherGroup57 = '120363888800000002@g.us';
+  const member57 = '33600700757@s.whatsapp.net';
+  const staff57 = '33611611657@s.whatsapp.net';
+  const target57 = '33688990057@s.whatsapp.net';
+
+  try {
+    // 57a : sans groupe commandes configuré, comportement historique inchangé
+    updateCfg57((prev) => ({ ...prev, hub: { ...(prev.hub || {}), commands: '' } }));
+    assert.strictEqual(getCommandsGroupJid(), '');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: taverne57, isOwner: false }), true);
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: otherGroup57, isOwner: false }), false);
+
+    // 57b : /cmdgroup dans le groupe dédié définit hub.commands
+    let reply57 = '';
+    const mockSock57 = {
+      sendPresenceUpdate: async () => {},
+      groupMetadata: async (g) => ({ subject: g === cmdGroup57 ? 'Commandes ZyBot' : g === taverne57 ? "Taverne d'Ionia" : 'Autre groupe', participants: [] }),
+      sendMessage: async (_j, c) => { reply57 = c.text || reply57; return { key: { id: 'r57' } }; }
+    };
+    await cmdGroupCmd.execute({
+      sock: mockSock57,
+      msg: { key: { remoteJid: cmdGroup57, fromMe: true, id: 'm57_set' }, message: { conversation: '/cmdgroup' } },
+      jid: cmdGroup57,
+      args: [],
+      isOwner: true,
+      isAdmin: true
+    });
+    assert.strictEqual(getCommandsGroupJid(), cmdGroup57, '/cmdgroup dans un groupe doit définir hub.commands');
+    assert.ok(reply57.includes('Commandes ZyBot') && reply57.includes('Groupe commandes défini'));
+
+    // 57c : membre — commandes membres uniquement dans le groupe commandes ; /report reste permis dans la Taverne
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: cmdGroup57, isOwner: false }), true, '/profil doit être autorisé dans le groupe commandes');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'stats', groupJid: cmdGroup57, isOwner: false }), true, 'Les alias de /profil doivent suivre');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: taverne57, isOwner: false }), false, '/profil doit être bloqué dans la Taverne quand un groupe commandes est défini');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: otherGroup57, isOwner: false }), false);
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'report', groupJid: taverne57, isOwner: false }), true, '/report doit rester possible dans la Taverne');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'report', groupJid: cmdGroup57, isOwner: false }), true);
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'report', groupJid: otherGroup57, isOwner: false }), false);
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'warn', groupJid: taverne57, isOwner: false }), false);
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'cmdgroup', groupJid: cmdGroup57, isOwner: false }), false, '/cmdgroup doit rester réservé au propriétaire');
+
+    // 57d : propriétaire et modérateur — la modération reste possible dans la Taverne
+    assert.strictEqual(await canExec57({ sock: null, senderJid: '33766337957@s.whatsapp.net', commandName: 'profil', groupJid: taverne57, isOwner: true }), true, 'Le propriétaire peut toujours utiliser /profil dans la Taverne');
+    addTrustedUser({ target: '33611611657', name: 'Modo57', role: 'modo' });
+    assert.strictEqual(await canExec57({ sock: null, senderJid: staff57, commandName: 'warn', groupJid: taverne57, isOwner: false }), true, 'Un modo doit toujours pouvoir /warn dans la Taverne');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: staff57, commandName: 'ban', groupJid: taverne57, isOwner: false }), true, 'Un modo doit toujours pouvoir /ban dans la Taverne');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: staff57, commandName: 'profil', groupJid: taverne57, isOwner: false }), false, 'Un modo ne fait plus /profil dans la Taverne');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: staff57, commandName: 'profil', groupJid: cmdGroup57, isOwner: false }), true, 'Un modo peut /profil dans le groupe commandes');
+
+    // 57e : /profil et /top exécutés dans le groupe commandes ciblent bien les stats de la Taverne
+    invalidateGroupMetadataCache(taverne57);
+    invalidateGroupMetadataCache(cmdGroup57);
+    recordGroupMessage({ groupJid: taverne57, groupName: "Taverne d'Ionia", senderJid: target57, pushName: 'Cible57', timestamp: Date.now() });
+    recordGroupMessage({ groupJid: taverne57, groupName: "Taverne d'Ionia", senderJid: target57, pushName: 'Cible57', timestamp: Date.now() + 1000 });
+    let profReply57 = '';
+    const profSock57 = {
+      sendMessage: async (_dest, content) => { profReply57 = content.text || profReply57; return { key: { id: 'p57' } }; },
+      groupMetadata: async (g) => ({ subject: g === cmdGroup57 ? 'Commandes ZyBot' : g === taverne57 ? "Taverne d'Ionia" : 'Autre groupe', participants: [] })
+    };
+    await profilCmd.execute({
+      sock: profSock57,
+      jid: cmdGroup57,
+      args: [],
+      msg: { key: { id: 'p57_cmd', remoteJid: cmdGroup57, participant: target57, fromMe: true }, pushName: 'Cible57', message: { conversation: '/profil' } }
+    });
+    assert.ok(profReply57.includes("Taverne d'Ionia") && /#\d+/.test(profReply57), '/profil dans le groupe commandes doit afficher le classement de la Taverne');
+    assert.ok(!profReply57.includes('Commandes ZyBot'), '/profil ne doit pas afficher le nom du groupe commandes');
+
+    let topReply57 = '';
+    const topSock57 = {
+      sendMessage: async (_dest, content) => { topReply57 = content.text || topReply57; return { key: { id: 't57' } }; },
+      groupMetadata: async (g) => ({ subject: g === cmdGroup57 ? 'Commandes ZyBot' : g === taverne57 ? "Taverne d'Ionia" : 'Autre groupe', participants: [] })
+    };
+    await getCommand('top').execute({
+      sock: topSock57,
+      jid: cmdGroup57,
+      args: [],
+      msg: { key: { id: 't57_cmd', remoteJid: cmdGroup57, participant: target57, fromMe: true }, message: { conversation: '/top' } },
+      isOwner: false
+    });
+    assert.ok(topReply57.includes("Taverne d'Ionia") && !topReply57.includes('Commandes ZyBot'), '/top dans le groupe commandes doit afficher le classement de la Taverne');
+
+    // 57f : /cmdgroup <JID> explicite puis /cmdgroup off
+    await cmdGroupCmd.execute({
+      sock: mockSock57,
+      msg: { key: { remoteJid: '33766337957@s.whatsapp.net', fromMe: true, id: 'm57_jid' }, message: { conversation: '/cmdgroup ' + otherGroup57 } },
+      jid: '33766337957@s.whatsapp.net',
+      args: [otherGroup57],
+      isOwner: true,
+      isAdmin: true
+    });
+    assert.strictEqual(getCommandsGroupJid(), otherGroup57, '/cmdgroup <JID> doit définir le groupe indiqué');
+
+    await cmdGroupCmd.execute({
+      sock: mockSock57,
+      msg: { key: { remoteJid: '33766337957@s.whatsapp.net', fromMe: true, id: 'm57_off' }, message: { conversation: '/cmdgroup off' } },
+      jid: '33766337957@s.whatsapp.net',
+      args: ['off'],
+      isOwner: true,
+      isAdmin: true
+    });
+    assert.strictEqual(getCommandsGroupJid(), '', '/cmdgroup off doit désactiver la restriction');
+    assert.strictEqual(await canExec57({ sock: null, senderJid: member57, commandName: 'profil', groupJid: taverne57, isOwner: false }), true, 'Après /cmdgroup off, /profil doit fonctionner à nouveau dans la Taverne');
+
+    // 57g : argument invalide refusé proprement
+    reply57 = '';
+    await cmdGroupCmd.execute({
+      sock: mockSock57,
+      msg: { key: { remoteJid: '33766337957@s.whatsapp.net', fromMe: true, id: 'm57_bad' }, message: { conversation: '/cmdgroup nimportequoi' } },
+      jid: '33766337957@s.whatsapp.net',
+      args: ['nimportequoi'],
+      isOwner: true,
+      isAdmin: true
+    });
+    assert.ok(reply57.includes('Argument non reconnu') && getCommandsGroupJid() === '');
+  } finally {
+    removeTrustedUser('33611611657');
+    updateCfg57((prev) => ({ ...prev, hub: prevHub57 }));
+  }
+}
+console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restriction des commandes membres validés.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

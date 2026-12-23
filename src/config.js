@@ -58,7 +58,10 @@ const DEFAULT_CONFIG = {
     systemNotifs: '120363413901804206@g.us',
     antiDelete: '120363430044075107@g.us',
     test: '120363412992633770@g.us',
-    admintaverne: '120363424594930135@g.us'
+    admintaverne: '120363424594930135@g.us',
+    // Groupe dédié où les membres peuvent utiliser les commandes (/profil, etc.).
+    // Vide = comportement historique (commandes membres dans la Taverne).
+    commands: ''
   },
   stealth: {
     enabled: true,
@@ -291,4 +294,14 @@ export function isHubGroup(rawJid) {
   }
 
   return false;
+}
+
+/**
+ * Retourne le JID du groupe dédié aux commandes des membres ('' si non configuré).
+ * Clés acceptées : hub.commands (utilisé par /cmdgroup) ou commandsGroup (config manuelle).
+ */
+export function getCommandsGroupJid() {
+  const cfg = getConfig();
+  const raw = cfg.hub?.commands || cfg.commandsGroup || '';
+  return typeof raw === 'string' ? raw.trim() : '';
 }

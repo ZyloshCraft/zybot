@@ -2,7 +2,7 @@ import { getGroupLeaderboard, getAllGroupsActivity } from '../services/groupActi
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { replyOrEdit } from '../utils/stealth.js';
 import { formatLong } from '../utils/ui.js';
-import { getConfig } from '../config.js';
+import { getConfig, getCommandsGroupJid } from '../config.js';
 
 export default {
   name: 'top',
@@ -15,6 +15,12 @@ export default {
     let targetJid = jid;
     let limit = 10;
     let period = 'all';
+
+    // Appelée depuis le groupe commandes, /top affiche le classement de la Taverne
+    const commandsGroupJid = getCommandsGroupJid();
+    if (isGroup && commandsGroupJid && jid === commandsGroupJid) {
+      targetJid = getConfig().hub?.taverne || '120363421814868699@g.us';
+    }
 
     // Extraire éventuelle période (week/hebdo/semaine, month/mois, all/global)
     const filteredArgs = [];
