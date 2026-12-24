@@ -1144,6 +1144,9 @@ await profilCmd.execute({
   }
 });
 assert.ok(profilSentText.includes('Global') && profilSentText.includes('30 jours') && profilSentText.includes('7 jours') && profilSentText.includes('Avertissements'), '/profil doit afficher Global, 30j, 7j et warns');
+assert.ok(/Global : (#\d+ \(\d+ msgs\)|Non classé \(0 msg\))/.test(profilSentText), '/profil doit afficher le nombre de messages ou « Non classé (0 msg) » pour la période globale');
+assert.ok(/30 jours : (#\d+ \(\d+ msgs\)|Non classé \(0 msg\))/.test(profilSentText), '/profil doit afficher le nombre de messages pour 30 jours');
+assert.ok(/7 jours : (#\d+ \(\d+ msgs\)|Non classé \(0 msg\))/.test(profilSentText), '/profil doit afficher le nombre de messages pour 7 jours');
 assert.ok(!profilSentText.includes('Tacos'), '/profil ne doit plus afficher les tacos');
 
 console.log('✅ Test 33 réussi : Alerte déconnexion, /report discret et /profil validés.');
@@ -2116,7 +2119,7 @@ console.log('✅ Test 56 réussi : Commandes /on et /off validées.');
       args: [],
       msg: { key: { id: 'p57_cmd', remoteJid: cmdGroup57, participant: target57, fromMe: true }, pushName: 'Cible57', message: { conversation: '/profil' } }
     });
-    assert.ok(profReply57.includes("Taverne d'Ionia") && /#\d+/.test(profReply57), '/profil dans le groupe commandes doit afficher le classement de la Taverne');
+    assert.ok(profReply57.includes("Taverne d'Ionia") && /#\d+ \(\d+ msgs\)/.test(profReply57), '/profil dans le groupe commandes doit afficher le classement de la Taverne avec le nombre de messages');
     assert.ok(!profReply57.includes('Commandes ZyBot'), '/profil ne doit pas afficher le nom du groupe commandes');
 
     let topReply57 = '';
@@ -2132,6 +2135,9 @@ console.log('✅ Test 56 réussi : Commandes /on et /off validées.');
       isOwner: false
     });
     assert.ok(topReply57.includes("Taverne d'Ionia") && !topReply57.includes('Commandes ZyBot'), '/top dans le groupe commandes doit afficher le classement de la Taverne');
+    assert.ok(!topReply57.includes('Compteurs masqués'), '/top ne doit plus masquer les compteurs');
+    assert.ok(/— \d[\d\s.]* msg \(\d+\.\d%\)/.test(topReply57), '/top doit afficher le nombre de messages par membre avec le pourcentage');
+    assert.ok(/\d[\d\s.]* messages/.test(topReply57), '/top doit afficher le total de messages dans le sous-titre');
 
     // 57f : /cmdgroup <JID> explicite puis /cmdgroup off
     await cmdGroupCmd.execute({

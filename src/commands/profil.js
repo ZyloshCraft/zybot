@@ -83,7 +83,7 @@ export default {
     const contact = getContact(cleanNum) || getContact(targetJid);
     const displayName = contact?.notify || contact?.name || (targetJid === senderJid ? msg.pushName : null) || `+${cleanNum}`;
 
-    const formatStat = (s) => (s.rank ? `#${s.rank}` : 'Non classé');
+    const formatStat = (s) => (s.rank ? `#${s.rank} (${s.count || 0} msgs)` : 'Non classé (0 msg)');
 
     const profileText = formatLong({
       title: `Profil · ${displayName}`,
