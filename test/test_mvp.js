@@ -1938,7 +1938,8 @@ console.log('✅ Test 54 réussi : /tacos retiré avec conservation du compteur 
     isOwner: true,
     isAdmin: true
   });
-  assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('https://zylosh.playit.plus/bot/wrapped/33688776655?preview=1'));
+  assert.ok(wReply.includes('*Wrapped 2026') && wReply.includes('https://zylosh.playit.plus/bot/wrapped/33688776655'));
+  assert.ok(!wReply.includes('preview=1') && !wReply.includes('1er janvier'), 'Le Wrapped doit être débloqué sans preview');
 
   await wrappedCmd.execute({
     sock: mockSock55,
@@ -1950,8 +1951,32 @@ console.log('✅ Test 54 réussi : /tacos retiré avec conservation du compteur 
   });
   assert.ok(wReply.includes('https://zylosh.playit.plus/bot/wrapped/global'));
 
+  // Un simple membre peut demander son propre Wrapped (plus de verrou propriétaire)
+  let wMemberReply = '';
+  const mockSock55Member = {
+    sendPresenceUpdate: async () => {},
+    sendMessage: async (_j, c) => { if (c.text) wMemberReply = c.text; return { key: { id: 'w55m' } }; }
+  };
+  const prevStealth55 = { ...(getConfig().stealth || {}) };
+  updateConfig((prev) => ({ ...prev, stealth: { ...(prev.stealth || {}), enabled: false } }));
+  try {
+    await wrappedCmd.execute({
+      sock: mockSock55Member,
+      msg: { key: { remoteJid: taverne, participant: '33688776655@s.whatsapp.net', fromMe: false, id: 'mw55m' }, message: { conversation: '/wrapped' } },
+      jid: taverne,
+      args: [],
+      isOwner: false,
+      isAdmin: false
+    });
+  } finally {
+    updateConfig((prev) => ({ ...prev, stealth: prevStealth55 }));
+  }
+  assert.ok(wMemberReply.includes('*Wrapped 2026') && wMemberReply.includes('/wrapped/33688776655') && !wMemberReply.includes('preview=1') && !wMemberReply.includes('1er janvier'), '/wrapped en tant que membre doit renvoyer son Wrapped débloqué');
+
   const { canUserExecuteCommand: canExecWrapped } = await import('../src/services/permissionStore.js');
-  assert.strictEqual(await canExecWrapped({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'wrapped', groupJid: taverne, isOwner: false }), false, '/wrapped doit être réservé au propriétaire');
+  assert.strictEqual(await canExecWrapped({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'wrapped', groupJid: taverne, isOwner: false }), true, '/wrapped doit être accessible aux membres dans la Taverne quand aucun groupe commandes n\'est configuré');
+  assert.strictEqual(await canExecWrapped({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'wrap', groupJid: taverne, isOwner: false }), true, 'L\'alias /wrap doit aussi être accessible');
+  assert.strictEqual(await canExecWrapped({ sock: null, senderJid: '33600000001@s.whatsapp.net', commandName: 'wrapped', groupJid: '33600000001@s.whatsapp.net', isOwner: false }), false, '/wrapped doit rester bloqué en DM');
 
   startWebServer(3068);
   await new Promise(r => setTimeout(r, 80));
@@ -1961,18 +1986,21 @@ console.log('✅ Test 54 réussi : /tacos retiré avec conservation du compteur 
     const htmlText = await htmlRes.text();
     assert.ok(htmlText.includes('ZyBot Wrapped 2026'));
 
-    const apiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/33688776655?preview=1');
-    assert.strictEqual(apiRes.status, 200);
+    const apiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/33688776655');
+    assert.strictEqual(apiRes.status, 200, 'Le Wrapped personnel doit être accessible sans preview');
     const apiJson = await apiRes.json();
     assert.ok(apiJson.success && apiJson.wrapped.number === '33688776655');
 
-    const globalLockedRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?preview=1');
-    assert.strictEqual(globalLockedRes.status, 403);
+    const apiPreviewRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/33688776655?preview=1');
+    assert.strictEqual(apiPreviewRes.status, 200);
 
-    const globalApiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?code=666');
-    assert.strictEqual(globalApiRes.status, 200);
+    const globalApiRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global');
+    assert.strictEqual(globalApiRes.status, 200, 'Le Wrapped Global doit être accessible à tous sans code');
     const globalApiJson = await globalApiRes.json();
     assert.ok(globalApiJson.success && globalApiJson.isGlobal && globalApiJson.global);
+
+    const globalCodeRes = await fetch('http://127.0.0.1:3068/api/public/wrapped/global?code=666');
+    assert.strictEqual(globalCodeRes.status, 200, 'L\'ancien lien admin avec code doit continuer de fonctionner');
   } finally {
     stopWebServer();
   }
@@ -2162,6 +2190,7 @@ console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restr
   const revoked58 = '33600700760@s.whatsapp.net';
   const memberCmd58 = '33600700761@s.whatsapp.net';
   const memberOther58 = '33600700762@s.whatsapp.net';
+  const memberWrap58 = '33600700763@s.whatsapp.net';
   const prevHub58 = { ...(getCfg58().hub || {}) };
   const prevStealth58 = { ...(getCfg58().stealth || {}) };
 
@@ -2206,6 +2235,9 @@ console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restr
     // 58a : seules les commandes membres dans la Taverne déclenchent la redirection
     assert.strictEqual(isMoved58({ commandName: 'profil', groupJid: taverne58, senderJid: memberA58 }), true);
     assert.strictEqual(isMoved58({ commandName: 'stats', groupJid: taverne58, senderJid: memberA58 }), true, 'Les alias de /profil doivent aussi rediriger');
+    assert.strictEqual(isMoved58({ commandName: 'wrapped', groupJid: taverne58, senderJid: memberA58 }), true, '/wrapped est une commande membre redirigée depuis la Taverne');
+    assert.strictEqual(isMoved58({ commandName: 'wrap', groupJid: taverne58, senderJid: memberA58 }), true, 'L\'alias /wrap suit la même règle');
+    assert.strictEqual(isMoved58({ commandName: 'wrapped', groupJid: cmdGroup58, senderJid: memberA58 }), false, '/wrapped dans le groupe commandes = exécution normale');
     assert.strictEqual(isMoved58({ commandName: 'report', groupJid: taverne58, senderJid: memberA58 }), false, '/report dans la Taverne ne doit pas rediriger');
     assert.strictEqual(isMoved58({ commandName: 'warn', groupJid: taverne58, senderJid: memberA58 }), false, 'La modération ne doit pas rediriger');
     assert.strictEqual(isMoved58({ commandName: 'top', groupJid: taverne58, senderJid: memberA58 }), false, 'Une commande non membre ne redirige pas');
@@ -2257,6 +2289,8 @@ console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restr
     const silent58 = await send58(makeMsg58('m58_d1', otherGroup58, memberOther58, '/profil'));
     assert.strictEqual(silent58.length, 0, 'Dans un autre groupe, /profil reste silencieux');
     assert.strictEqual(hasBeenNotifiedMoved('33600700762'), false, 'Le silence dans un autre groupe ne marque pas le membre comme prévenu');
+    const silentWrap58 = await send58(makeMsg58('m58_d2', otherGroup58, memberOther58, '/wrapped'));
+    assert.strictEqual(silentWrap58.length, 0, 'Dans un autre groupe, /wrapped reste silencieux');
 
     // 58h : membre révoqué dans la Taverne — silencieux, ni phrase ni réaction
     const revokedRun58 = await send58(makeMsg58('m58_e1', taverne58, revoked58, '/profil'));
@@ -2268,6 +2302,29 @@ console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restr
     assert.strictEqual(owner58.length, 1, 'Le propriétaire garde /profil dans la Taverne');
     assert.ok(owner58[0].content.text?.includes('Profil') && !owner58[0].content.text.includes('déplacées'));
     assert.ok(!owner58[0].content.react);
+
+    // 58j : /wrapped tapé dans la Taverne par un membre — 1re fois phrase, ensuite réaction ❌
+    const wrapTaverne58 = await send58(makeMsg58('m58_g1', taverne58, memberWrap58, '/wrapped'));
+    assert.strictEqual(wrapTaverne58.length, 1, 'La 1re commande /wrapped dans la Taverne doit envoyer la phrase de redirection');
+    assert.ok(wrapTaverne58[0].content.text?.includes('déplacées') && wrapTaverne58[0].content.text.includes('Commandes ZyBot'));
+    assert.ok(!wrapTaverne58[0].content.react);
+    const wrapTaverneAgain58 = await send58(makeMsg58('m58_g2', taverne58, memberWrap58, '/wrapped'));
+    assert.strictEqual(wrapTaverneAgain58.length, 1);
+    assert.strictEqual(wrapTaverneAgain58[0].content.react?.text, '❌');
+    assert.strictEqual(wrapTaverneAgain58[0].content.text, undefined);
+
+    // 58k : /wrapped dans le groupe commandes — Wrapped personnel débloqué (sans preview ni date)
+    const wrapCmd58 = await send58(makeMsg58('m58_h1', cmdGroup58, memberCmd58, '/wrapped'));
+    assert.strictEqual(wrapCmd58.length, 1, '/wrapped dans le groupe commandes doit répondre au membre');
+    assert.ok(wrapCmd58[0].content.text?.includes('Wrapped 2026') && wrapCmd58[0].content.text.includes('/wrapped/33600700761'), '/wrapped doit renvoyer le lien du Wrapped du membre');
+    assert.ok(!wrapCmd58[0].content.text.includes('preview=1') && !wrapCmd58[0].content.text.includes('1er janvier'), 'Le Wrapped doit être débloqué');
+    assert.ok(!wrapCmd58[0].content.react);
+
+    // 58l : /wrapped global dans le groupe commandes — lien du Wrapped global (débloqué)
+    const wrapGlobal58 = await send58(makeMsg58('m58_h2', cmdGroup58, memberCmd58, '/wrapped global'));
+    assert.strictEqual(wrapGlobal58.length, 1);
+    assert.ok(wrapGlobal58[0].content.text?.includes('/wrapped/global'), '/wrapped global doit renvoyer le lien du Wrapped global');
+    assert.ok(!wrapGlobal58[0].content.react);
   } finally {
     unrevokeUser('33600700760');
     resetMovedCommandNotified();

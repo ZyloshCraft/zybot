@@ -70,7 +70,7 @@ export const OWNER_ONLY_COMMANDS = [
   'dnd', 'alert', 'alias', 'temp',
   'groupe', 'group', 'groupes', 'groups',
   'recap', 'bot', 'program', 'programmer', 'whois',
-  'pi', 'dossier', 'antinsfw', 'wrapped', 'wrap', 'on', 'off',
+  'pi', 'dossier', 'antinsfw', 'on', 'off',
   'cmdgroup', 'commandes', 'setcmdgroup'
 ];
 
@@ -123,7 +123,7 @@ export function canonicalizeCommand(name) {
 }
 
 export const DEFAULT_ROLE_COMMANDS = {
-  default: ['report', 'profil'],
+  default: ['report', 'profil', 'wrapped'],
   modo: ['warn', 'ban', 'unban', 'mute', 'texte', 'id', 'r', 'help']
 };
 
@@ -380,7 +380,7 @@ export function isMovedToCommandsGroup({ commandName, groupJid, senderJid }) {
 
   const rawCmd = (commandName || '').toLowerCase();
   const cmd = canonicalizeCommand(rawCmd);
-  if (cmd === 'report' || cmd === 'wrapped') return false;
+  if (cmd === 'report') return false;
 
   const saved = permissionsData.roleCommands;
   const defaultList = Array.isArray(saved?.default) ? saved.default.map(canonicalizeCommand) : DEFAULT_ROLE_COMMANDS.default;
@@ -415,11 +415,11 @@ export async function canUserExecuteCommand({ sock, senderJid, commandName, grou
   const isCommandsGroup = Boolean(commandsGroupJid) && groupJid === commandsGroupJid;
 
   // Les commandes communautaires (/profil, /report, /wrapped)
-  // - /wrapped reste limité à la Taverne (et admintaverne)
+  // - /wrapped : Taverne, admintaverne et groupe commandes dédié
   // - /profil et /report : Taverne + groupe commandes dédié quand il est configuré
   if (TAVERNE_ONLY_COMMANDS.includes(cmd)) {
     if (cmd === 'wrapped') {
-      if (!isTaverneOrAdmin) return false;
+      if (!isTaverneOrAdmin && !isCommandsGroup) return false;
     } else if (cmd === 'report') {
       if (!isTaverne && !isCommandsGroup) return false;
     } else if (!isTaverne && !isCommandsGroup) {

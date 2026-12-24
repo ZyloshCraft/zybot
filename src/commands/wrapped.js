@@ -10,14 +10,7 @@ export default {
   name: 'wrapped',
   aliases: ['wrap'],
   description: 'Affiche votre Wrapped 2026 (ou génère la vidéo globale avec /wrapped global)',
-  async execute({ sock, msg, jid, args = [], isOwner }) {
-    if (!isOwner) {
-      try {
-        await sock.sendMessage(jid, { react: { text: '🔒', key: msg.key } });
-      } catch {}
-      return;
-    }
-
+  async execute({ sock, msg, jid, args = [], isOwner = false, isAdmin = false }) {
     const sub = args[0]?.toLowerCase();
     const cfg = getConfig();
     const baseUrl = (cfg.web?.publicUrl || 'https://zylosh.playit.plus/bot').replace(/\/+$/, '');

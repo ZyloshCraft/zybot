@@ -149,7 +149,8 @@ function ensureUser(num, name) {
 }
 
 export function isWrappedUnlocked() {
-  return Date.now() >= WRAPPED_UNLOCK_TS;
+  // Wrapped déployé pour tous les membres avant la date initiale du 1er janvier 2027.
+  return true;
 }
 
 export function markWrappedPublished() {
