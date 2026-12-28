@@ -8,7 +8,7 @@ import { formatLong } from '../utils/ui.js';
 import { getConfig, getCommandsGroupJid } from '../config.js';
 
 const DEFAULT_TAVERNE_JID = '120363421814868699@g.us';
-const PROFIL_COOLDOWN_MS = 60 * 60 * 1000;
+export const PROFIL_COOLDOWN_MS = 10 * 60 * 1000;
 const profilLastUsed = new Map();
 
 export function clearProfilCooldowns() {

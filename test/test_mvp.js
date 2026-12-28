@@ -1411,8 +1411,9 @@ try {
 }
 console.log('✅ Test 37 réussi : /mute (5 messages avant auto-ban), Fiche membre Admin et /api/btop/pm2-logs validés.');
 
-// Test 38 : Cooldown 1h sur /profil avec réaction sablier ⏳ sans réponse texte
-const { clearProfilCooldowns } = await import('../src/commands/profil.js');
+// Test 38 : Cooldown 10 min sur /profil avec réaction sablier ⏳ sans réponse texte
+const { clearProfilCooldowns, PROFIL_COOLDOWN_MS } = await import('../src/commands/profil.js');
+assert.strictEqual(PROFIL_COOLDOWN_MS, 10 * 60 * 1000, 'Le cooldown /profil doit être de 10 minutes');
 clearProfilCooldowns();
 const profilCmd38 = getCommand('profil');
 const profilEvents = [];
@@ -1434,10 +1435,21 @@ assert.ok(profilEvents[0].content.text.includes('Profil ·'), '1er /profil doit 
 
 await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
 assert.strictEqual(profilEvents.length, 2);
-assert.deepStrictEqual(profilEvents[1].content.react, { text: '⏳', key: profilMsg.key }, '2e /profil dans l\'heure doit réagir avec ⏳ sans texte');
+assert.deepStrictEqual(profilEvents[1].content.react, { text: '⏳', key: profilMsg.key }, '2e /profil dans les 10 minutes doit réagir avec ⏳ sans texte');
 assert.strictEqual(profilEvents[1].content.text, undefined);
+
+// Après 10 minutes, /profil doit répondre de nouveau
+const realNow38 = Date.now;
+Date.now = () => realNow38() + PROFIL_COOLDOWN_MS + 1000;
+try {
+  await profilCmd38.execute({ sock: mockProfilSock, msg: profilMsg, jid: '120363421814868699@g.us', isOwner: false });
+} finally {
+  Date.now = realNow38;
+}
+assert.strictEqual(profilEvents.length, 3);
+assert.ok(profilEvents[2].content.text?.includes('Profil ·'), 'Après 10 minutes, /profil doit répondre à nouveau');
 clearProfilCooldowns();
-console.log('✅ Test 38 réussi : Cooldown 1h sur /profil avec réaction ⏳ validé.');
+console.log('✅ Test 38 réussi : Cooldown 10 min sur /profil avec réaction ⏳ validé.');
 
 // Test 39 : Onglet Stockage SuperAdmin (storageMonitor + /api/superadmin/storage)
 const { getStorageBreakdown } = await import('../src/services/storageMonitor.js');

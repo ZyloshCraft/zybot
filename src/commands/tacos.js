@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const TACOS_FILE = path.resolve(__dirname, '../../tacos.json');
 
-const TACOS_COOLDOWN_MS = 60 * 60 * 1000;
+const TACOS_COOLDOWN_MS = 10 * 60 * 1000;
 const tacosLastUsed = new Map();
 const vipFreeNext = new Set();
 
