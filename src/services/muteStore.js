@@ -7,8 +7,9 @@ const __dirname = path.dirname(__filename);
 const MUTES_FILE = path.resolve(__dirname, '../../mutes.json');
 
 export const MUTE_MAX_MESSAGES = 5;
+export const MUTE_REJOIN_PENALTY_MS = 3 * 60 * 60 * 1000;
 
-// Map key: `${groupJid}:${cleanNumber}` -> { groupJid, number, jid, name, reason, mutedBy, mutedByName, expiresAt, count, createdAt }
+// Map key: `${groupJid}:${cleanNumber}` -> { groupJid, number, jid, name, reason, mutedBy, mutedByName, expiresAt, count, createdAt, leftMutedAt?, autoBannedAt?, rejoinPenaltyCount? }
 let mutesMap = {};
 
 function cleanNum(val) {
@@ -94,8 +95,11 @@ export function getActiveMute(groupJid, target) {
   const entry = mutesMap[key];
   if (!entry) return null;
   if (Date.now() >= entry.expiresAt) {
-    delete mutesMap[key];
-    saveMutes();
+    // Conserver une entrée "partie pendant un mute" pour appliquer la pénalité de retour
+    if (!entry.leftMutedAt) {
+      delete mutesMap[key];
+      saveMutes();
+    }
     return null;
   }
   return entry;
@@ -104,6 +108,9 @@ export function getActiveMute(groupJid, target) {
 export function recordMuteMessage(groupJid, target) {
   const entry = getActiveMute(groupJid, target);
   if (!entry) return null;
+  if (entry.autoBannedAt) {
+    return { ...entry, shouldBan: true };
+  }
   entry.count = (entry.count || 0) + 1;
   saveMutes();
   return {
@@ -112,14 +119,61 @@ export function recordMuteMessage(groupJid, target) {
   };
 }
 
+/**
+ * Marque qu'un membre mute a quitté le groupe (départ volontaire ou expulsion auto-ban).
+ * Le mute est conservé pour appliquer la pénalité de retour (+3h).
+ */
+export function markMutedMemberLeft(groupJid, target, { autoBanned = false } = {}) {
+  const key = makeKey(groupJid, target);
+  if (!key) return null;
+  const entry = mutesMap[key];
+  if (!entry) return null;
+  const now = Date.now();
+  const isActive = now < (Number(entry.expiresAt) || 0);
+  if (!isActive && !entry.leftMutedAt && !autoBanned) return null;
+  entry.leftMutedAt = now;
+  if (autoBanned) entry.autoBannedAt = now;
+  saveMutes();
+  return entry;
+}
+
+/**
+ * Quand un membre mute revient dans le groupe, ajoute 3h à son mute (sans repartir de zéro
+ * sur le temps restant) et réactive un compteur de messages vierge s'il avait été auto-banni.
+ */
+export function extendMuteOnRejoin(groupJid, target, extraMs = MUTE_REJOIN_PENALTY_MS) {
+  const key = makeKey(groupJid, target);
+  if (!key) return null;
+  const entry = mutesMap[key];
+  if (!entry) return null;
+  const now = Date.now();
+  const previousExpiresAt = Number(entry.expiresAt) || 0;
+  const isActive = now < previousExpiresAt;
+  if (!entry.leftMutedAt && !isActive) return null;
+  const wasAutoBanned = Boolean(entry.autoBannedAt);
+  entry.expiresAt = Math.max(now, previousExpiresAt) + extraMs;
+  if (wasAutoBanned) {
+    entry.count = 0;
+    delete entry.autoBannedAt;
+  }
+  delete entry.leftMutedAt;
+  entry.rejoinPenaltyAt = now;
+  entry.rejoinPenaltyCount = (entry.rejoinPenaltyCount || 0) + 1;
+  saveMutes();
+  return { ...entry, addedMs: extraMs, previousExpiresAt };
+}
+
 export function listGroupMutes(groupJid) {
   const now = Date.now();
   let changed = false;
   const res = [];
   for (const [k, entry] of Object.entries(mutesMap)) {
     if (now >= entry.expiresAt) {
-      delete mutesMap[k];
-      changed = true;
+      // Conserver une entrée "partie pendant un mute" jusqu'à son retour éventuel
+      if (!entry.leftMutedAt) {
+        delete mutesMap[k];
+        changed = true;
+      }
       continue;
     }
     if (!groupJid || entry.groupJid === groupJid) {

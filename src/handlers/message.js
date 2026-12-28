@@ -18,7 +18,7 @@ import { handleGiveawayReaction } from '../services/giveawayStore.js';
 import { handleGroupAntiLink } from '../services/antiLinkProtection.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector.js';
-import { recordMuteMessage, removeMute, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
+import { recordMuteMessage, markMutedMemberLeft, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
 import { addBanRecord } from '../services/banStore.js';
 import { formatShort } from '../utils/ui.js';
 import { recordWrappedMessage, recordWrappedReaction, linkWrappedIdentity } from '../services/wrappedStore.js';
@@ -30,6 +30,9 @@ export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = 
 
   const num = muteState.number;
   const targetJid = jidNormalizedUser(senderJid);
+
+  // Déjà auto-banni pendant ce mute (expulsion échouée par ex.) : on ignore silencieusement ses messages
+  if (muteState.autoBannedAt) return true;
 
   if (muteState.shouldBan) {
     const reason = `Non-respect du mute (${MUTE_MAX_MESSAGES}/${MUTE_MAX_MESSAGES} messages)`;
@@ -49,12 +52,13 @@ export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = 
       groupJid: jid,
       groupName: ''
     });
+    // Ne pas supprimer le mute : il est prolongé de 3h si le membre revient dans le groupe.
+    markMutedMemberLeft(jid, num, { autoBanned: true });
     try {
       await sock.groupParticipantsUpdate(jid, [targetJid], 'remove');
     } catch (err) {
       console.error('[Mute] Erreur expulsion auto-ban:', err.message);
     }
-    removeMute(jid, num);
     return true;
   }
 

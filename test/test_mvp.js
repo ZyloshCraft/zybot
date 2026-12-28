@@ -1323,7 +1323,7 @@ console.log('✅ Test 36 réussi : Matrice commandes par rôle et page dédiée 
 const muteCmd = getCommand('mute');
 assert.ok(muteCmd, 'Commande /mute enregistrée');
 const { handleMutedUserMessage } = await import('../src/handlers/message.js');
-const { removeMute } = await import('../src/services/muteStore.js');
+const { removeMute, getActiveMute, MUTE_REJOIN_PENALTY_MS } = await import('../src/services/muteStore.js');
 const { addMemberNote, deleteMemberNote, getMemberNotes } = await import('../src/services/memberNotesStore.js');
 
 const muteEvents = [];
@@ -1367,6 +1367,30 @@ for (let i = 1; i <= 4; i++) {
 assert.ok(!muteEvents.some(e => e.type === 'kick'), 'Pas d\'expulsion avant le 5e message');
 assert.ok(!muteEvents.some(e => e.content?.delete), 'Les messages du membre mute ne doivent pas être supprimés');
 
+// Anti-bypass : quitter puis rejoindre pendant le mute ajoute exactement 3h
+assert.strictEqual(MUTE_REJOIN_PENALTY_MS, 3 * 60 * 60 * 1000, 'La pénalité de retour doit être de 3h');
+const muteBeforeLeave = getActiveMute('120363421814868699@g.us', '33655554444');
+const expiresBeforeLeave = muteBeforeLeave.expiresAt;
+const countBeforeLeave = muteBeforeLeave.count;
+const rejoinNotices = [];
+const rejoinSock = {
+  sendMessage: async (dest, content) => { rejoinNotices.push({ dest, content }); return { key: { id: 'rejoin_msg' } }; }
+};
+await handleGroupParticipantsUpdate(rejoinSock, {
+  id: '120363421814868699@g.us',
+  action: 'remove',
+  participants: ['33655554444@s.whatsapp.net']
+});
+await handleGroupParticipantsUpdate(rejoinSock, {
+  id: '120363421814868699@g.us',
+  action: 'add',
+  participants: ['33655554444@s.whatsapp.net']
+});
+const muteAfterRejoin = getActiveMute('120363421814868699@g.us', '33655554444');
+assert.ok(muteAfterRejoin && muteAfterRejoin.expiresAt === expiresBeforeLeave + MUTE_REJOIN_PENALTY_MS, 'Un départ/retour doit ajouter 3h au mute');
+assert.strictEqual(muteAfterRejoin.count, countBeforeLeave, 'Le compteur de messages en cours doit être conservé après un départ/retour');
+assert.ok(rejoinNotices.some(n => n.dest === '120363421814868699@g.us' && n.content?.text?.includes('Mute prolongé') && n.content.text.includes('+3h')), 'Le groupe doit être prévenu de la prolongation du mute');
+
 // 5e message -> ban automatique
 const banned5 = await handleMutedUserMessage({
   sock: mockMuteSock,
@@ -1379,6 +1403,31 @@ assert.ok(muteEvents.some(e => e.type === 'kick' && e.action === 'remove'), 'Exp
 const autoBanRecord = getAllBans().find(b => b.number === '33655554444' && b.reason.includes('5/5'));
 assert.ok(autoBanRecord, 'Le ban automatique doit être enregistré dans banStore');
 if (autoBanRecord) deleteBanRecord(autoBanRecord.id);
+
+// Anti-bypass après auto-ban : le mute est conservé, le retour ajoute 3h et remet le compteur à 0
+const mutedAfterAutoBan = getActiveMute('120363421814868699@g.us', '33655554444');
+assert.ok(mutedAfterAutoBan && mutedAfterAutoBan.autoBannedAt, 'Le mute auto-banni doit être conservé pour pénaliser un retour');
+const expiresAfterAutoBan = mutedAfterAutoBan.expiresAt;
+const rejoinAfterBanNotices = [];
+const rejoinBanSock = {
+  sendMessage: async (dest, content) => { rejoinAfterBanNotices.push({ dest, content }); return { key: { id: 'rejoin_ban_msg' } }; }
+};
+await handleGroupParticipantsUpdate(rejoinBanSock, {
+  id: '120363421814868699@g.us',
+  action: 'add',
+  participants: ['33655554444@s.whatsapp.net']
+});
+const muteAfterBanRejoin = getActiveMute('120363421814868699@g.us', '33655554444');
+assert.ok(muteAfterBanRejoin && muteAfterBanRejoin.expiresAt === expiresAfterAutoBan + MUTE_REJOIN_PENALTY_MS, 'Rejoindre après auto-ban doit ajouter 3h au mute');
+assert.strictEqual(muteAfterBanRejoin.count, 0, 'Le compteur doit repartir de zéro après auto-ban + retour');
+assert.ok(!muteAfterBanRejoin.autoBannedAt, 'Le flag auto-ban doit être levé après le retour');
+const firstMsgAfterBanRejoin = await handleMutedUserMessage({
+  sock: mockMuteSock,
+  jid: '120363421814868699@g.us',
+  senderJid: '33655554444@s.whatsapp.net',
+  pushName: 'MuteUser'
+});
+assert.strictEqual(firstMsgAfterBanRejoin, false, 'Après auto-ban + retour, le 1er message doit être un avertissement (1/5), pas un ban immédiat');
 removeMute('120363421814868699@g.us', '33655554444');
 
 // Notes membre + API Fiche Admin + btop pm2-logs
@@ -1632,6 +1681,7 @@ console.log('✅ Test 43 réussi : Message public /warn avec mentions @membre et
   const muteGuide = getMuteHelpGuide('/');
   assert.ok(muteGuide.includes('/mute') && muteGuide.includes('/unmute') && muteGuide.includes('/mute list'), 'Le guide /help mute doit documenter /mute, /unmute et /mute list');
   assert.ok(muteGuide.includes('5ème message') && muteGuide.includes('10m'), 'Le guide /help mute doit expliquer la règle des 5 messages et la durée par défaut');
+  assert.ok(muteGuide.includes('3h') && muteGuide.includes('rejoint'), 'Le guide /help mute doit documenter la pénalité de 3h en cas de départ/rejoint');
 }
 console.log('✅ Test 44 réussi : Guide détaillé /help mute validé.');
 

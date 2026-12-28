@@ -43,6 +43,7 @@ export function getMuteHelpGuide(p = '/') {
           'WhatsApp ne permet pas de bloquer techniquement un seul membre dans un groupe.',
           'Chaque message envoyé (1 à 4) déclenche un rappel : X/5 messages avant ban automatique.',
           'Au 5ème message pendant le mute, le membre est banni automatiquement du groupe.',
+          'Anti-bypass : s\'il quitte le groupe puis le rejoint pendant son mute, 3h sont ajoutées au mute.',
           'Le mute expire tout seul à la fin de la durée (ou via /unmute).'
         ]
       },

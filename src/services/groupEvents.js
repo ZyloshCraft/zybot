@@ -2,6 +2,8 @@ import { getConfig } from '../config.js';
 import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { getContact } from './contactStore.js';
 import { recordMemberJoin, clearMemberAntiRaid } from './antiLinkProtection.js';
+import { markMutedMemberLeft, extendMuteOnRejoin, MUTE_REJOIN_PENALTY_MS } from './muteStore.js';
+import { formatShort } from '../utils/ui.js';
 
 /**
  * Gère les départs et arrivées de membres dans les groupes
@@ -23,6 +25,35 @@ export async function handleGroupParticipantsUpdate(sock, event) {
       recordMemberJoin(groupJid, pId);
     } else if (action === 'remove') {
       clearMemberAntiRaid(groupJid, pId);
+    }
+  }
+
+  // 1.2 Anti-bypass du mute : un membre mute qui quitte puis revient prend +3h de mute
+  for (const participant of participants) {
+    const pId = typeof participant === 'string' ? participant : (participant?.id || participant?.jid || String(participant || ''));
+    if (!pId) continue;
+    if (action === 'remove') {
+      markMutedMemberLeft(groupJid, pId);
+    } else if (action === 'add') {
+      const penalized = extendMuteOnRejoin(groupJid, pId);
+      if (penalized) {
+        const num = pId.split('@')[0].split(':')[0];
+        const remainingMs = Math.max(0, penalized.expiresAt - Date.now());
+        const totalMins = Math.ceil(remainingMs / 60000);
+        const hours = Math.floor(totalMins / 60);
+        const mins = totalMins % 60;
+        const remainingLabel = mins ? `${hours}h${String(mins).padStart(2, '0')}` : `${hours}h`;
+        try {
+          await sock.sendMessage(groupJid, {
+            text: formatShort('Mute prolongé', `@${num} a rejoint le groupe`, [
+              `+${MUTE_REJOIN_PENALTY_MS / 3600000}h de mute pour avoir quitté et rejoint · reste ${remainingLabel}`
+            ]),
+            mentions: [pId]
+          });
+        } catch (err) {
+          console.error(`[GroupEvents] Erreur envoi pénalité mute à ${groupJid}:`, err.message);
+        }
+      }
     }
   }
 
