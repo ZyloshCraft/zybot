@@ -49,7 +49,8 @@ const DEFAULT_CONFIG = {
     persopingunevue: '120363430665427462@g.us',
     notifds: '120363413901804206@g.us',
     antidelete: '120363430044075107@g.us',
-    admintaverne: '120363424594930135@g.us'
+    admintaverne: '120363424594930135@g.us',
+    rapport: '120363417208216592@g.us'
   },
   hub: {
     alerts: '120363432686901629@g.us',
@@ -59,6 +60,8 @@ const DEFAULT_CONFIG = {
     antiDelete: '120363430044075107@g.us',
     test: '120363412992633770@g.us',
     admintaverne: '120363424594930135@g.us',
+    // Groupe de rapports de modération (warn / mute / ban + preuves)
+    rapport: '120363417208216592@g.us',
     // Groupe dédié où les membres peuvent utiliser les commandes (/profil, etc.).
     // Vide = comportement historique (commandes membres dans la Taverne).
     commands: ''

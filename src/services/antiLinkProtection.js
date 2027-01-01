@@ -6,6 +6,8 @@ import { getCachedGroupMetadata, findBotParticipant } from '../utils/groupCache.
 import { isUserTrusted } from './permissionStore.js';
 import { recordAuditLog } from './auditLogStore.js';
 import { addBanRecord } from './banStore.js';
+import { sendModerationReport } from './moderationReport.js';
+import { formatShort } from '../utils/ui.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -284,14 +286,16 @@ export async function handleGroupAntiLink({ sock, msg, jid, text, senderJid }) {
       groupName
     });
 
-    // Alerte discrète au hub admin
-    const adminTaverne = config.hub?.adminTaverne || config.hub?.admintaverne || config.groupAliases?.admintaverne;
-    if (adminTaverne && config.notifications?.antiLink !== false) {
-      try {
-        await sock.sendMessage(adminTaverne, {
-          text: `🛡️ [Anti-Raid] @${cleanNumber} expulsé de "${groupName}" (5 liens envoyés en période probatoire).`
-        });
-      } catch {}
+    // Rapport dans le groupe rapport : sanction système, aucun ping
+    if (config.notifications?.antiLink !== false) {
+      await sendModerationReport(sock, {
+        text: `📁 *RAPPORT · BAN AUTO (ANTI-RAID)*\n${formatShort('Ban', `+${cleanNumber} expulsé automatiquement`, [
+          `Cible : ${msg.pushName ? `${msg.pushName} (+${cleanNumber})` : `+${cleanNumber}`}`,
+          'Raison : Anti-Raid : 5 liens envoyés en période probatoire',
+          `Groupe : ${groupName} (${jid})`,
+          'Sanction : automatique (aucune preuve requise)'
+        ])}`
+      });
     }
 
     return true;

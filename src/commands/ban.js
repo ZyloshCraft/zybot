@@ -7,6 +7,11 @@ import { getContact } from '../services/contactStore.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { addBanRecord } from '../services/banStore.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
+import {
+  resolveModerator,
+  sendModerationReport,
+  buildEvidenceRequestLine
+} from '../services/moderationReport.js';
 
 export default {
   name: 'ban',
@@ -70,8 +75,7 @@ export default {
     }
 
     const reason = reasonArgs.join(' ').trim() || 'Aucune raison précisée';
-    const issuerJid = msg.key.participant || msg.key.remoteJid;
-    const issuerNum = issuerJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    const { jid: issuerJid, num: issuerNum } = resolveModerator({ sock, msg });
     const issuerContact = getContact(issuerNum) || getContact(issuerJid);
     const issuerName = msg.pushName || issuerContact?.notify || issuerContact?.name || `+${issuerNum}`;
 
@@ -95,7 +99,7 @@ export default {
     try {
       await sock.sendMessage(jid, {
         text: formatShort('Ban', `@${targetNum} a été banni par @${issuerNum}`, [`Raison : ${reason}`]),
-        mentions: [exactParticipantJid, jidNormalizedUser(issuerJid)].filter(Boolean)
+        mentions: [exactParticipantJid, issuerJid ? jidNormalizedUser(issuerJid) : null].filter(Boolean)
       });
     } catch (err) {
       console.warn('[Ban] Erreur envoi annonce ban dans groupe:', err.message);
@@ -139,13 +143,7 @@ export default {
       status: 'warning'
     });
 
-    // 4. Rapport détaillé dans admintaverne
-    const adminTaverne =
-      config.hub?.adminTaverne ||
-      config.hub?.admintaverne ||
-      config.groupAliases?.admintaverne ||
-      '120363424594930135@g.us';
-
+    // 4. Rapport détaillé dans le groupe rapport (ping de l'admin + demande de preuves)
     const dateStr = new Date().toLocaleString('fr-FR', {
       day: '2-digit',
       month: '2-digit',
@@ -154,18 +152,16 @@ export default {
       minute: '2-digit'
     });
 
-    const reportText = formatShort('Ban', `@${targetNum} (${targetName}) banni par @${issuerNum}`, [
+    const reportText = formatShort('Ban', `+${targetNum} (${targetName}) banni par @${issuerNum}`, [
       `Raison : ${reason}`,
-      `Groupe : ${groupName} · ${dateStr}`
+      `Groupe : ${groupName} (${jid}) · ${dateStr}`
     ]);
 
     if (config.notifications?.banAlerts !== false) {
-      try {
-        await sock.sendMessage(adminTaverne, {
-          text: reportText,
-          mentions: [exactParticipantJid, jidNormalizedUser(issuerJid)].filter(Boolean)
-        });
-      } catch {}
+      await sendModerationReport(sock, {
+        text: `📁 *RAPPORT · BAN*\n${reportText}\n${buildEvidenceRequestLine(issuerNum)}`,
+        mentions: issuerJid ? [issuerJid] : []
+      });
     }
   }
 };

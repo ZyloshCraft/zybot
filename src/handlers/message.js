@@ -21,6 +21,7 @@ import { checkGroupMessageSpam, handleSpamAlert } from '../services/spamDetector
 import { recordMuteMessage, markMutedMemberLeft, MUTE_MAX_MESSAGES } from '../services/muteStore.js';
 import { addBanRecord } from '../services/banStore.js';
 import { formatShort } from '../utils/ui.js';
+import { sendModerationReport, buildEvidenceRequestLine } from '../services/moderationReport.js';
 import { recordWrappedMessage, recordWrappedReaction, linkWrappedIdentity } from '../services/wrappedStore.js';
 
 export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = '' }) {
@@ -58,6 +59,29 @@ export async function handleMutedUserMessage({ sock, jid, senderJid, pushName = 
       await sock.groupParticipantsUpdate(jid, [targetJid], 'remove');
     } catch (err) {
       console.error('[Mute] Erreur expulsion auto-ban:', err.message);
+    }
+
+    // Rapport dans le groupe rapport : ping du muteur + preuves du mute d'origine
+    try {
+      const authorJid = muteState.mutedByJid || (muteState.mutedBy ? `${muteState.mutedBy}@s.whatsapp.net` : '');
+      const authorNum = authorJid ? authorJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '') : '';
+      let groupName = jid;
+      try {
+        const meta = await getCachedGroupMetadata(sock, jid);
+        if (meta?.subject) groupName = meta.subject;
+      } catch {}
+      const targetLabel = `${pushName || muteState.name || `+${num}`} (+${num})`;
+      await sendModerationReport(sock, {
+        text: `📁 *RAPPORT · BAN AUTO (MUTE)*\n${formatShort('Ban', `+${num} banni automatiquement (${reason})`, [
+          `Cible : ${targetLabel}`,
+          `Raison : ${reason}`,
+          `Groupe : ${groupName} (${jid})`,
+          `Mute d'origine : ${muteState.reason || 'Mute temporaire'}${authorNum ? ` · par @${authorNum}` : ''}`
+        ])}\n${buildEvidenceRequestLine(authorNum)}`,
+        mentions: authorJid ? [authorJid] : []
+      });
+    } catch (err) {
+      console.error('[Rapport] Erreur rapport auto-ban mute:', err.message);
     }
     return true;
   }

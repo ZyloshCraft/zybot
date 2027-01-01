@@ -690,6 +690,11 @@ assert.strictEqual(handled5, true);
 assert.strictEqual(kicked, true, 'Le membre doit être expulsé à la 5ème tentative');
 const banGroupMsg = sentMessages.find(m => m.dest === testGroup && m.content.text.includes('expulsé après 5 liens non autorisés'));
 assert.ok(banGroupMsg, 'Le message d expulsion doit être envoyé dans le groupe');
+const antiRaidReport = sentMessages.find(m => m.dest === '120363417208216592@g.us' && m.content.text?.includes('RAPPORT · BAN AUTO (ANTI-RAID)'));
+assert.ok(antiRaidReport, 'Le ban anti-raid doit être consigné dans le groupe rapport');
+assert.ok(antiRaidReport.content.text.includes('5 liens'), 'Le rapport anti-raid doit rappeler le motif');
+assert.ok(!antiRaidReport.content.mentions || antiRaidReport.content.mentions.length === 0, 'Le rapport anti-raid ne doit pinguer personne');
+assert.ok(!sentMessages.some(m => m.dest === '120363424594930135@g.us' && String(m.content.text || '').includes('Anti-Raid')), 'Plus d alerte anti-raid dans admintaverne');
 
 // Nettoyage
 clearMemberAntiRaid(testGroup, newMember);
@@ -1373,6 +1378,16 @@ assert.ok(groupMsgIdx !== -1 && kickIdx !== -1 && groupMsgIdx < kickIdx, 'Le mes
 const recordedBan = getAllBans().find(b => b.number === '33677778888' && b.reason === 'Troll répété');
 assert.ok(recordedBan && recordedBan.bannedByName === 'ModoTest', 'Le banStore doit conserver qui a banni et pourquoi');
 
+// Rapport unique dans le groupe rapport : ping de l'admin + demande de preuves, rien dans admintaverne
+const banReport = banEvents.find(e => e.type === 'msg' && e.dest === '120363417208216592@g.us');
+assert.ok(banReport, 'Le ban doit être consigné dans le groupe rapport');
+assert.ok(banReport.content.text.includes('RAPPORT · BAN'), 'Le rapport doit porter le titre RAPPORT · BAN');
+assert.ok(banReport.content.text.includes('Preuves'), 'Le rapport de ban doit demander des preuves');
+assert.ok(banReport.content.text.includes('/export'), 'La demande de preuves doit citer /export');
+assert.ok(banReport.content.text.includes('@33644445555'), 'Le rapport doit mentionner l admin émetteur');
+assert.deepStrictEqual(banReport.content.mentions, ['33644445555@s.whatsapp.net'], 'Seul l admin émetteur doit être ping (pas la cible)');
+assert.ok(!banEvents.some(e => e.type === 'msg' && e.dest === '120363424594930135@g.us'), 'Plus aucun rapport de ban dans admintaverne');
+
 const banSrv = startWebServer(3060);
 await new Promise(r => setTimeout(r, 80));
 try {
@@ -1531,6 +1546,14 @@ await muteCmd.execute({
   }
 });
 
+// Rapport de mute dans le groupe rapport : ping de l'auteur + demande de preuves
+const muteReport37 = muteEvents.find(e => e.type === 'msg' && e.dest === '120363417208216592@g.us' && e.content.text?.includes('RAPPORT · MUTE'));
+assert.ok(muteReport37, 'Le mute doit être consigné dans le groupe rapport');
+assert.ok(muteReport37.content.text.includes('Preuves') && muteReport37.content.text.includes('/export'), 'Le rapport de mute doit demander des preuves');
+assert.ok(muteReport37.content.text.includes('@33611112222'), 'Le rapport de mute doit mentionner l auteur du mute');
+assert.deepStrictEqual(muteReport37.content.mentions, ['33611112222@s.whatsapp.net'], 'Seul l auteur du mute doit être ping');
+assert.ok(!muteEvents.some(e => e.type === 'msg' && e.dest === '120363424594930135@g.us'), 'Aucun rapport de mute dans admintaverne');
+
 // 4 messages -> avertissements sans ban ni suppression
 for (let i = 1; i <= 4; i++) {
   const banned = await handleMutedUserMessage({
@@ -1577,6 +1600,10 @@ const banned5 = await handleMutedUserMessage({
 });
 assert.strictEqual(banned5, true, 'Le 5e message doit déclencher le ban automatique');
 assert.ok(muteEvents.some(e => e.type === 'kick' && e.action === 'remove'), 'Expulsion attendue au 5e message');
+const autoBanReport37 = muteEvents.find(e => e.type === 'msg' && e.dest === '120363417208216592@g.us' && e.content.text?.includes('RAPPORT · BAN AUTO (MUTE)'));
+assert.ok(autoBanReport37, 'L auto-ban 5/5 doit être consigné dans le groupe rapport');
+assert.ok(autoBanReport37.content.text.includes('Preuves') && autoBanReport37.content.text.includes('/export'), 'L auto-ban 5/5 doit demander les preuves du mute d origine');
+assert.deepStrictEqual(autoBanReport37.content.mentions, ['33611112222@s.whatsapp.net'], 'Le rapport auto-ban doit pinger l auteur du mute');
 const autoBanRecord = getAllBans().find(b => b.number === '33655554444' && b.reason.includes('5/5'));
 assert.ok(autoBanRecord, 'Le ban automatique doit être enregistré dans banStore');
 if (autoBanRecord) deleteBanRecord(autoBanRecord.id);
@@ -1606,6 +1633,33 @@ const firstMsgAfterBanRejoin = await handleMutedUserMessage({
 });
 assert.strictEqual(firstMsgAfterBanRejoin, false, 'Après auto-ban + retour, le 1er message doit être un avertissement (1/5), pas un ban immédiat');
 removeMute('120363421814868699@g.us', '33655554444');
+
+// /unmute : trace dans le groupe rapport, ping de l'acteur, SANS demande de preuves
+await muteCmd.execute({
+  sock: mockMuteSock,
+  jid: '120363421814868699@g.us',
+  args: ['@33655554444', '10m', 'Mute pour unmute'],
+  msg: {
+    key: { id: 'm_unmute_0', fromMe: false, participant: '33611112222@s.whatsapp.net', remoteJid: '120363421814868699@g.us' },
+    pushName: 'ModoTest',
+    message: { extendedTextMessage: { text: '/mute @33655554444 10m Mute pour unmute', contextInfo: { mentionedJid: ['33655554444@s.whatsapp.net'] } } }
+  }
+});
+muteEvents.length = 0;
+await muteCmd.execute({
+  sock: mockMuteSock,
+  jid: '120363421814868699@g.us',
+  args: ['@33655554444'],
+  msg: {
+    key: { id: 'm_unmute_1', fromMe: false, participant: '33611112222@s.whatsapp.net', remoteJid: '120363421814868699@g.us' },
+    pushName: 'ModoTest',
+    message: { extendedTextMessage: { text: '/unmute @33655554444', contextInfo: { mentionedJid: ['33655554444@s.whatsapp.net'] } } }
+  }
+});
+const unmuteReport37 = muteEvents.find(e => e.type === 'msg' && e.dest === '120363417208216592@g.us' && e.content.text?.includes('RAPPORT · UNMUTE'));
+assert.ok(unmuteReport37, 'L unmute doit être consigné dans le groupe rapport');
+assert.ok(!unmuteReport37.content.text.includes('Preuves'), 'Pas de demande de preuves pour un unmute');
+assert.deepStrictEqual(unmuteReport37.content.mentions, ['33611112222@s.whatsapp.net'], 'L unmute doit pinger son auteur');
 
 // Notes membre + API Fiche Admin + btop pm2-logs
 const note37 = addMemberNote('33611112222', 'Note test modération', 'AdminTest');
@@ -1846,6 +1900,38 @@ console.log('✅ Test 42 réussi : Persistance Stealth/DND et non-régression UI
     assert.ok(publicNotice, 'Un message public doit être envoyé dans le groupe');
     assert.strictEqual(publicNotice.content.text, '@33612345678 a été averti pour Spam répété par @33687654321');
     assert.deepStrictEqual(publicNotice.content.mentions, [target43, modo43]);
+
+    // Rapport unique dans le groupe rapport : ping du modo + demande de preuves
+    const warnReport = sentMessages.find(m => m.to === '120363417208216592@g.us' && m.content?.text?.includes('RAPPORT · WARN'));
+    assert.ok(warnReport, 'Le warn doit être consigné dans le groupe rapport');
+    assert.ok(warnReport.content.text.includes('Preuves') && warnReport.content.text.includes('/export'), 'Le rapport de warn doit demander des preuves');
+    assert.ok(warnReport.content.text.includes('@33687654321'), 'Le rapport de warn doit mentionner le modo émetteur');
+    assert.deepStrictEqual(warnReport.content.mentions, [modo43], 'Seul le modo émetteur doit être ping dans le rapport');
+    assert.ok(!sentMessages.some(m => m.to === '120363424594930135@g.us'), 'Plus aucun warn dans admintaverne');
+    assert.ok(!sentMessages.some(m => m.to === '120363413901804206@g.us'), 'Plus aucun warn dans notifds');
+    assert.ok(sentMessages.some(m => m.to === '120363417208216592@g.us' && m.content?.text?.includes('Spam répété')), 'Le rapport doit contenir la raison');
+
+    // /warn del : trace dans le rapport avec ping, SANS demande de preuves
+    sentMessages.length = 0;
+    await warnCmd.execute({
+      sock: mockSock43,
+      msg: {
+        key: { remoteJid: testGroup43, participant: modo43, fromMe: false, id: 'msg_warn_del_43' },
+        pushName: 'ModoTest',
+        message: { extendedTextMessage: { text: '/warn del @33612345678', contextInfo: { mentionedJid: [target43] } } }
+      },
+      jid: testGroup43,
+      args: ['del', '@33612345678'],
+      isOwner: false,
+      isAdmin: true
+    });
+    const resetReport = sentMessages.find(m => m.to === '120363417208216592@g.us' && m.content?.text?.includes('RAPPORT · WARN RESET'));
+    assert.ok(resetReport, 'Le /warn del doit être consigné dans le groupe rapport');
+    assert.ok(resetReport.content.text.includes('@33687654321'), 'Le reset doit mentionner le modo émetteur');
+    assert.deepStrictEqual(resetReport.content.mentions, [modo43], 'Le reset doit pinger le modo émetteur');
+    assert.ok(!resetReport.content.text.includes('Preuves'), 'Pas de demande de preuves pour un /warn del');
+    assert.ok(!sentMessages.some(m => m.to === '120363424594930135@g.us'), 'Plus aucun warn del dans admintaverne');
+    assert.ok(!sentMessages.some(m => m.to === '120363413901804206@g.us'), 'Plus aucun warn del dans notifds');
   } finally {
     clearWarns('33612345678');
   }
@@ -1977,8 +2063,8 @@ console.log('✅ Test 47 réussi : Exclusion gemma audio & cooldown 5 min sur /t
       if (action === 'add') addedCalled = true;
       return [{ status: '200' }];
     },
-    sendMessage: async (_jid, content) => {
-      unbanSent.push(content);
+    sendMessage: async (dest, content) => {
+      unbanSent.push({ dest, content });
       return { key: { id: 'u48' } };
     }
   };
@@ -1996,7 +2082,13 @@ console.log('✅ Test 47 réussi : Exclusion gemma audio & cooldown 5 min sur /t
 
   assert.strictEqual(addedCalled, true, '/unban doit tenter de réintégrer le membre');
   assert.ok(!getAllBans().some(b => b.number === '33677889900'), 'Le ban doit être retiré de banStore');
-  assert.ok(unbanSent.some(m => m.text?.includes('*Unban*') && m.text?.includes('@33677889900')));
+  assert.ok(unbanSent.some(e => e.dest === '120363421814868699@g.us' && e.content.text?.includes('*Unban*') && e.content.text?.includes('@33677889900')));
+  const unbanReport48 = unbanSent.find(e => e.dest === '120363417208216592@g.us' && e.content.text?.includes('RAPPORT · UNBAN'));
+  assert.ok(unbanReport48, 'L unban doit être consigné dans le groupe rapport');
+  assert.ok(unbanReport48.content.text.includes('@33611112222'), 'Le rapport d unban doit mentionner l acteur');
+  assert.deepStrictEqual(unbanReport48.content.mentions, ['33611112222@s.whatsapp.net'], 'Seul l acteur doit être ping dans le rapport d unban');
+  assert.ok(!unbanReport48.content.text.includes('Preuves'), 'Pas de demande de preuves pour un unban');
+  assert.ok(!unbanSent.some(e => e.dest === '120363424594930135@g.us'), 'Aucun unban dans admintaverne');
   removeBanByNumber('33677889900');
 }
 console.log('✅ Test 48 réussi : Commande /unban, removeBanByNumber et DA Option 1 validés.');
@@ -2578,5 +2670,83 @@ console.log('✅ Test 57 réussi : Groupe commandes dédié (/cmdgroup) et restr
   }
 }
 console.log('✅ Test 58 réussi : Redirection unique vers le groupe commandes puis réaction ❌ validées.');
+
+// Test 59 : Résolution de l'auteur des rapports de modération et cible du groupe rapport
+{
+  const {
+    getModerationReportJid,
+    resolveModerator,
+    buildEvidenceRequestLine,
+    MODERATION_REPORT_FALLBACK_JID
+  } = await import('../src/services/moderationReport.js');
+  const RAPPORT_59 = '120363417208216592@g.us';
+
+  // fromMe sans participant : le bot lui-même, jamais le JID du groupe
+  const selfMod = resolveModerator({
+    sock: { user: { id: '33600000000:1@s.whatsapp.net' } },
+    msg: { key: { fromMe: true, remoteJid: '120363421814868699@g.us' } }
+  });
+  assert.strictEqual(selfMod.jid, '33600000000@s.whatsapp.net', 'fromMe sans participant doit résoudre le PN du bot');
+  assert.strictEqual(selfMod.num, '33600000000');
+  assert.ok(!selfMod.jid.endsWith('@g.us'), 'Ne jamais retomber sur un JID de groupe');
+
+  // fromMe avec participant (bot dans un groupe, suffixe appareil nettoyé)
+  const selfGroupMod = resolveModerator({
+    sock: { user: { id: '33600000000:1@s.whatsapp.net' } },
+    msg: { key: { fromMe: true, remoteJid: '120363421814868699@g.us', participant: '33687654321:12@s.whatsapp.net' } }
+  });
+  assert.strictEqual(selfGroupMod.jid, '33687654321@s.whatsapp.net');
+  assert.strictEqual(selfGroupMod.num, '33687654321');
+
+  // Membre/admin classique
+  const memberMod = resolveModerator({
+    sock: { user: { id: '33600000000:1@s.whatsapp.net' } },
+    msg: { key: { fromMe: false, remoteJid: '120363421814868699@g.us', participant: '33644445555@s.whatsapp.net' } }
+  });
+  assert.strictEqual(memberMod.jid, '33644445555@s.whatsapp.net');
+  assert.strictEqual(memberMod.num, '33644445555');
+
+  // fromMe sans user ni participant : chaîne vide, jamais le groupe
+  const unknownMod = resolveModerator({
+    sock: {},
+    msg: { key: { fromMe: true, remoteJid: '120363421814868699@g.us' } }
+  });
+  assert.strictEqual(unknownMod.jid, '');
+  assert.strictEqual(unknownMod.num, '');
+
+  // Ligne de demande de preuves
+  const evidenceLine = buildEvidenceRequestLine('33687654321');
+  assert.ok(evidenceLine.includes('@33687654321') && evidenceLine.includes('/export') && evidenceLine.includes('Preuves'));
+
+  // Résolution de la cible : fallback dur, puis alias, puis hub
+  const prevHubRapport59 = getConfig().hub?.rapport;
+  const prevAliasRapport59 = getConfig().groupAliases?.rapport;
+  try {
+    updateConfig((prev) => {
+      const next = { ...prev, groupAliases: { ...(prev.groupAliases || {}) }, hub: { ...(prev.hub || {}) } };
+      delete next.hub.rapport;
+      delete next.groupAliases.rapport;
+      return next;
+    });
+    assert.strictEqual(getModerationReportJid(), MODERATION_REPORT_FALLBACK_JID, 'Sans alias, le groupe rapport par défaut doit être utilisé');
+    assert.strictEqual(MODERATION_REPORT_FALLBACK_JID, RAPPORT_59);
+
+    updateConfig((prev) => ({ ...prev, groupAliases: { ...(prev.groupAliases || {}), rapport: '120363111111111111@g.us' } }));
+    assert.strictEqual(getModerationReportJid(), '120363111111111111@g.us', 'groupAliases.rapport doit être prioritaire sur le fallback');
+
+    updateConfig((prev) => ({ ...prev, hub: { ...(prev.hub || {}), rapport: '120363222222222222@g.us' } }));
+    assert.strictEqual(getModerationReportJid(), '120363222222222222@g.us', 'hub.rapport doit être prioritaire sur groupAliases.rapport');
+  } finally {
+    updateConfig((prev) => {
+      const next = { ...prev, groupAliases: { ...(prev.groupAliases || {}) }, hub: { ...(prev.hub || {}) } };
+      if (prevAliasRapport59 === undefined) delete next.groupAliases.rapport;
+      else next.groupAliases.rapport = prevAliasRapport59;
+      if (prevHubRapport59 === undefined) delete next.hub.rapport;
+      else next.hub.rapport = prevHubRapport59;
+      return next;
+    });
+  }
+}
+console.log('✅ Test 59 réussi : résolution des rapports de modération (modérateur, preuves, cible rapport) validée.');
 
 console.log('\n🎉 Tous les tests unitaires sont passés avec succès !');

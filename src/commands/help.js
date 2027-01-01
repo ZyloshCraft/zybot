@@ -7,7 +7,7 @@ import { getAllCommands } from './index.js';
 export function getWarnHelpGuide(p = '/') {
   return formatLong({
     title: 'Guide · /warn',
-    subtitle: 'Avertissements avec annonce dans le salon et rapport admintaverne',
+    subtitle: 'Avertissements avec annonce dans le salon et rapport dans le groupe rapport',
     sections: [
       {
         heading: 'Mettre un avertissement',
@@ -26,9 +26,17 @@ export function getWarnHelpGuide(p = '/') {
           `\`${p}warn scan\` — Synchroniser les identifiants du groupe`,
           `\`${p}id\` (en réponse) — Recevoir l'ID du membre en privé`
         ]
+      },
+      {
+        heading: 'Rapport & preuves',
+        items: [
+          'Chaque warn est consigné dans le groupe rapport avec la mention de son auteur.',
+          `L'auteur du warn est invité à déposer ses preuves : \`${p}export <nombre>\` dans le groupe d'origine (le fichier arrive en MP), puis transfert dans le groupe rapport ou capture.`,
+          `Un \`${p}warn del\` est aussi consigné dans le rapport, sans demande de preuves.`
+        ]
       }
     ],
-    footer: 'Chaque warn est notifié dans admintaverne avec votre mention.'
+    footer: 'Chaque warn est notifié dans le groupe rapport avec votre mention.'
   });
 }
 
@@ -64,7 +72,7 @@ export function getMuteHelpGuide(p = '/') {
         ]
       }
     ],
-    footer: 'Le propriétaire du bot ne peut pas être mute.'
+    footer: 'Le propriétaire du bot ne peut pas être mute. Chaque mute (et ban auto) est consigné dans le groupe rapport avec demande de preuves à son auteur.'
   });
 }
 

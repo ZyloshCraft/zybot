@@ -2,7 +2,13 @@ import { normalizeMessageContent, jidNormalizedUser } from '@whiskeysockets/bail
 import { getConfig } from '../config.js';
 import { formatShort, formatLong, formatError, formatUsage } from '../utils/ui.js';
 import { replyOrEditTemporary } from '../utils/stealth.js';
+import { getCachedGroupMetadata } from '../utils/groupCache.js';
 import { getContact } from '../services/contactStore.js';
+import {
+  resolveModerator,
+  sendModerationReport,
+  buildEvidenceRequestLine
+} from '../services/moderationReport.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
 import {
@@ -120,11 +126,22 @@ export default {
     const contact = getContact(targetNum);
     const targetName = contact?.notify || contact?.name || `+${targetNum}`;
 
+    const { jid: actorJid, num: actorNum } = resolveModerator({ sock, msg });
+    const actorName = msg.pushName || getContact(actorNum)?.notify || (actorNum ? `+${actorNum}` : 'Admin');
+
     if (isUnmuteAlias) {
       const removed = removeMute(jid, targetNum);
       await sock.sendMessage(jid, {
         text: formatShort('Unmute', removed ? `@${targetNum} n'est plus mute` : `@${targetNum} n'était pas mute`),
         mentions: [normalizedTarget]
+      });
+      // Trace dans le groupe rapport (pas de demande de preuves pour un unmute)
+      await sendModerationReport(sock, {
+        text: `📁 *RAPPORT · UNMUTE*\n${formatShort('Unmute', `+${targetNum} (${targetName}) ${removed ? "n'est plus mute" : "n'était pas mute"}`, [
+          `Groupe : ${jid}`,
+          `Par : @${actorNum}${actorName ? ` (${actorName})` : ''}`
+        ])}`,
+        mentions: actorJid ? [actorJid] : []
       });
       return;
     }
@@ -140,10 +157,6 @@ export default {
     }
     const reason = restArgs.join(' ').trim() || 'Mute temporaire';
 
-    const actorJid = msg.key.fromMe ? (sock.user?.id || '') : (msg.key.participant || msg.key.remoteJid || '');
-    const actorNum = actorJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-    const actorName = msg.pushName || getContact(actorNum)?.notify || (actorNum ? `+${actorNum}` : 'Admin');
-
     addMute({
       groupJid: jid,
       target: normalizedTarget,
@@ -151,7 +164,8 @@ export default {
       reason,
       durationMs,
       mutedBy: actorNum,
-      mutedByName: actorName
+      mutedByName: actorName,
+      mutedByJid: actorJid
     });
 
     recordAuditLog({
@@ -169,6 +183,22 @@ export default {
         `Raison : ${reason}`
       ]),
       mentions: [normalizedTarget]
+    });
+
+    let groupName = jid;
+    try {
+      const meta = await getCachedGroupMetadata(sock, jid);
+      if (meta?.subject) groupName = meta.subject;
+    } catch {}
+
+    // Rapport dans le groupe rapport : ping de l'admin + demande de preuves
+    await sendModerationReport(sock, {
+      text: `📁 *RAPPORT · MUTE*\n${formatShort('Mute', `+${targetNum} (${targetName}) mute ${durationLabel} par @${actorNum}`, [
+        `Raison : ${reason}`,
+        `Groupe : ${groupName} (${jid})`,
+        `Durée : ${durationLabel} · ${MUTE_MAX_MESSAGES} msgs max avant ban auto`
+      ])}\n${buildEvidenceRequestLine(actorNum)}`,
+      mentions: actorJid ? [actorJid] : []
     });
   }
 };

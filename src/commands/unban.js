@@ -5,6 +5,7 @@ import { getContact, searchContactByPseudo } from '../services/contactStore.js';
 import { findSenderByPushName } from '../services/messageStore.js';
 import { removeBanByNumber } from '../services/banStore.js';
 import { recordAuditLog } from '../services/auditLogStore.js';
+import { resolveModerator, sendModerationReport } from '../services/moderationReport.js';
 
 export default {
   name: 'unban',
@@ -54,9 +55,9 @@ export default {
 
     const cleanTargetJid = jidNormalizedUser(targetJid);
     const targetNum = cleanTargetJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-    const rawActor = msg.key.fromMe ? (sock.user?.id || '') : (msg.key.participant || msg.key.remoteJid || '');
-    const actorJid = jidNormalizedUser(rawActor);
-    const actorNum = actorJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    const { jid: rawActorJid, num: actorNum } = resolveModerator({ sock, msg });
+    const actorJid = rawActorJid || '';
+    const actorDisplayJid = actorJid ? jidNormalizedUser(actorJid) : '';
     const actorName = msg.pushName || getContact(actorNum)?.notify || (actorNum ? `+${actorNum}` : 'Modération');
 
     const removedCount = removeBanByNumber(targetNum);
@@ -94,7 +95,18 @@ export default {
 
     await sock.sendMessage(jid, {
       text: formatShort('Unban', summary, details),
-      mentions: [...new Set([cleanTargetJid, actorJid].filter(Boolean))]
+      mentions: [...new Set([cleanTargetJid, actorDisplayJid].filter(Boolean))]
+    });
+
+    // Trace dans le groupe rapport : pas de demande de preuves pour un unban
+    const targetContact = getContact(targetNum);
+    const targetName = targetContact?.notify || targetContact?.name || `+${targetNum}`;
+    await sendModerationReport(sock, {
+      text: `📁 *RAPPORT · UNBAN*\n${formatShort('Unban', `+${targetNum} (${targetName}) ${addedToGroup ? 'réintégré au groupe' : 'débanni du casier'} par @${actorNum}`, [
+        `Groupe : ${jid}`,
+        ...details
+      ])}`,
+      mentions: actorDisplayJid ? [actorDisplayJid] : []
     });
   }
 };

@@ -7,26 +7,29 @@ import { findSenderByPushName } from '../services/messageStore.js';
 import { searchContactByPseudo } from '../services/contactStore.js';
 import { resolveHistoricMembers, applyHistoricWarns } from '../services/warnResolver.js';
 import { getWarnHelpGuide } from './help.js';
+import {
+  getModerationReportJid,
+  resolveModerator,
+  sendModerationReport,
+  buildEvidenceRequestLine
+} from '../services/moderationReport.js';
 
 export default {
   name: 'warn',
   aliases: ['av', 'avertir'],
-  description: 'Gère les avertissements des membres discrètement avec alertes dans admintaverne',
+  description: 'Gère les avertissements des membres discrètement avec rapports dans le groupe rapport',
   adminOnly: true,
   async execute({ sock, msg, jid, args, isOwner, isAdmin }) {
     const config = getConfig();
     const adminTaverneJid = config.groupAliases?.admintaverne || config.hub?.admintaverne || '120363424594930135@g.us';
+    const reportJid = getModerationReportJid();
 
     // Déterminer l'administrateur émetteur et son JID
-    const rawAdminJid = msg.key.fromMe
-      ? (msg.key.participant || sock.user?.id || msg.key.remoteJid)
-      : (msg.key.participant || msg.key.remoteJid);
-    const adminJid = rawAdminJid.replace(/:[0-9]+(?=@)/, '');
-    const adminNum = adminJid.split('@')[0];
+    const { jid: adminJid, num: adminNum } = resolveModerator({ sock, msg });
     const adminName = isOwner ? 'Le Propriétaire' : (msg.pushName ? `${msg.pushName} (+${adminNum})` : `+${adminNum}`);
 
     const isPrivate = !jid.endsWith('@g.us');
-    const isModerationHub = jid === adminTaverneJid;
+    const isModerationHub = jid === adminTaverneJid || jid === reportJid;
 
     // 0. /warn help (ou /warn aide / guide)
     if (args[0]?.toLowerCase() === 'help' || args[0]?.toLowerCase() === 'aide' || args[0]?.toLowerCase() === 'guide') {
@@ -173,21 +176,12 @@ export default {
 
       await replyOrEdit(sock, jid, msg, logText);
 
-      if (adminTaverneJid && adminTaverneJid !== jid) {
-        try {
-          await sock.sendMessage(adminTaverneJid, {
-            text: logText,
-            mentions: [adminJid]
-          });
-        } catch {}
-      }
-
-      if (config.hub?.systemNotifs && config.hub.systemNotifs !== adminTaverneJid && config.hub.systemNotifs !== jid) {
-        try {
-          await sock.sendMessage(config.hub.systemNotifs, {
-            text: logText
-          });
-        } catch {}
+      // Trace dans le groupe rapport : pas de demande de preuves pour un reset de warn
+      if (reportJid) {
+        await sendModerationReport(sock, {
+          text: `📁 *RAPPORT · WARN RESET*\n${logText}`,
+          mentions: adminJid ? [adminJid] : []
+        });
       }
       return;
     }
@@ -295,25 +289,12 @@ export default {
       mentions
     });
 
-    // 1. Envoyer dans admintaverne avec MENTION de l'admin émetteur (@adminNum)
+    // Rapport unique dans le groupe rapport, avec ping de l'admin émetteur et demande de preuves
     if (config.notifications?.warnAlerts !== false) {
-      try {
-        await sock.sendMessage(adminTaverneJid, {
-          text: adminLogText,
-          mentions: [adminJid]
-        });
-      } catch (err) {
-        console.error('[Warn] Erreur envoi dans admintaverne:', err.message);
-      }
-    }
-
-    // 2. Envoyer dans notifds (si différent)
-    if (config.hub?.systemNotifs && config.hub.systemNotifs !== adminTaverneJid) {
-      try {
-        await sock.sendMessage(config.hub.systemNotifs, {
-          text: adminLogText
-        });
-      } catch (err) {}
+      await sendModerationReport(sock, {
+        text: `📁 *RAPPORT · WARN*\n${adminLogText}\n${buildEvidenceRequestLine(adminNum)}`,
+        mentions: adminJid ? [adminJid] : []
+      });
     }
 
   }

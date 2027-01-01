@@ -60,7 +60,7 @@ export function parseMuteDuration(str) {
   return null;
 }
 
-export function addMute({ groupJid, target, name, reason = 'Mute temporaire', durationMs = 10 * 60 * 1000, mutedBy = '', mutedByName = 'Admin' }) {
+export function addMute({ groupJid, target, name, reason = 'Mute temporaire', durationMs = 10 * 60 * 1000, mutedBy = '', mutedByName = 'Admin', mutedByJid = '' }) {
   const key = makeKey(groupJid, target);
   if (!key) return null;
   const number = cleanNum(target);
@@ -72,6 +72,7 @@ export function addMute({ groupJid, target, name, reason = 'Mute temporaire', du
     reason: reason || 'Mute temporaire',
     mutedBy: cleanNum(mutedBy),
     mutedByName: mutedByName || 'Admin',
+    mutedByJid: mutedByJid ? String(mutedByJid).replace(/:[0-9]+(?=@)/, '') : '',
     createdAt: Date.now(),
     expiresAt: Date.now() + durationMs,
     count: 0
