@@ -200,6 +200,97 @@ assert.ok(exported.length >= 2, 'getChatMessages doit retourner les messages de 
 assert.strictEqual(exported[exported.length - 1].text, 'Deuxième message test');
 console.log('✅ Test 8 réussi : Extraction d\'historique /export validée.');
 
+// Test 8b : /export envoie le document + caption en MP à l'exécutant (jamais dans le groupe)
+{
+  const { resolveExportDmJid } = await import('../src/commands/export.js');
+  const exportCmd = getCommand('export');
+  const exportGroup = '120363499900011122@g.us';
+  const exportModoLid = '123456789012345@lid';
+  const exportModoPn = '33655550001@s.whatsapp.net';
+  trackMessage(exportGroup, { id: 'EXP_G1', remoteJid: exportGroup, fromMe: false, participant: exportModoLid }, { text: 'Message de groupe 1', sender: exportModoLid });
+  trackMessage(exportGroup, { id: 'EXP_G2', remoteJid: exportGroup, fromMe: false, participant: exportModoPn }, { text: 'Message de groupe 2', sender: exportModoPn });
+
+  const exportSent = [];
+  const exportAttempts = [];
+  let exportFailOn = null;
+  const exportSock = {
+    user: { id: '33600000000:1@s.whatsapp.net', lid: '11122233344455:1@lid' },
+    async sendMessage(dest, content) {
+      exportAttempts.push(dest);
+      if (exportFailOn && (Array.isArray(exportFailOn) ? exportFailOn.includes(dest) : dest === exportFailOn)) throw new Error('DM indisponible');
+      exportSent.push({ dest, content });
+      return { key: { id: 'exp_msg' } };
+    },
+    async groupMetadata(gid) {
+      return {
+        id: gid,
+        subject: 'Groupe Export Test',
+        participants: [
+          { id: '987654321098765@lid', phoneNumber: '33655550002@s.whatsapp.net' },
+          { id: '11122233344455@lid', phoneNumber: '33600000000@s.whatsapp.net' }
+        ]
+      };
+    }
+  };
+  const modoMsg = (participant, extraKey = {}) => ({
+    key: { remoteJid: exportGroup, fromMe: false, id: 'CMD_EXPORT', participant, ...extraKey },
+    message: { conversation: '/export md 20' }
+  });
+
+  // 1. Commande en groupe avec LID + participantAlt (PN) : document en MP vers le PN
+  await exportCmd.execute({ sock: exportSock, msg: modoMsg(exportModoLid, { participantAlt: exportModoPn }), jid: exportGroup, args: ['md', '20'] });
+  let docSends = exportSent.filter(e => e.content?.document);
+  assert.strictEqual(docSends.length, 1, 'Un seul document doit être envoyé');
+  assert.strictEqual(docSends[0].dest, exportModoPn, 'Le document doit partir en MP chez l\'exécutant (numéro PN), pas dans le groupe');
+  assert.ok(docSends[0].content.fileName?.endsWith('.md'), 'Le format Markdown doit être respecté');
+  assert.ok(docSends[0].content.caption?.includes('Groupe Export Test'), 'La caption doit contenir le nom du groupe d\'origine');
+  assert.ok(exportSent.some(e => e.dest === exportGroup && e.content?.text?.includes('envoyée en message privé')), 'Le groupe doit recevoir une confirmation de l\'envoi en MP');
+  assert.ok(!exportSent.some(e => e.content?.document && e.dest === exportGroup), 'Le document ne doit jamais être publié dans le groupe');
+  assert.ok(!exportSent.some(e => e.content?.document && e.dest === getConfig().hub?.systemNotifs), 'Le document ne doit plus aller dans le hub système');
+
+  // 2. Commande en groupe avec LID seul : résolution LID -> PN via les métadonnées du groupe
+  exportSent.length = 0;
+  await exportCmd.execute({ sock: exportSock, msg: modoMsg('987654321098765@lid'), jid: exportGroup, args: ['10'] });
+  docSends = exportSent.filter(e => e.content?.document);
+  assert.strictEqual(docSends.length, 1);
+  assert.strictEqual(docSends[0].dest, '33655550002@s.whatsapp.net', 'Le LID doit être résolu vers le numéro via les métadonnées du groupe');
+  assert.ok(docSends[0].content.fileName?.endsWith('.txt'), 'Le format texte doit être respecté');
+
+  // 3. Commande en groupe sans participantAlt ni métadonnée exploitable : repli sur le JID @lid
+  exportSent.length = 0;
+  await exportCmd.execute({ sock: exportSock, msg: modoMsg('55555555555555@lid'), jid: exportGroup, args: ['5'] });
+  docSends = exportSent.filter(e => e.content?.document);
+  assert.strictEqual(docSends.length, 1);
+  assert.strictEqual(docSends[0].dest, '55555555555555@lid', 'Sans numéro connu, le repli doit être le JID @lid de l\'exécutant');
+
+  // 4. Commande tapée en MP : document envoyé dans la discussion, sans confirmation supplémentaire
+  exportSent.length = 0;
+  const dmJid = '33655550003@s.whatsapp.net';
+  trackMessage(dmJid, { id: 'EXP_DM1', remoteJid: dmJid, fromMe: false }, { text: 'Message privé', sender: dmJid });
+  await exportCmd.execute({ sock: exportSock, msg: { key: { remoteJid: dmJid, fromMe: false, id: 'CMD_EXPORT_DM' }, message: { conversation: '/export' } }, jid: dmJid, args: [] });
+  docSends = exportSent.filter(e => e.content?.document);
+  assert.strictEqual(docSends.length, 1);
+  assert.strictEqual(docSends[0].dest, dmJid, 'En MP, l\'archive doit rester dans la discussion privée');
+  assert.ok(!exportSent.some(e => e.content?.text?.includes('envoyée en message privé')), 'Pas de confirmation redondante quand la commande est déjà en MP');
+
+  // 5. Échec du MP : repli sur le @lid puis message d'erreur dans le groupe, aucun document publié
+  exportSent.length = 0;
+  exportAttempts.length = 0;
+  exportFailOn = [exportModoPn, exportModoLid];
+  await exportCmd.execute({ sock: exportSock, msg: modoMsg(exportModoLid, { participantAlt: exportModoPn }), jid: exportGroup, args: [] });
+  exportFailOn = null;
+  assert.deepStrictEqual(exportAttempts.filter(d => d !== exportGroup), [exportModoPn, exportModoLid], 'En cas d\'échec du PN, le repli doit tenter le JID @lid avant d\'abandonner');
+  assert.ok(!exportSent.some(e => e.content?.document), 'En cas d\'échec du MP, le document ne doit pas fuiter dans le groupe');
+  assert.ok(exportSent.some(e => e.dest === exportGroup && e.content?.text?.includes('Impossible d\'envoyer l\'archive en message privé')), 'Un message d\'erreur clair doit être renvoyé dans le groupe');
+
+  // 6. Résolution directe : fromMe en groupe -> compte du bot (PN)
+  const selfDm = await resolveExportDmJid({ sock: exportSock, msg: { key: { remoteJid: exportGroup, fromMe: true, id: 'CMD_SELF' } }, jid: exportGroup });
+  assert.strictEqual(selfDm, '33600000000@s.whatsapp.net', 'Une commande exécutée par le compte du bot doit cibler son propre PN en MP');
+  const unknownDm = await resolveExportDmJid({ sock: {}, msg: { key: { remoteJid: exportGroup, fromMe: false } }, jid: exportGroup });
+  assert.strictEqual(unknownDm, '', 'Sans expéditeur identifiable, la résolution doit renvoyer une chaîne vide');
+  console.log('✅ Test 8b réussi : /export envoie l\'archive en MP à l\'exécutant (PN, LID, MP, repli, erreur) validé.');
+}
+
 // Test 9: Système d'avertissements (warnStore)
 const testTarget = '33611223344';
 addWarn(testTarget, { groupJid: '120363424594930135@g.us', groupName: 'Taverne', reason: 'Spam vocal', admin: 'Valentin' });
