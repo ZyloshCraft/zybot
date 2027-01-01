@@ -339,6 +339,92 @@ assert.strictEqual(pfpCmd.aliases.includes('pp'), true);
 const idCmd = getCommand('id');
 assert.strictEqual(idCmd.adminOnly, true, '/id doit être autorisé pour les administrateurs');
 
+// Test 11b : /id en groupe (édition sans suppression préalable, DM à l'exécutant, silence dans le groupe)
+{
+  const idGroup = '120363411122233344@g.us';
+  const idOwnerPn = '33600000000@s.whatsapp.net';
+  const idModoLid = '444555666777888@lid';
+  const idModoPn = '33655550009@s.whatsapp.net';
+  const idCalls = [];
+  const idSock = {
+    user: { id: '33600000000:1@s.whatsapp.net', lid: '11122233344455:1@lid' },
+    async sendMessage(dest, content) {
+      idCalls.push({ dest, content });
+      return { key: { id: 'id_msg' } };
+    },
+    async groupMetadata(gid) {
+      return {
+        id: gid,
+        subject: 'Groupe ID Test',
+        participants: [{ id: idModoLid, phoneNumber: idModoPn }]
+      };
+    }
+  };
+
+  // 1. Propriétaire en groupe sans cible : la commande est éditée en place, jamais supprimée avant
+  const ownerIdMsg = { key: { remoteJid: idGroup, fromMe: true, id: 'ID_CMD_1' }, message: { conversation: '/id' } };
+  await idCmd.execute({ sock: idSock, msg: ownerIdMsg, jid: idGroup, args: [], isOwner: true, isAdmin: true });
+  assert.ok(!idCalls.some(c => c.dest === idGroup && c.content?.delete), 'La commande /id du propriétaire ne doit pas être supprimée avant édition');
+  const idEditCall = idCalls.find(c => c.dest === idGroup && c.content?.text && c.content?.edit);
+  assert.ok(idEditCall, '/id en groupe doit éditer le message de commande avec la fiche ID');
+  assert.ok(idEditCall.content.text.includes(idGroup) && idEditCall.content.text.includes('Groupe ID Test'), 'La fiche doit contenir l\'ID et le nom du groupe');
+  assert.strictEqual(idEditCall.content.edit.id, 'ID_CMD_1', 'L\'édition doit cibler le message de commande');
+
+  // 2. Propriétaire en groupe en répondant à un membre : silence dans le groupe + DM à l'exécutant
+  idCalls.length = 0;
+  await idCmd.execute({
+    sock: idSock,
+    msg: {
+      key: { remoteJid: idGroup, fromMe: true, id: 'ID_CMD_2' },
+      message: { extendedTextMessage: { text: '/id', contextInfo: { participant: idModoLid, stanzaId: 'ID_STANZA' } } }
+    },
+    jid: idGroup,
+    args: [],
+    isOwner: true,
+    isAdmin: true
+  });
+  assert.ok(idCalls.some(c => c.dest === idGroup && c.content?.delete?.id === 'ID_CMD_2'), 'La commande ciblée du propriétaire est supprimée du groupe');
+  const idDm = idCalls.find(c => c.dest === idOwnerPn && c.content?.text);
+  assert.ok(idDm && idDm.content.text.includes(idModoLid), 'L\'ID du membre ciblé doit partir en MP chez le propriétaire (PN)');
+  assert.ok(!idCalls.some(c => c.dest === idGroup && c.content?.text), 'Aucun message texte ne doit être publié dans le groupe');
+
+  // 3. Modo (non-propriétaire) en groupe sans cible : DM chez le modo (LID -> PN), rien dans le groupe
+  idCalls.length = 0;
+  await idCmd.execute({
+    sock: idSock,
+    msg: { key: { remoteJid: idGroup, fromMe: false, id: 'ID_CMD_3', participant: idModoLid }, message: { conversation: '/id' } },
+    jid: idGroup,
+    args: [],
+    isOwner: false,
+    isAdmin: true
+  });
+  const modoDm = idCalls.find(c => c.dest === idModoPn && c.content?.text);
+  assert.ok(modoDm && modoDm.content.text.includes(idGroup), 'Le modo doit recevoir l\'ID du groupe en MP sur son numéro (PN)');
+  assert.ok(!idCalls.some(c => c.dest === idGroup), 'Rien ne doit être posté dans le groupe pour un modo');
+
+  // 4. Modo en groupe avec DM impossible : repli sur une réponse dans le groupe
+  idCalls.length = 0;
+  const idFailSock = {
+    ...idSock,
+    async sendMessage(dest, content) {
+      if (dest !== idGroup) throw new Error('DM indisponible');
+      idCalls.push({ dest, content });
+      return { key: { id: 'id_msg' } };
+    }
+  };
+  await idCmd.execute({
+    sock: idFailSock,
+    msg: { key: { remoteJid: idGroup, fromMe: false, id: 'ID_CMD_4', participant: idModoLid }, message: { conversation: '/id' } },
+    jid: idGroup,
+    args: [],
+    isOwner: false,
+    isAdmin: true
+  });
+  assert.ok(idCalls.some(c => c.dest === idGroup && c.content?.text?.includes(idGroup)), 'Si le MP échoue, le modo doit quand même recevoir l\'ID dans le groupe');
+  console.log('✅ Test 11b réussi : /id en groupe (édition en place, DM à l\'exécutant, repli) validé.');
+}
+
+
 // Test 12: Recherche de participant par pseudo et WarnResolver
 const { findSenderByPushName, trackMessage: trackNolan } = await import('../src/services/messageStore.js');
 const { HISTORIC_TARGETS } = await import('../src/services/warnResolver.js');
